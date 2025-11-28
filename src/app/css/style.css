@@ -9,6 +9,12 @@
 
   body {
     @apply font-euclid-circular-a font-normal text-base text-dark-3 relative z-1;
+    background-image: url('/images/countdown/countdown-bg.png') !important;
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    background-attachment: fixed !important;
+    background-color: #f3f4f6 !important;
   }
 }
 

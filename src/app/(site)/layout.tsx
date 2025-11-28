@@ -29,7 +29,17 @@ export default function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning={true}>
-      <body>
+      <body 
+        className="bg-gray-100" 
+        style={{ 
+          backgroundImage: 'url(/images/countdown/countdown-bg.png)',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+          backgroundAttachment: 'fixed',
+          backgroundColor: '#f3f4f6'
+        }}
+      >
         {loading ? (
           <PreLoader />
         ) : (
@@ -39,7 +49,9 @@ export default function RootLayout({
                 <ModalProvider>
                   <PreviewSliderProvider>
                     <Header />
-                    {children}
+                    <main className="min-h-screen" style={{ backgroundColor: 'rgba(243, 244, 246, 0.85)' }}>
+                      {children}
+                    </main>
 
                     <QuickViewModal />
                     <CartSidebarModal />

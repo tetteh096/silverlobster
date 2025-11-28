@@ -1,43 +1,54 @@
+// Food categories - will be replaced by API data
 const data = [
   {
-    title: "Televisions",
+    title: "Main Dishes",
     id: 1,
-    img: "/images/categories/categories-01.png",
+    img: "/images/categories/main course.jpg",
   },
   {
-    title: "Laptop & PC",
+    title: "Grilled",
     id: 2,
-    img: "/images/categories/categories-02.png",
+    img: "/images/categories/grilled.jpg",
   },
   {
-    title: "Mobile & Tablets",
+    title: "Chicken",
     id: 3,
-    img: "/images/categories/categories-03.png",
+    img: "/images/categories/chicken.jpg",
   },
   {
-    title: "Games & Videos",
+    title: "Beverages",
     id: 4,
-    img: "/images/categories/categories-04.png",
+    img: "/images/categories/coffee.jpg",
   },
   {
-    title: "Home Appliances",
+    title: "Drinks",
     id: 5,
-    img: "/images/categories/categories-05.png",
+    img: "/images/categories/drinks.jpg",
   },
   {
-    title: "Health & Sports",
+    title: "Appetizers",
     id: 6,
-    img: "/images/categories/categories-06.png",
+    img: "/images/categories/chicken.jpg",
   },
   {
-    title: "Watches",
+    title: "Soups & Stews",
     id: 7,
-    img: "/images/categories/categories-07.png",
+    img: "/images/categories/main course.jpg",
   },
   {
-    title: "Televisions",
+    title: "Seafood",
     id: 8,
-    img: "/images/categories/categories-04.png",
+    img: "/images/categories/grilled.jpg",
+  },
+  {
+    title: "Desserts",
+    id: 9,
+    img: "/images/categories/drinks.jpg",
+  },
+  {
+    title: "Specials",
+    id: 10,
+    img: "/images/categories/main course.jpg",
   },
 ];
 

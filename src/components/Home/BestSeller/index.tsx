@@ -1,12 +1,43 @@
-import React from "react";
+"use client";
+import React, { useState, useEffect } from "react";
 import SingleItem from "./SingleItem";
 import Image from "next/image";
 import Link from "next/link";
-import shopData from "@/components/Shop/shopData";
+import { foodData } from "./foodData";
 
 const BestSeller = () => {
+  const [topItems, setTopItems] = useState(foodData); // Default: show 3 food items
+
+  // Fetch top 3 most ordered items from API
+  useEffect(() => {
+    const fetchTopItems = async () => {
+      try {
+        const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+        const response = await fetch(`${API_BASE_URL}/api/menu/most-ordered?limit=3`);
+        
+        if (response.ok) {
+          const apiData = await response.json();
+          // Adjust based on your API response structure
+          // Example: setTopItems(apiData.items || apiData.slice(0, 3));
+          if (apiData.items && apiData.items.length > 0) {
+            setTopItems(apiData.items.slice(0, 3));
+          } else if (Array.isArray(apiData) && apiData.length > 0) {
+            setTopItems(apiData.slice(0, 3));
+          }
+        }
+      } catch (error) {
+        console.log('Using default items:', error);
+        // Keep default items if API fails
+        setTopItems(foodData);
+      }
+    };
+
+    // Uncomment to enable API fetching:
+    // fetchTopItems();
+  }, []);
+
   return (
-    <section className="overflow-hidden">
+    <section className="overflow-hidden bg-white py-15">
       <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0">
         {/* <!-- section title --> */}
         <div className="mb-10 flex items-center justify-between">
@@ -18,17 +49,17 @@ const BestSeller = () => {
                 width={17}
                 height={17}
               />
-              This Month
+              Most Popular
             </span>
             <h2 className="font-semibold text-xl xl:text-heading-5 text-dark">
-              Best Sellers
+              Customer's Choice
             </h2>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7.5">
-          {/* <!-- Best Sellers item --> */}
-          {shopData.slice(1, 7).map((item, key) => (
+          {/* <!-- Customer's Choice items - Top 3 most ordered items from API --> */}
+          {topItems.map((item, key) => (
             <SingleItem item={item} key={key} />
           ))}
         </div>

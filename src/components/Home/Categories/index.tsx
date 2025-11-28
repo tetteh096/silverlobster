@@ -1,6 +1,6 @@
 "use client";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { useCallback, useRef, useEffect } from "react";
+import { useCallback, useRef, useEffect, useState } from "react";
 import data from "./categoryData";
 import Image from "next/image";
 
@@ -10,7 +10,33 @@ import "swiper/css";
 import SingleItem from "./SingleItem";
 
 const Categories = () => {
+  const [categories, setCategories] = useState(data);
   const sliderRef = useRef(null);
+
+  // Fetch categories from API
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        // Replace with your actual API endpoint
+        const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+        const response = await fetch(`${API_BASE_URL}/api/categories`);
+        
+        if (response.ok) {
+          const apiData = await response.json();
+          // Adjust based on your API response structure
+          // Example: setCategories(apiData.categories || apiData);
+          setCategories(apiData.categories || apiData || data);
+        }
+      } catch (error) {
+        console.log('Using default categories:', error);
+        // Keep default categories if API fails
+        setCategories(data);
+      }
+    };
+
+    // Uncomment to enable API fetching:
+    // fetchCategories();
+  }, []);
 
   const handlePrev = useCallback(() => {
     if (!sliderRef.current) return;
@@ -29,7 +55,7 @@ const Categories = () => {
   }, []);
 
   return (
-    <section className="overflow-hidden pt-17.5">
+    <section className="overflow-hidden pt-17.5 bg-white">
       <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0 pb-15 border-b border-gray-3">
         <div className="swiper categories-carousel common-carousel">
           {/* <!-- section title --> */}
@@ -134,7 +160,7 @@ const Categories = () => {
               },
             }}
           >
-            {data.map((item, key) => (
+            {categories.map((item, key) => (
               <SwiperSlide key={key}>
                 <SingleItem item={item} />
               </SwiperSlide>
