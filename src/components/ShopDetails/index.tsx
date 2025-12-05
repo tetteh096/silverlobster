@@ -2,7 +2,6 @@
 import React, { use, useEffect, useState } from "react";
 import Breadcrumb from "../Common/Breadcrumb";
 import Image from "next/image";
-import Newsletter from "../Common/Newsletter";
 import RecentlyViewdItems from "./RecentlyViewd";
 import { usePreviewSlider } from "@/app/context/PreviewSliderContext";
 import { useAppSelector } from "@/redux/store";
@@ -316,11 +315,11 @@ const ShopDetails = () => {
 
                   <h3 className="font-medium text-custom-1 mb-4.5">
                     <span className="text-sm sm:text-base text-dark">
-                      Price: ${product.price}
+                      Price: GHC {product.price.toFixed(2)}
                     </span>
                     <span className="line-through">
                       {" "}
-                      ${product.discountedPrice}{" "}
+                      GHC {product.discountedPrice.toFixed(2)}{" "}
                     </span>
                   </h3>
 
@@ -1436,8 +1435,6 @@ const ShopDetails = () => {
           </section>
 
           <RecentlyViewdItems />
-
-          <Newsletter />
         </>
       )}
     </>

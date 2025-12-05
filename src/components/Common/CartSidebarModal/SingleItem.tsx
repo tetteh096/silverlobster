@@ -18,10 +18,10 @@ const SingleItem = ({ item, removeItemFromCart }) => {
         </div>
 
         <div>
-          <h3 className="font-medium text-dark mb-1 ease-out duration-200 hover:text-blue">
-            <a href="#"> {item.title} </a>
+          <h3 className="font-medium mb-1 ease-out duration-200" style={{ color: 'var(--black)' }}>
+            <a href="#" style={{ color: 'var(--black)' }} onMouseEnter={(e) => e.currentTarget.style.color = 'var(--gold-crayola)'} onMouseLeave={(e) => e.currentTarget.style.color = 'var(--black)'}> {item.title} </a>
           </h3>
-          <p className="text-custom-sm">Price: ${item.discountedPrice}</p>
+          <p className="text-custom-sm" style={{ color: 'var(--davys-grey)' }}>Price: GHC {item.discountedPrice.toFixed(2)}</p>
         </div>
       </div>
 

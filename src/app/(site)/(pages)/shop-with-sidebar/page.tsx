@@ -3,8 +3,8 @@ import ShopWithSidebar from "@/components/ShopWithSidebar";
 
 import { Metadata } from "next";
 export const metadata: Metadata = {
-  title: "Shop Page | NextCommerce Nextjs E-commerce template",
-  description: "This is Shop Page for NextCommerce Template",
+  title: "Menu | smartsale Restaurant",
+  description: "Browse our delicious menu items - from grilled specialties to traditional dishes",
   // other metadata
 };
 

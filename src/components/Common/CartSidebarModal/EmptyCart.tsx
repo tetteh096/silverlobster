@@ -38,12 +38,22 @@ const EmptyCart = () => {
         </svg>
       </div>
 
-      <p className="pb-6">Your cart is empty!</p>
+      <p className="pb-6" style={{ color: 'var(--black)' }}>Your cart is empty!</p>
 
       <Link
         onClick={() => closeCartModal()}
         href="/shop-with-sidebar"
-        className="w-full lg:w-10/12 mx-auto flex justify-center font-medium text-white bg-dark py-[13px] px-6 rounded-md ease-out duration-200 hover:bg-opacity-95"
+        className="w-full lg:w-10/12 mx-auto flex justify-center font-medium py-[13px] px-6 rounded-md ease-out duration-200"
+        style={{ 
+          backgroundColor: 'var(--black)',
+          color: 'var(--white)'
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.opacity = '0.95';
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.opacity = '1';
+        }}
       >
         Continue Shopping
       </Link>

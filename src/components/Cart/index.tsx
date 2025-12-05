@@ -1,53 +1,123 @@
 "use client";
 import React from "react";
 import Discount from "./Discount";
+import DeliveryOption from "./DeliveryOption";
 import OrderSummary from "./OrderSummary";
-import { useAppSelector } from "@/redux/store";
+import { useAppSelector, useAppDispatch } from "@/redux/store";
+import { removeAllItemsFromCart, removeItemFromCart, updateCartItemQuantity } from "@/redux/features/cart-slice";
 import SingleItem from "./SingleItem";
 import Breadcrumb from "../Common/Breadcrumb";
 import Link from "next/link";
+import Image from "next/image";
 
 const Cart = () => {
   const cartItems = useAppSelector((state) => state.cartReducer.items);
+  const dispatch = useAppDispatch();
+
+  const handleClearCart = () => {
+    if (confirm("Are you sure you want to clear your cart?")) {
+      dispatch(removeAllItemsFromCart());
+    }
+  };
+
+  const handleRemoveItem = (id: number) => {
+    dispatch(removeItemFromCart(id));
+  };
+
+  const handleUpdateQuantity = (id: number, quantity: number) => {
+    dispatch(updateCartItemQuantity({ id, quantity }));
+  };
 
   return (
     <>
-      {/* <!-- ===== Breadcrumb Section Start ===== --> */}
-      <section>
-        <Breadcrumb title={"Cart"} pages={["Cart"]} />
-      </section>
-      {/* <!-- ===== Breadcrumb Section End ===== --> */}
+      {/* Hero Section with Image */}
+      <div className="relative w-full h-[200px] sm:h-[300px] md:h-[400px] lg:h-[450px] overflow-hidden">
+        {/* Background Image */}
+        <div className="absolute inset-0 w-full h-full">
+          <Image
+            src="/images/hero/hero2.jpg"
+            alt="Shopping Cart"
+            fill
+            className="object-cover"
+            priority
+            sizes="100vw"
+          />
+          {/* Gradient Overlay */}
+          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/40 to-black/60"></div>
+        </div>
+
+        {/* Content Overlay */}
+        <div className="relative z-10 h-full flex items-center justify-center pt-20 sm:pt-24">
+          <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0 text-center">
+            <h1 className="font-bold text-white text-4xl sm:text-5xl md:text-6xl lg:text-7xl mb-4 sm:mb-5 drop-shadow-2xl" style={{ fontFamily: 'var(--fontFamily-forum)' }}>
+              Your Cart
+            </h1>
+            <p className="text-white text-lg sm:text-xl md:text-2xl mb-5 sm:mb-6 drop-shadow-lg max-w-2xl mx-auto font-light">
+              Review your order and proceed to checkout
+            </p>
+            
+            {/* Breadcrumb */}
+            <div className="flex items-center justify-center gap-2 text-sm sm:text-base">
+              <Link 
+                href="/" 
+                className="text-white/90 hover:text-gold-crayola transition-colors duration-200"
+                style={{ color: 'var(--white)' }}
+              >
+                Home
+              </Link>
+              <span className="text-white/70">/</span>
+              <span className="font-medium" style={{ color: 'var(--gold-crayola)' }}>Cart</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {cartItems.length > 0 ? (
-        <section className="overflow-hidden py-20 bg-gray-2">
-          <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0">
-            <div className="flex flex-wrap items-center justify-between gap-5 mb-7.5">
-              <h2 className="font-medium text-dark text-2xl">Your Cart</h2>
-              <button className="text-blue">Clear Shopping Cart</button>
+        <section className="overflow-hidden py-8 sm:py-12 lg:py-20 bg-gray-2">
+          <div className="max-w-[1170px] w-full mx-auto px-3 sm:px-4 md:px-8 xl:px-0">
+            <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-5 mb-6 sm:mb-8">
+              <div>
+                <h2 className="font-bold text-dark text-2xl sm:text-3xl lg:text-4xl mb-1" style={{ fontFamily: 'var(--fontFamily-forum)' }}>
+                  Your Cart
+                </h2>
+                <p className="text-sm sm:text-base text-dark-4">
+                  {cartItems.length} {cartItems.length === 1 ? 'item' : 'items'} in your cart
+                </p>
+              </div>
+              <button 
+                onClick={handleClearCart}
+                className="font-semibold text-sm sm:text-base transition-all duration-200 hover:opacity-80 px-4 py-2.5 rounded-lg border-2 border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:border-red-300 shadow-sm hover:shadow-md" 
+              >
+                Clear Cart
+              </button>
             </div>
 
-            <div className="bg-white rounded-[10px] shadow-1">
+            {/* Desktop Table View */}
+            <div className="hidden lg:block bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
               <div className="w-full overflow-x-auto">
                 <div className="min-w-[1170px]">
                   {/* <!-- table header --> */}
-                  <div className="flex items-center py-5.5 px-7.5">
+                  <div className="flex items-center py-6 px-7.5 bg-gradient-to-r border-b-2 border-gray-200" style={{ 
+                    background: 'linear-gradient(135deg, var(--eerie-black-1) 0%, var(--eerie-black-2) 100%)',
+                  }}>
                     <div className="min-w-[400px]">
-                      <p className="text-dark">Product</p>
+                      <p className="text-dark font-bold text-base">Product</p>
                     </div>
 
                     <div className="min-w-[180px]">
-                      <p className="text-dark">Price</p>
+                      <p className="text-dark font-bold text-base">Price</p>
                     </div>
 
                     <div className="min-w-[275px]">
-                      <p className="text-dark">Quantity</p>
+                      <p className="text-dark font-bold text-base">Quantity</p>
                     </div>
 
                     <div className="min-w-[200px]">
-                      <p className="text-dark">Subtotal</p>
+                      <p className="text-dark font-bold text-base">Subtotal</p>
                     </div>
 
                     <div className="min-w-[50px]">
-                      <p className="text-dark text-right">Action</p>
+                      <p className="text-dark text-right font-bold text-base">Action</p>
                     </div>
                   </div>
 
@@ -60,9 +130,89 @@ const Cart = () => {
               </div>
             </div>
 
-            <div className="flex flex-col lg:flex-row gap-7.5 xl:gap-11 mt-9">
-              <Discount />
-              <OrderSummary />
+            {/* Mobile Card View */}
+            <div className="lg:hidden space-y-4">
+              {cartItems.length > 0 &&
+                cartItems.map((item, key) => (
+                  <div key={key} className="bg-white rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-300 p-4 border border-gray-100">
+                    <div className="flex gap-4 mb-4">
+                      <div className="relative flex-shrink-0 w-20 h-20 sm:w-24 sm:h-24 rounded-xl bg-gray-2 overflow-hidden shadow-md ring-1 ring-gray-200">
+                        <Image 
+                          fill
+                          src={item.imgs?.thumbnails[0]} 
+                          alt={item.title}
+                          className="object-cover"
+                          sizes="96px"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-semibold text-dark text-base sm:text-lg mb-1.5 line-clamp-2">
+                          {item.title}
+                        </h3>
+                        <p className="text-dark font-bold text-base sm:text-lg mb-2" style={{ color: 'var(--gold-crayola)' }}>
+                          GHC {item.discountedPrice}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => handleRemoveItem(item.id)}
+                        aria-label="Remove item"
+                        className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-lg bg-red-50 border-2 border-red-200 text-red-600 hover:bg-red-100 hover:border-red-300 transition-all duration-200 shadow-sm hover:shadow-md"
+                      >
+                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
+                        </svg>
+                      </button>
+                    </div>
+                    
+                    <div className="flex items-center justify-between pt-4 border-t-2 border-gray-200">
+                      <div className="flex items-center rounded-xl border-2 border-gray-300 shadow-sm hover:shadow-md transition-shadow">
+                        <button
+                          onClick={() => {
+                            if (item.quantity > 1) {
+                              handleUpdateQuantity(item.id, item.quantity - 1);
+                            }
+                          }}
+                          disabled={item.quantity <= 1}
+                          className="flex items-center justify-center w-11 h-11 hover:bg-gray-100 rounded-l-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          style={{ minWidth: '44px', minHeight: '44px' }}
+                        >
+                          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd" />
+                          </svg>
+                        </button>
+                        <span className="flex items-center justify-center w-14 h-11 border-x-2 border-gray-300 font-bold text-dark text-base">
+                          {item.quantity}
+                        </span>
+                        <button
+                          onClick={() => handleUpdateQuantity(item.id, item.quantity + 1)}
+                          className="flex items-center justify-center w-11 h-11 hover:bg-gray-100 rounded-r-xl transition-colors"
+                          style={{ minWidth: '44px', minHeight: '44px' }}
+                        >
+                          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clipRule="evenodd" />
+                          </svg>
+                        </button>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs text-dark-4 mb-1 font-medium">Subtotal</p>
+                        <p className="text-dark font-bold text-xl" style={{ color: 'var(--gold-crayola)' }}>
+                          GHC {(item.discountedPrice * item.quantity).toFixed(2)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+            </div>
+
+            <div className="flex flex-col gap-5 sm:gap-7.5 mt-6 sm:mt-9">
+              {/* Delivery Option Section */}
+              <DeliveryOption />
+
+              {/* Discount and Order Summary */}
+              <div className="flex flex-col lg:flex-row gap-5 sm:gap-7.5 xl:gap-11">
+                <Discount />
+                <OrderSummary />
+              </div>
             </div>
           </div>
         </section>
@@ -104,9 +254,23 @@ const Cart = () => {
 
             <Link
               href="/shop-with-sidebar"
-              className="w-96 mx-auto flex justify-center font-medium text-white bg-dark py-[13px] px-6 rounded-md ease-out duration-200 hover:bg-opacity-95"
+              className="w-full max-w-[384px] mx-auto flex justify-center items-center gap-2 font-semibold text-black py-4 px-6 rounded-lg ease-out duration-200 hover:shadow-lg transform hover:-translate-y-0.5 transition-all"
+              style={{ backgroundColor: 'var(--gold-crayola)' }}
             >
-              Continue Shopping
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+                />
+              </svg>
+              Browse Menu
             </Link>
           </div>
         </>

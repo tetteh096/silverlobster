@@ -37,7 +37,7 @@ const BestSeller = () => {
   }, []);
 
   return (
-    <section className="overflow-hidden bg-white py-15">
+    <section className="overflow-hidden py-15" style={{ backgroundColor: '#ffffff' }}>
       <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0">
         {/* <!-- section title --> */}
         <div className="mb-10 flex items-center justify-between">
@@ -67,9 +67,30 @@ const BestSeller = () => {
         <div className="text-center mt-12.5">
           <Link
             href="/shop-without-sidebar"
-            className="inline-flex font-medium text-custom-sm py-3 px-7 sm:px-12.5 rounded-md border-gray-3 border bg-gray-1 text-dark ease-out duration-200 hover:bg-dark hover:text-white hover:border-transparent"
+            className="btn btn-primary inline-block"
+            style={{
+              color: 'var(--gold-crayola)',
+              fontSize: '1rem',
+              fontWeight: 'var(--weight-bold)',
+              textTransform: 'uppercase',
+              letterSpacing: '2px',
+              border: '2px solid var(--gold-crayola)',
+              padding: '12px 45px',
+              position: 'relative',
+              overflow: 'hidden',
+              zIndex: 1,
+              transition: 'var(--transition-2)'
+            }}
           >
-            View All
+            <span className="text text-1">View All</span>
+            <span className="text text-2" aria-hidden="true" style={{
+              position: 'absolute',
+              top: '100%',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              minWidth: 'max-content',
+              color: 'var(--smoky-black-1)'
+            }}>View All</span>
           </Link>
         </div>
       </div>

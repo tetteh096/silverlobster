@@ -2,8 +2,9 @@ import React from "react";
 import Image from "next/image";
 
 const Newsletter = () => {
+  // Newsletter should have beige background to alternate with previous gray section
   return (
-    <section className="overflow-hidden">
+    <section className="overflow-hidden py-20" style={{ backgroundColor: 'var(--eerie-black-1)' }}>
       <div className="max-w-[1170px] mx-auto px-4 sm:px-8 xl:px-0">
         <div className="relative z-1 overflow-hidden rounded-xl">
           {/* <!-- bg shapes --> */}

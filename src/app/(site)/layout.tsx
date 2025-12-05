@@ -29,17 +29,12 @@ export default function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning={true}>
-      <body 
-        className="bg-gray-100" 
-        style={{ 
-          backgroundImage: 'url(/images/countdown/countdown-bg.png)',
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundRepeat: 'no-repeat',
-          backgroundAttachment: 'fixed',
-          backgroundColor: '#f3f4f6'
-        }}
-      >
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700&family=Forum&display=swap" rel="stylesheet" />
+      </head>
+      <body>
         {loading ? (
           <PreLoader />
         ) : (
@@ -49,7 +44,7 @@ export default function RootLayout({
                 <ModalProvider>
                   <PreviewSliderProvider>
                     <Header />
-                    <main className="min-h-screen" style={{ backgroundColor: 'rgba(243, 244, 246, 0.85)' }}>
+                    <main className="min-h-screen">
                       {children}
                     </main>
 

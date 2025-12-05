@@ -4,17 +4,29 @@ import Breadcrumb from "../Common/Breadcrumb";
 import CustomSelect from "./CustomSelect";
 import CategoryDropdown from "./CategoryDropdown";
 import GenderDropdown from "./GenderDropdown";
-import SizeDropdown from "./SizeDropdown";
-import ColorsDropdwon from "./ColorsDropdwon";
 import PriceDropdown from "./PriceDropdown";
 import shopData from "../Shop/shopData";
 import SingleGridItem from "../Shop/SingleGridItem";
 import SingleListItem from "../Shop/SingleListItem";
+import Image from "next/image";
+import Link from "next/link";
 
 const ShopWithSidebar = () => {
   const [productStyle, setProductStyle] = useState("grid");
   const [productSidebar, setProductSidebar] = useState(false);
   const [stickyMenu, setStickyMenu] = useState(false);
+  // TODO: Add API state management
+  // const [products, setProducts] = useState<Product[]>([]);
+  // const [loading, setLoading] = useState(true);
+  
+  // useEffect(() => {
+  //   fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/menu-items`)
+  //     .then(res => res.json())
+  //     .then(data => {
+  //       setProducts(data);
+  //       setLoading(false);
+  //     });
+  // }, []);
 
   const handleStickyMenu = () => {
     if (window.scrollY >= 80) {
@@ -25,58 +37,55 @@ const ShopWithSidebar = () => {
   };
 
   const options = [
-    { label: "Latest Products", value: "0" },
-    { label: "Best Selling", value: "1" },
-    { label: "Old Products", value: "2" },
+    { label: "Latest Items", value: "0" },
+    { label: "Most Popular", value: "1" },
+    { label: "Price: Low to High", value: "2" },
+    { label: "Price: High to Low", value: "3" },
   ];
 
+  // TODO: Replace with API call
+  // Example: const [categories, setCategories] = useState([]);
+  // useEffect(() => {
+  //   fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories`)
+  //     .then(res => res.json())
+  //     .then(data => setCategories(data));
+  // }, []);
+  
   const categories = [
     {
-      name: "Desktop",
+      name: "Main Dishes",
       products: 10,
       isRefined: true,
     },
     {
-      name: "Laptop",
+      name: "Grilled",
       products: 12,
       isRefined: false,
     },
     {
-      name: "Monitor",
+      name: "Chicken",
       products: 30,
       isRefined: false,
     },
     {
-      name: "UPS",
+      name: "Beverages",
       products: 23,
       isRefined: false,
     },
     {
-      name: "Phone",
+      name: "Drinks",
       products: 10,
       isRefined: false,
     },
     {
-      name: "Watch",
+      name: "Appetizers",
       products: 13,
       isRefined: false,
     },
   ];
 
-  const genders = [
-    {
-      name: "Men",
-      products: 10,
-    },
-    {
-      name: "Women",
-      products: 23,
-    },
-    {
-      name: "Unisex",
-      products: 8,
-    },
-  ];
+  // Remove gender filter for food items
+  const genders: any[] = [];
 
   useEffect(() => {
     window.addEventListener("scroll", handleStickyMenu);
@@ -99,25 +108,71 @@ const ShopWithSidebar = () => {
 
   return (
     <>
-      <Breadcrumb
-        title={"Explore All Products"}
-        pages={["shop", "/", "shop with sidebar"]}
-      />
-      <section className="overflow-hidden relative pb-20 pt-5 lg:pt-20 xl:pt-28 bg-[#f3f4f6]">
-        <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0">
-          <div className="flex gap-7.5">
+      {/* Hero Section with Image */}
+      <div className="relative w-full h-[250px] sm:h-[350px] md:h-[450px] lg:h-[500px] overflow-hidden">
+        {/* Background Image */}
+        <div className="absolute inset-0 w-full h-full">
+          <Image
+            src="/images/hero/hero1.jpg"
+            alt="Browse Menu"
+            fill
+            className="object-cover"
+            priority
+            sizes="100vw"
+          />
+          {/* Gradient Overlay */}
+          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/40 to-black/60"></div>
+        </div>
+
+        {/* Content Overlay */}
+        <div className="relative z-10 h-full flex items-center justify-center pt-20 sm:pt-24">
+          <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0 text-center">
+            <h1 className="font-bold text-white text-4xl sm:text-5xl md:text-6xl lg:text-7xl mb-4 sm:mb-5 drop-shadow-2xl" style={{ fontFamily: 'var(--fontFamily-forum)' }}>
+              Browse Menu
+            </h1>
+            <p className="text-white text-lg sm:text-xl md:text-2xl mb-5 sm:mb-6 drop-shadow-lg max-w-2xl mx-auto font-light">
+              Discover our delicious selection of dishes, freshly prepared with passion
+            </p>
+            
+            {/* Breadcrumb */}
+            <div className="flex items-center justify-center gap-2 text-sm sm:text-base">
+              <Link 
+                href="/" 
+                className="text-white/90 hover:text-gold-crayola transition-colors duration-200"
+                style={{ color: 'var(--white)' }}
+              >
+                Home
+              </Link>
+              <span className="text-white/70">/</span>
+              <span className="font-medium" style={{ color: 'var(--gold-crayola)' }}>Browse Menu</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section className="overflow-hidden relative pb-10 sm:pb-20 pt-5 lg:pt-10 xl:pt-16 bg-[#f3f4f6]">
+        <div className="max-w-[1170px] w-full mx-auto px-3 sm:px-4 md:px-8 xl:px-0">
+          <div className="flex flex-col xl:flex-row gap-4 xl:gap-7.5">
+            {/* Mobile Sidebar Overlay */}
+            {productSidebar && (
+              <div
+                className="xl:hidden fixed inset-0 bg-black bg-opacity-50 z-[150]"
+                onClick={() => setProductSidebar(false)}
+              ></div>
+            )}
+
             {/* <!-- Sidebar Start --> */}
             <div
-              className={`sidebar-content fixed xl:z-1 z-9999 left-0 top-0 xl:translate-x-0 xl:static max-w-[310px] xl:max-w-[270px] w-full ease-out duration-200 ${
+              className={`sidebar-content fixed xl:z-1 z-[200] left-0 top-0 xl:translate-x-0 xl:static max-w-[310px] xl:max-w-[270px] w-full ease-out duration-200 ${
                 productSidebar
-                  ? "translate-x-0 bg-white p-5 h-screen overflow-y-auto"
-                  : "-translate-x-full"
+                  ? "translate-x-0 bg-white p-4 sm:p-5 h-screen overflow-y-auto shadow-2xl"
+                  : "-translate-x-full xl:translate-x-0"
               }`}
             >
               <button
                 onClick={() => setProductSidebar(!productSidebar)}
                 aria-label="button for product sidebar toggle"
-                className={`xl:hidden absolute -right-12.5 sm:-right-8 flex items-center justify-center w-8 h-8 rounded-md bg-white shadow-1 ${
+                className={`xl:hidden absolute -right-12 sm:-right-10 flex items-center justify-center w-10 h-10 rounded-md bg-white shadow-lg z-[201] ${
                   stickyMenu
                     ? "lg:top-20 sm:top-34.5 top-35"
                     : "lg:top-24 sm:top-39 top-37"
@@ -159,15 +214,6 @@ const ShopWithSidebar = () => {
                   {/* <!-- category box --> */}
                   <CategoryDropdown categories={categories} />
 
-                  {/* <!-- gender box --> */}
-                  <GenderDropdown genders={genders} />
-
-                  {/* // <!-- size box --> */}
-                  <SizeDropdown />
-
-                  {/* // <!-- color box --> */}
-                  <ColorsDropdwon />
-
                   {/* // <!-- price range box --> */}
                   <PriceDropdown />
                 </div>
@@ -177,20 +223,45 @@ const ShopWithSidebar = () => {
 
             {/* // <!-- Content Start --> */}
             <div className="xl:max-w-[870px] w-full">
-              <div className="rounded-lg bg-white shadow-1 pl-3 pr-2.5 py-2.5 mb-6">
-                <div className="flex items-center justify-between">
-                  {/* <!-- top bar left --> */}
-                  <div className="flex flex-wrap items-center gap-4">
-                    <CustomSelect options={options} />
+              {/* Mobile Filter Button */}
+              <button
+                onClick={() => setProductSidebar(!productSidebar)}
+                className="xl:hidden w-full mb-4 flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-white shadow-1 text-dark font-medium hover:bg-gray-2 transition-colors"
+              >
+                <svg
+                  className="fill-current"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    fillRule="evenodd"
+                    clipRule="evenodd"
+                    d="M3 6C3 5.44772 3.44772 5 4 5H20C20.5523 5 21 5.44772 21 6C21 6.55228 20.5523 7 20 7H4C3.44772 7 3 6.55228 3 6ZM3 12C3 11.4477 3.44772 11 4 11H20C20.5523 11 21 11.4477 21 12C21 12.5523 20.5523 13 20 13H4C3.44772 13 3 12.5523 3 12ZM3 18C3 17.4477 3.44772 17 4 17H20C20.5523 17 21 17.4477 21 18C21 18.5523 20.5523 19 20 19H4C3.44772 19 3 18.5523 3 18Z"
+                    fill="currentColor"
+                  />
+                </svg>
+                Filters
+              </button>
 
-                    <p>
-                      Showing <span className="text-dark">9 of 50</span>{" "}
-                      Products
+              <div className="rounded-lg bg-white shadow-1 pl-3 pr-2.5 py-2.5 mb-4 sm:mb-6">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-0">
+                  {/* <!-- top bar left --> */}
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-4 w-full sm:w-auto">
+                    <div className="w-full sm:w-auto">
+                      <CustomSelect options={options} />
+                    </div>
+
+                    <p className="text-sm sm:text-base">
+                      Showing <span className="text-dark font-medium">9 of 50</span>{" "}
+                      Menu Items
                     </p>
                   </div>
 
                   {/* <!-- top bar right --> */}
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2 sm:gap-2.5">
                     <button
                       onClick={() => setProductStyle("grid")}
                       aria-label="button for product grid tab"
@@ -274,7 +345,7 @@ const ShopWithSidebar = () => {
               <div
                 className={`${
                   productStyle === "grid"
-                    ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-7.5 gap-y-9"
+                    ? "grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-x-3 sm:gap-x-4 lg:gap-x-7.5 gap-y-4 sm:gap-y-6 lg:gap-y-9"
                     : "flex flex-col gap-7.5"
                 }`}
               >
@@ -289,9 +360,9 @@ const ShopWithSidebar = () => {
               {/* <!-- Products Grid Tab Content End --> */}
 
               {/* <!-- Products Pagination Start --> */}
-              <div className="flex justify-center mt-15">
-                <div className="bg-white shadow-1 rounded-md p-2">
-                  <ul className="flex items-center">
+              <div className="flex justify-center mt-8 sm:mt-12 lg:mt-15">
+                <div className="bg-white shadow-1 rounded-md p-1.5 sm:p-2 overflow-x-auto">
+                  <ul className="flex items-center gap-1 sm:gap-0">
                     <li>
                       <button
                         id="paginationLeft"
@@ -319,7 +390,7 @@ const ShopWithSidebar = () => {
                     <li>
                       <a
                         href="#"
-                        className="flex py-1.5 px-3.5 duration-200 rounded-[3px] bg-blue text-white hover:text-white hover:bg-blue"
+                        className="flex py-1.5 px-2.5 sm:px-3.5 text-sm sm:text-base duration-200 rounded-[3px] bg-blue text-white hover:text-white hover:bg-blue min-w-[32px] sm:min-w-0 justify-center"
                       >
                         1
                       </a>
@@ -328,7 +399,7 @@ const ShopWithSidebar = () => {
                     <li>
                       <a
                         href="#"
-                        className="flex py-1.5 px-3.5 duration-200 rounded-[3px] hover:text-white hover:bg-blue"
+                        className="flex py-1.5 px-2.5 sm:px-3.5 text-sm sm:text-base duration-200 rounded-[3px] hover:text-white hover:bg-blue min-w-[32px] sm:min-w-0 justify-center"
                       >
                         2
                       </a>
@@ -337,43 +408,43 @@ const ShopWithSidebar = () => {
                     <li>
                       <a
                         href="#"
-                        className="flex py-1.5 px-3.5 duration-200 rounded-[3px] hover:text-white hover:bg-blue"
+                        className="flex py-1.5 px-2.5 sm:px-3.5 text-sm sm:text-base duration-200 rounded-[3px] hover:text-white hover:bg-blue min-w-[32px] sm:min-w-0 justify-center"
                       >
                         3
                       </a>
                     </li>
 
-                    <li>
+                    <li className="hidden sm:block">
                       <a
                         href="#"
-                        className="flex py-1.5 px-3.5 duration-200 rounded-[3px] hover:text-white hover:bg-blue"
+                        className="flex py-1.5 px-2.5 sm:px-3.5 text-sm sm:text-base duration-200 rounded-[3px] hover:text-white hover:bg-blue min-w-[32px] sm:min-w-0 justify-center"
                       >
                         4
                       </a>
                     </li>
 
-                    <li>
+                    <li className="hidden sm:block">
                       <a
                         href="#"
-                        className="flex py-1.5 px-3.5 duration-200 rounded-[3px] hover:text-white hover:bg-blue"
+                        className="flex py-1.5 px-2.5 sm:px-3.5 text-sm sm:text-base duration-200 rounded-[3px] hover:text-white hover:bg-blue min-w-[32px] sm:min-w-0 justify-center"
                       >
                         5
                       </a>
                     </li>
 
-                    <li>
+                    <li className="hidden md:block">
                       <a
                         href="#"
-                        className="flex py-1.5 px-3.5 duration-200 rounded-[3px] hover:text-white hover:bg-blue"
+                        className="flex py-1.5 px-2.5 sm:px-3.5 text-sm sm:text-base duration-200 rounded-[3px] hover:text-white hover:bg-blue min-w-[32px] sm:min-w-0 justify-center"
                       >
                         ...
                       </a>
                     </li>
 
-                    <li>
+                    <li className="hidden md:block">
                       <a
                         href="#"
-                        className="flex py-1.5 px-3.5 duration-200 rounded-[3px] hover:text-white hover:bg-blue"
+                        className="flex py-1.5 px-2.5 sm:px-3.5 text-sm sm:text-base duration-200 rounded-[3px] hover:text-white hover:bg-blue min-w-[32px] sm:min-w-0 justify-center"
                       >
                         10
                       </a>

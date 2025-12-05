@@ -1,142 +1,415 @@
 "use client";
-import React from "react";
+import React, { useState } from "react";
 import Breadcrumb from "../Common/Breadcrumb";
-import Login from "./Login";
-import Shipping from "./Shipping";
-import ShippingMethod from "./ShippingMethod";
-import PaymentMethod from "./PaymentMethod";
-import Coupon from "./Coupon";
 import Billing from "./Billing";
+import { useAppSelector, useAppDispatch } from "@/redux/store";
+import { selectTotalPrice } from "@/redux/features/cart-slice";
+import { removeAllItemsFromCart } from "@/redux/features/cart-slice";
+import { useRouter } from "next/navigation";
+import Image from "next/image";
+import Link from "next/link";
 
 const Checkout = () => {
+  const cartItems = useAppSelector((state) => state.cartReducer.items);
+  const totalPrice = useAppSelector(selectTotalPrice);
+  const dispatch = useAppDispatch();
+  const router = useRouter();
+  const deliveryFee = 5.00; // Fixed delivery fee in GHC
+  const [showConfirmation, setShowConfirmation] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setShowConfirmation(true);
+  };
+
+  const handleConfirmOrder = async () => {
+    setIsSubmitting(true);
+    setShowConfirmation(false);
+    
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    
+    // Clear cart
+    dispatch(removeAllItemsFromCart());
+    
+    // Show success message
+    setShowSuccess(true);
+    setIsSubmitting(false);
+    
+    // Redirect to home after 3 seconds
+    setTimeout(() => {
+      router.push('/');
+    }, 3000);
+  };
+
+  const handleCancelOrder = () => {
+    setShowConfirmation(false);
+  };
+
+  // Prevent body scroll when modals are open
+  React.useEffect(() => {
+    if (showConfirmation || showSuccess || isSubmitting) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "unset";
+    }
+    return () => {
+      document.body.style.overflow = "unset";
+    };
+  }, [showConfirmation, showSuccess, isSubmitting]);
+
+  if (cartItems.length === 0) {
+    return (
+      <>
+        <Breadcrumb title={"Checkout"} pages={["checkout"]} />
+        <section className="overflow-hidden py-20 bg-gray-2">
+          <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0">
+            <div className="text-center py-20">
+              <h2 className="text-2xl font-semibold text-dark mb-4">Your cart is empty</h2>
+              <p className="text-dark-4 mb-6">Please add items to your cart before checkout</p>
+              <a
+                href="/shop-with-sidebar"
+                className="inline-flex items-center gap-2 font-semibold text-black py-3 px-6 rounded-lg ease-out duration-200 hover:shadow-lg"
+                style={{ backgroundColor: 'var(--gold-crayola)' }}
+              >
+                Browse Menu
+              </a>
+            </div>
+          </div>
+        </section>
+      </>
+    );
+  }
+
   return (
     <>
-      <Breadcrumb title={"Checkout"} pages={["checkout"]} />
-      <section className="overflow-hidden py-20 bg-gray-2">
-        <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0">
-          <form>
-            <div className="flex flex-col lg:flex-row gap-7.5 xl:gap-11">
+      {/* Hero Section with Image */}
+      <div className="relative w-full h-[200px] sm:h-[300px] md:h-[400px] lg:h-[450px] overflow-hidden">
+        {/* Background Image */}
+        <div className="absolute inset-0 w-full h-full">
+          <Image
+            src="/images/hero/hero3.jpg"
+            alt="Checkout"
+            fill
+            className="object-cover"
+            priority
+            sizes="100vw"
+          />
+          {/* Gradient Overlay */}
+          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/40 to-black/60"></div>
+        </div>
+
+        {/* Content Overlay */}
+        <div className="relative z-10 h-full flex items-center justify-center pt-20 sm:pt-24">
+          <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0 text-center">
+            <h1 className="font-bold text-white text-4xl sm:text-5xl md:text-6xl lg:text-7xl mb-4 sm:mb-5 drop-shadow-2xl" style={{ fontFamily: 'var(--fontFamily-forum)' }}>
+              Checkout
+            </h1>
+            <p className="text-white text-lg sm:text-xl md:text-2xl mb-5 sm:mb-6 drop-shadow-lg max-w-2xl mx-auto font-light">
+              Complete your order and we'll prepare it for you
+            </p>
+            
+            {/* Breadcrumb */}
+            <div className="flex items-center justify-center gap-2 text-sm sm:text-base">
+              <Link 
+                href="/" 
+                className="text-white/90 hover:text-gold-crayola transition-colors duration-200"
+                style={{ color: 'var(--white)' }}
+              >
+                Home
+              </Link>
+              <span className="text-white/70">/</span>
+              <span className="font-medium" style={{ color: 'var(--gold-crayola)' }}>Checkout</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      {/* Confirmation Modal */}
+      {showConfirmation && (
+        <div className="fixed inset-0 bg-black bg-opacity-60 z-[300] flex items-center justify-center p-4 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 sm:p-8 transform transition-all animate-scaleIn border border-gray-100">
+            <div className="text-center mb-6">
+              <div className="w-20 h-20 mx-auto mb-4 bg-yellow-50 rounded-full flex items-center justify-center ring-4 ring-yellow-100">
+                <svg
+                  className="w-10 h-10 text-yellow-600"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+              </div>
+              <h3 className="text-2xl sm:text-3xl font-bold text-dark mb-3" style={{ fontFamily: 'var(--fontFamily-forum)' }}>
+                Confirm Your Order
+              </h3>
+              <p className="text-base text-dark-4 mb-5">
+                Are you sure you want to place this order?
+              </p>
+              <div className="bg-gradient-to-r rounded-xl p-5 mb-5 text-left border-2" style={{ 
+                background: 'linear-gradient(135deg, var(--eerie-black-1) 0%, var(--eerie-black-2) 100%)',
+                borderColor: 'var(--gold-crayola)'
+              }}>
+                <p className="text-sm text-dark-4 mb-2 font-medium">Order Total:</p>
+                <p className="text-3xl font-bold" style={{ color: 'var(--gold-crayola)' }}>
+                  GHC {(totalPrice + deliveryFee).toFixed(2)}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <button
+                onClick={handleCancelOrder}
+                className="flex-1 py-3.5 px-4 rounded-xl border-2 border-gray-300 text-dark font-semibold hover:bg-gray-50 transition-all duration-200 hover:shadow-md"
+                style={{ minHeight: '44px' }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmOrder}
+                className="flex-1 py-3.5 px-4 rounded-xl font-semibold text-black hover:shadow-xl transform hover:-translate-y-1 transition-all duration-200"
+                style={{ 
+                  backgroundColor: 'var(--gold-crayola)',
+                  minHeight: '44px',
+                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                }}
+              >
+                Confirm Order
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Success Message Modal */}
+      {showSuccess && (
+        <div className="fixed inset-0 bg-black bg-opacity-60 z-[300] flex items-center justify-center p-4 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 sm:p-8 transform transition-all text-center animate-scaleIn border border-gray-100">
+            <div className="w-24 h-24 mx-auto mb-6 bg-green-50 rounded-full flex items-center justify-center ring-4 ring-green-100 animate-bounce">
+              <svg
+                className="w-14 h-14 text-green-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={3}
+                  d="M5 13l4 4L19 7"
+                />
+              </svg>
+            </div>
+            <h3 className="text-2xl sm:text-3xl font-bold text-dark mb-3" style={{ fontFamily: 'var(--fontFamily-forum)' }}>
+              Order Placed Successfully! 🎉
+            </h3>
+            <p className="text-base sm:text-lg text-dark-4 mb-2 font-medium">
+              Thank you for your order
+            </p>
+            <p className="text-sm text-dark-4 mb-6">
+              We've received your order and will prepare it shortly. You will receive a confirmation shortly.
+            </p>
+            <div className="bg-gradient-to-r rounded-xl p-5 mb-6 border-2" style={{ 
+              background: 'linear-gradient(135deg, var(--eerie-black-1) 0%, var(--eerie-black-2) 100%)',
+              borderColor: 'var(--gold-crayola)'
+            }}>
+              <p className="text-sm text-dark-4 mb-2 font-medium">Order Total:</p>
+              <p className="text-3xl font-bold" style={{ color: 'var(--gold-crayola)' }}>
+                GHC {(totalPrice + deliveryFee).toFixed(2)}
+              </p>
+            </div>
+            <p className="text-sm text-dark-4 mb-4 font-medium">
+              Redirecting to home page...
+            </p>
+            <div className="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
+              <div 
+                className="h-2.5 rounded-full transition-all duration-3000 ease-linear" 
+                style={{ 
+                  width: '100%',
+                  backgroundColor: 'var(--gold-crayola)',
+                  animation: 'progress 3s linear forwards'
+                }}
+              ></div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Loading Overlay */}
+      {isSubmitting && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-[250] flex items-center justify-center">
+          <div className="bg-white rounded-2xl shadow-2xl p-8 text-center">
+            <div className="w-16 h-16 border-4 border-gold-crayola border-t-transparent rounded-full animate-spin mx-auto mb-4" style={{ 
+              borderColor: 'var(--gold-crayola)',
+              borderTopColor: 'transparent'
+            }}></div>
+            <p className="text-dark font-semibold text-lg">Processing your order...</p>
+          </div>
+        </div>
+      )}
+
+      <section className="overflow-hidden py-8 sm:py-12 lg:py-20 bg-gray-2">
+        <div className="max-w-[1170px] w-full mx-auto px-3 sm:px-4 md:px-8 xl:px-0">
+          <form onSubmit={handleSubmit}>
+            <div className="flex flex-col lg:flex-row gap-5 sm:gap-7.5 xl:gap-11">
               {/* <!-- checkout left --> */}
               <div className="lg:max-w-[670px] w-full">
-                {/* <!-- login box --> */}
-                <Login />
-
                 {/* <!-- billing details --> */}
                 <Billing />
 
-                {/* <!-- address box two --> */}
-                <Shipping />
-
-                {/* <!-- others note box --> */}
-                <div className="bg-white shadow-1 rounded-[10px] p-4 sm:p-8.5 mt-7.5">
+                {/* <!-- delivery notes --> */}
+                <div className="bg-white shadow-xl rounded-2xl p-5 sm:p-6 lg:p-8.5 mt-5 sm:mt-7.5 border border-gray-100">
                   <div>
-                    <label htmlFor="notes" className="block mb-2.5">
-                      Other Notes (optional)
+                    <label htmlFor="notes" className="block mb-3 font-medium text-dark">
+                      Delivery Notes (optional)
                     </label>
 
                     <textarea
                       name="notes"
                       id="notes"
                       rows={5}
-                      placeholder="Notes about your order, e.g. speacial notes for delivery."
-                      className="rounded-md border border-gray-3 bg-gray-1 placeholder:text-dark-5 w-full p-5 outline-none duration-200 focus:border-transparent focus:shadow-input focus:ring-2 focus:ring-blue/20"
+                      placeholder="Any special instructions for delivery, e.g., call before arrival, leave at gate, etc."
+                      className="rounded-xl border-2 border-gray-300 bg-white placeholder:text-dark-5 w-full p-4 sm:p-5 outline-none duration-200 focus:border-gold-crayola focus:shadow-lg resize-none text-sm sm:text-base"
+                      onFocus={(e) => e.currentTarget.style.borderColor = 'var(--gold-crayola)'}
+                      onBlur={(e) => e.currentTarget.style.borderColor = '#d1d5db'}
                     ></textarea>
                   </div>
                 </div>
               </div>
 
-              {/* // <!-- checkout right --> */}
-              <div className="max-w-[455px] w-full">
+              {/* <!-- checkout right --> */}
+              <div className="lg:max-w-[455px] w-full">
                 {/* <!-- order list box --> */}
-                <div className="bg-white shadow-1 rounded-[10px]">
-                  <div className="border-b border-gray-3 py-5 px-4 sm:px-8.5">
-                    <h3 className="font-medium text-xl text-dark">
+                <div className="bg-white shadow-xl rounded-2xl overflow-hidden border border-gray-100 sticky top-4">
+                  <div className="border-b border-gray-200 py-5 sm:py-6 px-4 sm:px-8.5 bg-gradient-to-r" style={{ 
+                    background: 'linear-gradient(135deg, var(--eerie-black-1) 0%, var(--eerie-black-2) 100%)',
+                  }}>
+                    <h3 className="font-bold text-lg sm:text-xl text-dark" style={{ fontFamily: 'var(--fontFamily-forum)' }}>
                       Your Order
                     </h3>
                   </div>
 
                   <div className="pt-2.5 pb-8.5 px-4 sm:px-8.5">
                     {/* <!-- title --> */}
-                    <div className="flex items-center justify-between py-5 border-b border-gray-3">
+                    <div className="flex items-center justify-between py-4 border-b border-gray-200 bg-gray-50 px-4 sm:px-0 -mx-4 sm:-mx-8.5">
                       <div>
-                        <h4 className="font-medium text-dark">Product</h4>
+                        <h4 className="font-semibold text-dark">Product</h4>
                       </div>
                       <div>
-                        <h4 className="font-medium text-dark text-right">
+                        <h4 className="font-semibold text-dark text-right">
                           Subtotal
                         </h4>
                       </div>
                     </div>
 
-                    {/* <!-- product item --> */}
-                    <div className="flex items-center justify-between py-5 border-b border-gray-3">
-                      <div>
-                        <p className="text-dark">iPhone 14 Plus , 6/128GB</p>
-                      </div>
-                      <div>
-                        <p className="text-dark text-right">$899.00</p>
-                      </div>
+                    {/* <!-- product items from cart --> */}
+                    <div className="max-h-[300px] overflow-y-auto">
+                      {cartItems.map((item) => (
+                        <div key={item.id} className="flex items-center justify-between py-4 border-b border-gray-100 px-4 sm:px-0">
+                          <div className="flex-1">
+                            <p className="text-dark font-medium">{item.title}</p>
+                            <p className="text-sm text-dark-4">Qty: {item.quantity}</p>
+                          </div>
+                          <div>
+                            <p className="text-dark text-right font-semibold">
+                              GHC {(item.discountedPrice * item.quantity).toFixed(2)}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
                     </div>
 
-                    {/* <!-- product item --> */}
-                    <div className="flex items-center justify-between py-5 border-b border-gray-3">
+                    {/* <!-- delivery fee --> */}
+                    <div className="flex items-center justify-between py-4 border-b border-gray-200">
                       <div>
-                        <p className="text-dark">Asus RT Dual Band Router</p>
+                        <p className="text-dark font-medium">Delivery Fee</p>
                       </div>
                       <div>
-                        <p className="text-dark text-right">$129.00</p>
-                      </div>
-                    </div>
-
-                    {/* <!-- product item --> */}
-                    <div className="flex items-center justify-between py-5 border-b border-gray-3">
-                      <div>
-                        <p className="text-dark">Havit HV-G69 USB Gamepad</p>
-                      </div>
-                      <div>
-                        <p className="text-dark text-right">$29.00</p>
-                      </div>
-                    </div>
-
-                    {/* <!-- product item --> */}
-                    <div className="flex items-center justify-between py-5 border-b border-gray-3">
-                      <div>
-                        <p className="text-dark">Shipping Fee</p>
-                      </div>
-                      <div>
-                        <p className="text-dark text-right">$15.00</p>
+                        <p className="text-dark text-right font-semibold">
+                          GHC {deliveryFee.toFixed(2)}
+                        </p>
                       </div>
                     </div>
 
                     {/* <!-- total --> */}
-                    <div className="flex items-center justify-between pt-5">
+                    <div className="flex items-center justify-between pt-6 pb-4 border-t-2 border-gray-300 mt-4 bg-gray-50 -mx-4 sm:-mx-8.5 px-4 sm:px-8.5 rounded-b-xl">
                       <div>
-                        <p className="font-medium text-lg text-dark">Total</p>
+                        <p className="font-bold text-xl sm:text-2xl text-dark">Total</p>
                       </div>
                       <div>
-                        <p className="font-medium text-lg text-dark text-right">
-                          $1072.00
+                        <p className="font-bold text-2xl sm:text-3xl text-right" style={{ color: 'var(--gold-crayola)' }}>
+                          GHC {(totalPrice + deliveryFee).toFixed(2)}
                         </p>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* <!-- coupon box --> */}
-                <Coupon />
-
-                {/* <!-- shipping box --> */}
-                <ShippingMethod />
-
-                {/* <!-- payment box --> */}
-                <PaymentMethod />
+                {/* <!-- payment info --> */}
+                <div className="bg-white shadow-xl rounded-2xl p-5 sm:p-6 mt-5 sm:mt-7.5 border border-gray-100">
+                  <div className="flex items-start gap-3 p-4 rounded-lg" style={{ backgroundColor: 'var(--eerie-black-1)' }}>
+                    <svg
+                      className="w-6 h-6 flex-shrink-0 mt-0.5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      style={{ color: 'var(--gold-crayola)' }}
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
+                    </svg>
+                    <div>
+                      <p className="font-semibold text-dark mb-1">Payment on Delivery</p>
+                      <p className="text-sm text-dark-4">
+                        You will pay when your order is delivered. Cash or mobile money accepted.
+                      </p>
+                    </div>
+                  </div>
+                </div>
 
                 {/* <!-- checkout button --> */}
                 <button
                   type="submit"
-                  className="w-full flex justify-center font-medium text-white bg-blue py-3 px-6 rounded-md ease-out duration-200 hover:bg-blue-dark mt-7.5"
+                  disabled={isSubmitting || showConfirmation || showSuccess}
+                  className="w-full flex justify-center items-center gap-2 font-semibold text-black py-4 px-6 rounded-xl ease-out duration-200 hover:shadow-xl transform hover:-translate-y-1 transition-all mt-7.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                  style={{ 
+                    backgroundColor: 'var(--gold-crayola)',
+                    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                  }}
                 >
-                  Process to Checkout
+                  {isSubmitting ? (
+                    <>
+                      <div className="w-5 h-5 border-2 border-black border-t-transparent rounded-full animate-spin"></div>
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                      Place Order
+                    </>
+                  )}
                 </button>
               </div>
             </div>
@@ -148,3 +421,4 @@ const Checkout = () => {
 };
 
 export default Checkout;
+

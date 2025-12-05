@@ -3,7 +3,7 @@ import Hero from "./Hero";
 import Categories from "./Categories";
 import PromoBanner from "./PromoBanner";
 import BestSeller from "./BestSeller";
-import Newsletter from "../Common/Newsletter";
+import About from "./About";
 
 const Home = () => {
   return (
@@ -12,7 +12,7 @@ const Home = () => {
       <Categories />
       <PromoBanner />
       <BestSeller />
-      <Newsletter />
+      <About />
     </>
   );
 };
