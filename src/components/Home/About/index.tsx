@@ -1,10 +1,13 @@
+"use client";
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import AnimatedWrapper from "@/components/Common/AnimatedWrapper";
 
 const About = () => {
   return (
-    <section className="section about" aria-labelledby="about-label" id="about">
+    <AnimatedWrapper animation="fade-in" delay={0}>
+      <section className="section about" aria-labelledby="about-label" id="about">
       <div className="container">
         <div className="about-wrapper">
           <div className="about-content">
@@ -100,6 +103,7 @@ const About = () => {
         </div>
       </div>
     </section>
+    </AnimatedWrapper>
   );
 };
 

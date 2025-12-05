@@ -3,9 +3,13 @@ import ShopDetails from "@/components/ShopDetails";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Shop Details Page | NextCommerce Nextjs E-commerce template",
-  description: "This is Shop Details Page for NextCommerce Template",
-  // other metadata
+  title: "Product Details - smartsale Restaurant",
+  description: "View detailed information about our menu items. See ingredients, pricing, and add to cart. Order your favorite dishes online.",
+  keywords: "product details, menu item, food details, restaurant product",
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 const ShopDetailsPage = () => {

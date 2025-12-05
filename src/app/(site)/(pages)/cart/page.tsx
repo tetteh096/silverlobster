@@ -3,9 +3,18 @@ import Cart from "@/components/Cart";
 
 import { Metadata } from "next";
 export const metadata: Metadata = {
-  title: "Cart Page | NextCommerce Nextjs E-commerce template",
-  description: "This is Cart Page for NextCommerce Template",
-  // other metadata
+  title: "Shopping Cart - Review Your Order | smartsale Restaurant",
+  description: "Review your order in the shopping cart. Update quantities, apply discount codes, and proceed to checkout. Your delicious meals are just a click away.",
+  keywords: "shopping cart, cart, order review, restaurant cart, food cart",
+  openGraph: {
+    title: "Shopping Cart - Review Your Order",
+    description: "Review your order and proceed to checkout for fast delivery.",
+    type: "website",
+  },
+  robots: {
+    index: false,
+    follow: true,
+  },
 };
 
 const CartPage = () => {

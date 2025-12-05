@@ -237,7 +237,7 @@ const HeroCarousel = () => {
           opacity: 0;
         }
         .hero-fullscreen-slider .swiper-slide-active .slider-reveal {
-          animation: sliderReveal 1s ease forwards;
+          animation: sliderReveal 1.5s ease-in-out forwards;
         }
         @keyframes sliderReveal {
           0% {

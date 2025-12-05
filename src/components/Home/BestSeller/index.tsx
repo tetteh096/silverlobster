@@ -4,6 +4,7 @@ import SingleItem from "./SingleItem";
 import Image from "next/image";
 import Link from "next/link";
 import { foodData } from "./foodData";
+import AnimatedWrapper from "@/components/Common/AnimatedWrapper";
 
 const BestSeller = () => {
   const [topItems, setTopItems] = useState(foodData); // Default: show 3 food items
@@ -60,7 +61,14 @@ const BestSeller = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7.5">
           {/* <!-- Customer's Choice items - Top 3 most ordered items from API --> */}
           {topItems.map((item, key) => (
-            <SingleItem item={item} key={key} />
+            <AnimatedWrapper 
+              key={key} 
+              animation="fade-in-up" 
+              delay={key * 250}
+              threshold={0.1}
+            >
+              <SingleItem item={item} />
+            </AnimatedWrapper>
           ))}
         </div>
 

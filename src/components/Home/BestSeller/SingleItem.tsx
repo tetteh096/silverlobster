@@ -42,6 +42,7 @@ const SingleItem = ({ item }: { item: Product }) => {
             width={280} 
             height={280}
             className="object-cover w-full h-full"
+            loading="lazy"
           />
         </div>
 
