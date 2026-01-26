@@ -369,9 +369,9 @@ const Checkout = () => {
                       />
                     </svg>
                     <div>
-                      <p className="font-semibold text-dark mb-1">Payment on Delivery</p>
+                      <p className="font-semibold text-dark mb-1">Payment Before Delivery</p>
                       <p className="text-sm text-dark-4">
-                        You will pay when your order is delivered. Cash or mobile money accepted.
+                        Payment is required to validate your order. Cash or mobile money accepted.
                       </p>
                     </div>
                   </div>

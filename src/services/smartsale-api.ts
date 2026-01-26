@@ -163,14 +163,9 @@ export function transformProduct(
   // Handle negative quantities (might indicate unlimited or special handling)
   const isOutOfStock = quantity <= 0;
   
-  // Generate description if empty - use category/type info
-  let description = product.description || '';
-  if (!description && product.type) {
-    description = `${product.type} item`;
-  }
-  if (!description && product.category) {
-    description = `Available from ${product.category} menu`;
-  }
+  // Use original description, don't auto-generate "STOCK item" etc.
+  // This prevents filtering issues - we'll filter by type/price instead
+  const description = product.description || '';
 
   return {
     id: productId,
@@ -193,6 +188,56 @@ export function transformProduct(
       wholesale: parseFloat(product.otherPrices.wholesale || '0'),
     } : undefined,
   };
+}
+
+/**
+ * Filter and streamline menu items for restaurant display
+ * Removes delivery locations, raw materials, and items with price 0
+ */
+export function filterMenuItems(menuItems: MenuItem[]): MenuItem[] {
+  const filtered = menuItems.filter(item => {
+    // Filter out items with price 0 (most important - removes free items/ingredients)
+    if (item.price === 0) {
+      return false;
+    }
+    
+    // Filter out SERVICE items (delivery locations, not food)
+    // Check type field first
+    if (item.type === 'SERVICE') {
+      return false;
+    }
+    // Also check description for "SERVICE item" (case insensitive)
+    if (item.description && item.description.trim().toUpperCase().includes('SERVICE')) {
+      return false;
+    }
+    
+    // Filter out RAW MATERIAL items (ingredients, not for sale)
+    if (item.type === 'RAW MATERIAL') {
+      return false;
+    }
+    if (item.description && item.description.trim().toUpperCase().includes('RAW MATERIAL')) {
+      return false;
+    }
+    
+    // Filter out delivery location items (they have "Delivery" in name)
+    const nameUpper = item.name.toUpperCase();
+    if (nameUpper.includes('DELIVERY') && item.type === 'SERVICE') {
+      return false;
+    }
+    
+    // Filter out "Unnamed Product" items
+    if (item.name === 'Unnamed Product' || item.name.trim() === '') {
+      return false;
+    }
+    
+    // Keep items that are actual menu items (have price > 0 and are not excluded types)
+    // Note: Items with description "STOCK item" but price > 0 are KEPT (they're actual menu items)
+    return true;
+  });
+  
+  console.log(`🔍 Filtering: ${menuItems.length} items → ${filtered.length} items (removed ${menuItems.length - filtered.length})`);
+  
+  return filtered;
 }
 
 /**
@@ -233,7 +278,12 @@ export async function fetchBranchMenu(storeID: string): Promise<MenuItem[]> {
       })
       .filter((item): item is MenuItem => item !== null);
 
-    return menuItems;
+    // Filter and streamline menu items (remove SERVICE, RAW MATERIAL, STOCK items, etc.)
+    const filteredMenuItems = filterMenuItems(menuItems);
+
+    console.log(`📊 Filtered menu: ${filteredMenuItems.length} items (from ${menuItems.length} total)`);
+
+    return filteredMenuItems;
   } catch (error) {
     console.error('Failed to fetch branch menu:', error);
     return [];

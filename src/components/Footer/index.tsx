@@ -38,11 +38,11 @@ const Footer = () => {
             </a>
 
             <a 
-              href="tel:+233XXX" 
+              href="tel:0208206982" 
               className="body-4 contact-link"
               style={{ marginBlock: '6px' }}
             >
-              Order Now : (+233) XXX-XXXX
+              Order Now : 0208206982 / 0244256552
             </a>
 
             <p className="body-4" style={{ marginBlockStart: '6px' }}>

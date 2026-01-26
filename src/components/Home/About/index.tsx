@@ -48,8 +48,8 @@ const About = () => {
                   <div className="contact-label">
                     Order Through Call
                   </div>
-                  <a href="tel:+233XXX" className="body-1 contact-number hover-underline">
-                    (+233) XXX-XXXX
+                  <a href="tel:0208206982" className="body-1 contact-number hover-underline">
+                    0208206982 / 0244256552
                   </a>
                 </div>
               </div>

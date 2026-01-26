@@ -4,8 +4,8 @@ import Image from "next/image";
 const featureData = [
   {
     img: "/images/icons/icon-01.svg",
-    title: "Payment After Delivery",
-    description: "Pay when you receive your order",
+    title: "Payment Before Delivery",
+    description: "Payment validates your order",
   },
   {
     img: "/images/icons/icon-02.svg",

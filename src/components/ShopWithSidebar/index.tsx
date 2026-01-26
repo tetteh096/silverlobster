@@ -14,7 +14,6 @@ import { useBranch } from "@/app/context/BranchContext";
 import { Product } from "@/types/product";
 import { MenuItem } from "@/types/smartsale";
 import { transformMenuItemsToProducts } from "@/utils/productTransform";
-import BranchSelector from "../BranchSelector";
 
 const ShopWithSidebar = () => {
   const [productStyle, setProductStyle] = useState("grid");
@@ -22,9 +21,13 @@ const ShopWithSidebar = () => {
   const [stickyMenu, setStickyMenu] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
+  const [displayedProducts, setDisplayedProducts] = useState<Product[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 24;
   const { selectedBranch } = useBranch();
 
   // Fetch menu items from SmartSale API when branch is selected
@@ -119,20 +122,45 @@ const ShopWithSidebar = () => {
       .sort((a, b) => b.products - a.products);
   }, [products, selectedCategories]);
 
-  // Filter products based on selected categories (using original categories)
+  // Filter products based on selected categories AND search query
   useEffect(() => {
-    if (selectedCategories.length === 0) {
-      setFilteredProducts(products);
-    } else {
-      const filtered = products.filter((product: any) => {
+    let filtered = products;
+
+    // Filter by category
+    if (selectedCategories.length > 0) {
+      filtered = filtered.filter((product: any) => {
         const originalCat = product.originalCategory || product.originalDept || '';
         const mappedCat = product.category || 'main';
         const categoryValue = originalCat || mappedCat;
         return selectedCategories.includes(categoryValue) || selectedCategories.includes(mappedCat);
       });
-      setFilteredProducts(filtered);
     }
-  }, [selectedCategories, products]);
+
+    // Filter by search query
+    if (searchQuery.trim() !== '') {
+      const query = searchQuery.toLowerCase().trim();
+      filtered = filtered.filter((product: any) => {
+        const title = (product.title || '').toLowerCase();
+        const description = (product.description || '').toLowerCase();
+        const category = (product.originalCategory || product.category || '').toLowerCase();
+        return title.includes(query) || description.includes(query) || category.includes(query);
+      });
+    }
+
+    setFilteredProducts(filtered);
+    // Reset to page 1 when filters change
+    setCurrentPage(1);
+  }, [selectedCategories, searchQuery, products]);
+
+  // Pagination: Update displayed products based on current page
+  useEffect(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    setDisplayedProducts(filteredProducts.slice(startIndex, endIndex));
+  }, [filteredProducts, currentPage]);
+
+  // Calculate total pages
+  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
 
   // Handle category selection
   const handleCategoryToggle = (categoryValue: string) => {
@@ -316,6 +344,36 @@ const ShopWithSidebar = () => {
                 Filters
               </button>
 
+              {/* Search Bar */}
+              <div className="rounded-lg bg-white shadow-1 p-4 mb-4 sm:mb-6">
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder="🔍 Search dishes, categories..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full py-3 pl-12 pr-10 rounded-lg border-2 border-gray-300 focus:border-primary focus:outline-none text-sm sm:text-base transition-colors"
+                  />
+                  <svg
+                    className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                  {searchQuery && (
+                    <button
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 text-lg font-bold"
+                      aria-label="Clear search"
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+              </div>
+
               <div className="rounded-lg bg-white shadow-1 pl-3 pr-2.5 py-2.5 mb-4 sm:mb-6">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-0">
                   {/* <!-- top bar left --> */}
@@ -325,8 +383,9 @@ const ShopWithSidebar = () => {
                     </div>
 
                     <p className="text-sm sm:text-base">
-                      Showing <span className="text-dark font-medium">{filteredProducts.length} of {products.length}</span>{" "}
-                      Menu Items
+                      Showing <span className="text-dark font-medium">{filteredProducts.length}</span>{" "}
+                      {filteredProducts.length === 1 ? 'Menu Item' : 'Menu Items'}
+                      {searchQuery && ` for "${searchQuery}"`}
                     </p>
                   </div>
 
@@ -411,10 +470,42 @@ const ShopWithSidebar = () => {
                 </div>
               </div>
 
+              {/* Featured/Popular Section */}
+              {selectedBranch && filteredProducts.length > 0 && currentPage === 1 && (
+                <div className="mb-8">
+                  <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-2xl font-bold text-dark">⭐ Featured & Popular</h2>
+                    <span className="text-sm text-gray-600">Top picks from our menu</span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 mb-6">
+                    {filteredProducts
+                      .filter((p: any) => {
+                        // Show items with prices between 20-50 as featured (adjustable)
+                        return p.price >= 20 && p.price <= 50;
+                      })
+                      .slice(0, 8)
+                      .map((item, key) => (
+                        <SingleGridItem item={item} key={`featured-${key}`} />
+                      ))}
+                  </div>
+                  <div className="border-t border-gray-200 pt-6">
+                    <h2 className="text-2xl font-bold text-dark mb-4">All Menu Items</h2>
+                  </div>
+                </div>
+              )}
+
               {/* <!-- Products Grid Tab Content Start --> */}
               {!selectedBranch ? (
-                <div className="py-12">
-                  <BranchSelector inline={true} />
+                <div className="py-12 text-center">
+                  <div className="bg-gray-50 rounded-lg p-8 max-w-md mx-auto">
+                    <svg className="w-16 h-16 mx-auto mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <h3 className="text-xl font-bold text-gray-900 mb-2">Select a Branch</h3>
+                    <p className="text-gray-600 mb-4">Please select a branch from the dropdown in the header to view menu items and place orders.</p>
+                    <p className="text-sm text-gray-500">📍 Look for the branch selector in the top navigation bar</p>
+                  </div>
                 </div>
               ) : loading ? (
                 <div className="text-center py-12">
@@ -436,140 +527,214 @@ const ShopWithSidebar = () => {
                   <p className="text-gray-600">No menu items available for this branch.</p>
                 </div>
               ) : (
-                <div
-                  className={`${
-                    productStyle === "grid"
-                      ? "grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-x-3 sm:gap-x-4 lg:gap-x-7.5 gap-y-4 sm:gap-y-6 lg:gap-y-9"
-                      : "flex flex-col gap-7.5"
-                  }`}
-                >
-                  {filteredProducts.map((item, key) =>
-                    productStyle === "grid" ? (
-                      <SingleGridItem item={item} key={key} />
-                    ) : (
-                      <SingleListItem item={item} key={key} />
-                    )
+                <>
+                  {/* Group Traditional Dishes */}
+                  {currentPage === 1 && (
+                    <>
+                      {/* Fufu Dishes Section */}
+                      {filteredProducts.some((p: any) => 
+                        p.title?.toUpperCase().includes('FUFU') || p.title?.toUpperCase().includes('FUFU')
+                      ) && (
+                        <div className="mb-8">
+                          <h3 className="text-xl font-semibold text-dark mb-4 flex items-center gap-2">
+                            <span>🍲</span> Traditional Fufu Dishes
+                          </h3>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                            {filteredProducts
+                              .filter((p: any) => 
+                                p.title?.toUpperCase().includes('FUFU')
+                              )
+                              .slice(0, 8)
+                              .map((item, key) => (
+                                <SingleGridItem item={item} key={`fufu-${key}`} />
+                              ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Banku Dishes Section */}
+                      {filteredProducts.some((p: any) => 
+                        p.title?.toUpperCase().includes('BANKU')
+                      ) && (
+                        <div className="mb-8">
+                          <h3 className="text-xl font-semibold text-dark mb-4 flex items-center gap-2">
+                            <span>🥘</span> Banku Dishes
+                          </h3>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                            {filteredProducts
+                              .filter((p: any) => 
+                                p.title?.toUpperCase().includes('BANKU')
+                              )
+                              .slice(0, 8)
+                              .map((item, key) => (
+                                <SingleGridItem item={item} key={`banku-${key}`} />
+                              ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Rice Dishes Section */}
+                      {filteredProducts.some((p: any) => 
+                        p.title?.toUpperCase().includes('RICE') || 
+                        p.title?.toUpperCase().includes('JOLLOF') ||
+                        p.title?.toUpperCase().includes('FRIED RICE')
+                      ) && (
+                        <div className="mb-8">
+                          <h3 className="text-xl font-semibold text-dark mb-4 flex items-center gap-2">
+                            <span>🍚</span> Rice Dishes
+                          </h3>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                            {filteredProducts
+                              .filter((p: any) => 
+                                p.title?.toUpperCase().includes('RICE') || 
+                                p.title?.toUpperCase().includes('JOLLOF') ||
+                                p.title?.toUpperCase().includes('FRIED RICE')
+                              )
+                              .slice(0, 8)
+                              .map((item, key) => (
+                                <SingleGridItem item={item} key={`rice-${key}`} />
+                              ))}
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
-                </div>
+
+                  {/* All Products Grid */}
+                  <div
+                    className={`${
+                      productStyle === "grid"
+                        ? "grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-x-3 sm:gap-x-4 lg:gap-x-7.5 gap-y-4 sm:gap-y-6 lg:gap-y-9"
+                        : "flex flex-col gap-7.5"
+                    }`}
+                  >
+                    {displayedProducts.map((item, key) =>
+                      productStyle === "grid" ? (
+                        <SingleGridItem item={item} key={key} />
+                      ) : (
+                        <SingleListItem item={item} key={key} />
+                      )
+                    )}
+                  </div>
+                </>
               )}
               {/* <!-- Products Grid Tab Content End --> */}
 
               {/* <!-- Products Pagination Start --> */}
-              <div className="flex justify-center mt-8 sm:mt-12 lg:mt-15">
-                <div className="bg-white shadow-1 rounded-md p-1.5 sm:p-2 overflow-x-auto">
-                  <ul className="flex items-center gap-1 sm:gap-0">
-                    <li>
-                      <button
-                        id="paginationLeft"
-                        aria-label="button for pagination left"
-                        type="button"
-                        disabled
-                        className="flex items-center justify-center w-8 h-9 ease-out duration-200 rounded-[3px disabled:text-gray-4"
-                      >
-                        <svg
-                          className="fill-current"
-                          width="18"
-                          height="18"
-                          viewBox="0 0 18 18"
-                          fill="none"
-                          xmlns="http://www.w3.org/2000/svg"
+              {totalPages > 1 && (
+                <div className="flex justify-center mt-8 sm:mt-12 lg:mt-15">
+                  <div className="bg-white shadow-1 rounded-md p-1.5 sm:p-2 overflow-x-auto">
+                    <ul className="flex items-center gap-1 sm:gap-0">
+                      <li>
+                        <button
+                          onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                          disabled={currentPage === 1}
+                          aria-label="Previous page"
+                          className={`flex items-center justify-center w-8 h-9 ease-out duration-200 rounded-[3px] ${
+                            currentPage === 1 
+                              ? 'text-gray-4 cursor-not-allowed' 
+                              : 'hover:text-white hover:bg-blue cursor-pointer'
+                          }`}
                         >
-                          <path
-                            d="M12.1782 16.1156C12.0095 16.1156 11.8407 16.0594 11.7282 15.9187L5.37197 9.45C5.11885 9.19687 5.11885 8.80312 5.37197 8.55L11.7282 2.08125C11.9813 1.82812 12.3751 1.82812 12.6282 2.08125C12.8813 2.33437 12.8813 2.72812 12.6282 2.98125L6.72197 9L12.6563 15.0187C12.9095 15.2719 12.9095 15.6656 12.6563 15.9187C12.4876 16.0312 12.347 16.1156 12.1782 16.1156Z"
-                            fill=""
-                          />
-                        </svg>
-                      </button>
-                    </li>
+                          <svg
+                            className="fill-current"
+                            width="18"
+                            height="18"
+                            viewBox="0 0 18 18"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M12.1782 16.1156C12.0095 16.1156 11.8407 16.0594 11.7282 15.9187L5.37197 9.45C5.11885 9.19687 5.11885 8.80312 5.37197 8.55L11.7282 2.08125C11.9813 1.82812 12.3751 1.82812 12.6282 2.08125C12.8813 2.33437 12.8813 2.72812 12.6282 2.98125L6.72197 9L12.6563 15.0187C12.9095 15.2719 12.9095 15.6656 12.6563 15.9187C12.4876 16.0312 12.347 16.1156 12.1782 16.1156Z"
+                              fill=""
+                            />
+                          </svg>
+                        </button>
+                      </li>
 
-                    <li>
-                      <a
-                        href="#"
-                        className="flex py-1.5 px-2.5 sm:px-3.5 text-sm sm:text-base duration-200 rounded-[3px] bg-blue text-white hover:text-white hover:bg-blue min-w-[32px] sm:min-w-0 justify-center"
-                      >
-                        1
-                      </a>
-                    </li>
+                      {/* Generate page numbers */}
+                      {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
+                        let pageNum;
+                        if (totalPages <= 7) {
+                          pageNum = i + 1;
+                        } else if (currentPage <= 4) {
+                          pageNum = i + 1;
+                        } else if (currentPage >= totalPages - 3) {
+                          pageNum = totalPages - 6 + i;
+                        } else {
+                          pageNum = currentPage - 3 + i;
+                        }
 
-                    <li>
-                      <a
-                        href="#"
-                        className="flex py-1.5 px-2.5 sm:px-3.5 text-sm sm:text-base duration-200 rounded-[3px] hover:text-white hover:bg-blue min-w-[32px] sm:min-w-0 justify-center"
-                      >
-                        2
-                      </a>
-                    </li>
+                        return (
+                          <li key={pageNum}>
+                            <button
+                              onClick={() => setCurrentPage(pageNum)}
+                              className={`flex py-1.5 px-2.5 sm:px-3.5 text-sm sm:text-base duration-200 rounded-[3px] min-w-[32px] sm:min-w-0 justify-center ${
+                                currentPage === pageNum
+                                  ? 'bg-blue text-white hover:text-white hover:bg-blue'
+                                  : 'hover:text-white hover:bg-blue'
+                              }`}
+                            >
+                              {pageNum}
+                            </button>
+                          </li>
+                        );
+                      })}
 
-                    <li>
-                      <a
-                        href="#"
-                        className="flex py-1.5 px-2.5 sm:px-3.5 text-sm sm:text-base duration-200 rounded-[3px] hover:text-white hover:bg-blue min-w-[32px] sm:min-w-0 justify-center"
-                      >
-                        3
-                      </a>
-                    </li>
+                      {totalPages > 7 && currentPage < totalPages - 3 && (
+                        <li className="hidden md:block">
+                          <span className="flex py-1.5 px-2.5 sm:px-3.5 text-sm sm:text-base min-w-[32px] sm:min-w-0 justify-center">
+                            ...
+                          </span>
+                        </li>
+                      )}
 
-                    <li className="hidden sm:block">
-                      <a
-                        href="#"
-                        className="flex py-1.5 px-2.5 sm:px-3.5 text-sm sm:text-base duration-200 rounded-[3px] hover:text-white hover:bg-blue min-w-[32px] sm:min-w-0 justify-center"
-                      >
-                        4
-                      </a>
-                    </li>
+                      {totalPages > 7 && (
+                        <li>
+                          <button
+                            onClick={() => setCurrentPage(totalPages)}
+                            className={`flex py-1.5 px-2.5 sm:px-3.5 text-sm sm:text-base duration-200 rounded-[3px] hover:text-white hover:bg-blue min-w-[32px] sm:min-w-0 justify-center ${
+                              currentPage === totalPages ? 'bg-blue text-white' : ''
+                            }`}
+                          >
+                            {totalPages}
+                          </button>
+                        </li>
+                      )}
 
-                    <li className="hidden sm:block">
-                      <a
-                        href="#"
-                        className="flex py-1.5 px-2.5 sm:px-3.5 text-sm sm:text-base duration-200 rounded-[3px] hover:text-white hover:bg-blue min-w-[32px] sm:min-w-0 justify-center"
-                      >
-                        5
-                      </a>
-                    </li>
-
-                    <li className="hidden md:block">
-                      <a
-                        href="#"
-                        className="flex py-1.5 px-2.5 sm:px-3.5 text-sm sm:text-base duration-200 rounded-[3px] hover:text-white hover:bg-blue min-w-[32px] sm:min-w-0 justify-center"
-                      >
-                        ...
-                      </a>
-                    </li>
-
-                    <li className="hidden md:block">
-                      <a
-                        href="#"
-                        className="flex py-1.5 px-2.5 sm:px-3.5 text-sm sm:text-base duration-200 rounded-[3px] hover:text-white hover:bg-blue min-w-[32px] sm:min-w-0 justify-center"
-                      >
-                        10
-                      </a>
-                    </li>
-
-                    <li>
-                      <button
-                        id="paginationLeft"
-                        aria-label="button for pagination left"
-                        type="button"
-                        className="flex items-center justify-center w-8 h-9 ease-out duration-200 rounded-[3px] hover:text-white hover:bg-blue disabled:text-gray-4"
-                      >
-                        <svg
-                          className="fill-current"
-                          width="18"
-                          height="18"
-                          viewBox="0 0 18 18"
-                          fill="none"
-                          xmlns="http://www.w3.org/2000/svg"
+                      <li>
+                        <button
+                          onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                          disabled={currentPage === totalPages}
+                          aria-label="Next page"
+                          className={`flex items-center justify-center w-8 h-9 ease-out duration-200 rounded-[3px] ${
+                            currentPage === totalPages 
+                              ? 'text-gray-4 cursor-not-allowed' 
+                              : 'hover:text-white hover:bg-blue cursor-pointer'
+                          }`}
                         >
-                          <path
-                            d="M5.82197 16.1156C5.65322 16.1156 5.5126 16.0594 5.37197 15.9469C5.11885 15.6937 5.11885 15.3 5.37197 15.0469L11.2782 9L5.37197 2.98125C5.11885 2.72812 5.11885 2.33437 5.37197 2.08125C5.6251 1.82812 6.01885 1.82812 6.27197 2.08125L12.6282 8.55C12.8813 8.80312 12.8813 9.19687 12.6282 9.45L6.27197 15.9187C6.15947 16.0312 5.99072 16.1156 5.82197 16.1156Z"
-                            fill=""
-                          />
-                        </svg>
-                      </button>
-                    </li>
-                  </ul>
+                          <svg
+                            className="fill-current"
+                            width="18"
+                            height="18"
+                            viewBox="0 0 18 18"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M5.82197 16.1156C5.65322 16.1156 5.5126 16.0594 5.37197 15.9469C5.11885 15.6937 5.11885 15.3 5.37197 15.0469L11.2782 9L5.37197 2.98125C5.11885 2.72812 5.11885 2.33437 5.37197 2.08125C5.6251 1.82812 6.01885 1.82812 6.27197 2.08125L12.6282 8.55C12.8813 8.80312 12.8813 9.19687 12.6282 9.45L6.27197 15.9187C6.15947 16.0312 5.99072 16.1156 5.82197 16.1156Z"
+                              fill=""
+                            />
+                          </svg>
+                        </button>
+                      </li>
+                    </ul>
+                    <div className="text-center mt-2 text-sm text-gray-600">
+                      Showing {((currentPage - 1) * itemsPerPage) + 1} - {Math.min(currentPage * itemsPerPage, filteredProducts.length)} of {filteredProducts.length} items
+                    </div>
+                  </div>
                 </div>
-              </div>
+              )}
               {/* <!-- Products Pagination End --> */}
             </div>
             {/* // <!-- Content End --> */}

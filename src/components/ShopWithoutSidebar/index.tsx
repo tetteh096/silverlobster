@@ -10,7 +10,6 @@ import shopData from "../Shop/shopData";
 import { useBranch } from "@/app/context/BranchContext";
 import { Product } from "@/types/product";
 import { transformMenuItemsToProducts } from "@/utils/productTransform";
-import BranchSelector from "../BranchSelector";
 
 const ShopWithoutSidebar = () => {
   const [productStyle, setProductStyle] = useState("grid");
@@ -166,8 +165,16 @@ const ShopWithoutSidebar = () => {
 
               {/* <!-- Products Grid Tab Content Start --> */}
               {!selectedBranch ? (
-                <div className="py-12">
-                  <BranchSelector inline={true} />
+                <div className="py-12 text-center">
+                  <div className="bg-gray-50 rounded-lg p-8 max-w-md mx-auto">
+                    <svg className="w-16 h-16 mx-auto mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <h3 className="text-xl font-bold text-gray-900 mb-2">Select a Branch</h3>
+                    <p className="text-gray-600 mb-4">Please select a branch from the dropdown in the header to view menu items and place orders.</p>
+                    <p className="text-sm text-gray-500">📍 Look for the branch selector in the top navigation bar</p>
+                  </div>
                 </div>
               ) : loading ? (
                 <div className="text-center py-12">

@@ -8,6 +8,7 @@ import { useSelector } from "react-redux";
 import { selectTotalPrice } from "@/redux/features/cart-slice";
 import { useCartModalContext } from "@/app/context/CartSidebarModalContext";
 import { useBranch } from "@/app/context/BranchContext";
+import BranchDropdown from "@/components/BranchSelector/BranchDropdown";
 
 // Mobile Dropdown Component
 const MobileDropdown = ({ menuItem, onClose }) => {
@@ -131,20 +132,6 @@ const Header = () => {
 
   return (
     <>
-      {/* Branch Selection Banner */}
-      {!selectedBranch && (
-        <div 
-          className="fixed top-0 left-0 w-full z-[101] text-center py-2 px-4"
-          style={{
-            backgroundColor: 'var(--gold-crayola)',
-            color: 'var(--smoky-black-1)',
-            fontWeight: '600',
-            fontSize: '0.95rem'
-          }}
-        >
-          📍 Please select a branch below to view menu and place orders
-        </div>
-      )}
     <header
       className={`fixed left-0 top-0 w-full z-[100] transition-all ease-in-out duration-300 ${
         stickyMenu && "shadow"
@@ -153,7 +140,7 @@ const Header = () => {
         backgroundColor: stickyMenu ? 'var(--eerie-black-1)' : 'rgba(255, 255, 255, 0.95)',
         backdropFilter: stickyMenu ? 'blur(10px)' : 'none',
         borderBottom: stickyMenu ? '1px solid var(--black-alpha-15)' : 'none',
-        top: !selectedBranch ? '40px' : '0'
+        top: '0'
       }}
     >
       <div className="max-w-[1170px] mx-auto px-4 sm:px-7.5 xl:px-0">
@@ -171,7 +158,12 @@ const Header = () => {
               </span>
             </Link>
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
+              {/* Branch Dropdown - Mobile */}
+              <div className="xl:hidden flex-shrink-0">
+                <BranchDropdown />
+              </div>
+              
               {/* Search Icon Button - Mobile */}
               <button
                 onClick={() => setSearchOpen(!searchOpen)}
@@ -385,7 +377,7 @@ const Header = () => {
                   24/7 SUPPORT
                 </span>
                 <p className="font-medium text-custom-sm text-dark">
-                  (+233) XXX-XXXX
+                  0208206982 / 0244256552
                 </p>
               </div>
             </div>
@@ -393,7 +385,12 @@ const Header = () => {
             {/* <!-- divider --> */}
             <span className="hidden xl:block w-px h-7.5 bg-gray-4"></span>
 
-            <div className="flex items-center gap-5">
+            <div className="flex items-center gap-4">
+              {/* Branch Dropdown */}
+              <div className="flex-shrink-0">
+                <BranchDropdown />
+              </div>
+              
               <button
                 onClick={handleOpenCartModal}
                 className="flex items-center gap-2.5 px-4 py-2 rounded-md transition-all duration-200"
