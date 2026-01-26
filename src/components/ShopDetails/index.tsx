@@ -5,16 +5,24 @@ import Image from "next/image";
 import RecentlyViewdItems from "./RecentlyViewd";
 import { usePreviewSlider } from "@/app/context/PreviewSliderContext";
 import { useAppSelector } from "@/redux/store";
+import { useBranch } from "@/app/context/BranchContext";
+import { useSearchParams } from "next/navigation";
+import { transformMenuItemsToProducts } from "@/utils/productTransform";
 
 const ShopDetails = () => {
   const [activeColor, setActiveColor] = useState("blue");
   const { openPreviewModal } = usePreviewSlider();
   const [previewImg, setPreviewImg] = useState(0);
+  const { selectedBranch } = useBranch();
+  const searchParams = useSearchParams();
+  const productIdFromUrl = searchParams.get('id');
 
   const [storage, setStorage] = useState("gb128");
   const [type, setType] = useState("active");
   const [sim, setSim] = useState("dual");
   const [quantity, setQuantity] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [apiProduct, setApiProduct] = useState<any>(null);
 
   const [activeTab, setActiveTab] = useState("tabOne");
 
@@ -74,15 +82,49 @@ const ShopDetails = () => {
 
   const colors = ["red", "blue", "orange", "pink", "purple"];
 
+  // Fetch product from API if productId is in URL
+  useEffect(() => {
+    async function fetchProduct() {
+      if (!productIdFromUrl || !selectedBranch) return;
+
+      try {
+        setLoading(true);
+        const response = await fetch(`/api/menu?storeID=${selectedBranch.id}`);
+        const data = await response.json();
+
+        if (data.success && data.menu) {
+          const transformedProducts = transformMenuItemsToProducts(data.menu);
+          const foundProduct = transformedProducts.find((p: any) => p.id.toString() === productIdFromUrl);
+          if (foundProduct) {
+            setApiProduct(foundProduct);
+            // Also update Redux
+            const { updateproductDetails } = await import("@/redux/features/product-details");
+            const { useAppDispatch } = await import("@/redux/store");
+            // This will be handled by the component
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching product:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchProduct();
+  }, [productIdFromUrl, selectedBranch]);
+
   const alreadyExist = localStorage.getItem("productDetails");
   const productFromStorage = useAppSelector(
     (state) => state.productDetailsReducer.value
   );
 
-  const product = alreadyExist ? JSON.parse(alreadyExist) : productFromStorage;
+  // Use API product if available, otherwise use Redux/localStorage
+  const product = apiProduct || (alreadyExist ? JSON.parse(alreadyExist) : productFromStorage);
 
   useEffect(() => {
-    localStorage.setItem("productDetails", JSON.stringify(product));
+    if (product && product.title) {
+      localStorage.setItem("productDetails", JSON.stringify(product));
+    }
   }, [product]);
 
   // pass the product here when you get the real data.

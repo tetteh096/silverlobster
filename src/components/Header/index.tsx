@@ -7,6 +7,7 @@ import { useAppSelector } from "@/redux/store";
 import { useSelector } from "react-redux";
 import { selectTotalPrice } from "@/redux/features/cart-slice";
 import { useCartModalContext } from "@/app/context/CartSidebarModalContext";
+import { useBranch } from "@/app/context/BranchContext";
 
 // Mobile Dropdown Component
 const MobileDropdown = ({ menuItem, onClose }) => {
@@ -73,6 +74,7 @@ const Header = () => {
   const [stickyMenu, setStickyMenu] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const { openCartModal } = useCartModalContext();
+  const { selectedBranch } = useBranch();
 
   const product = useAppSelector((state) => state.cartReducer.items);
   const totalPrice = useSelector(selectTotalPrice);
@@ -129,6 +131,20 @@ const Header = () => {
 
   return (
     <>
+      {/* Branch Selection Banner */}
+      {!selectedBranch && (
+        <div 
+          className="fixed top-0 left-0 w-full z-[101] text-center py-2 px-4"
+          style={{
+            backgroundColor: 'var(--gold-crayola)',
+            color: 'var(--smoky-black-1)',
+            fontWeight: '600',
+            fontSize: '0.95rem'
+          }}
+        >
+          📍 Please select a branch below to view menu and place orders
+        </div>
+      )}
     <header
       className={`fixed left-0 top-0 w-full z-[100] transition-all ease-in-out duration-300 ${
         stickyMenu && "shadow"
@@ -136,7 +152,8 @@ const Header = () => {
       style={{
         backgroundColor: stickyMenu ? 'var(--eerie-black-1)' : 'rgba(255, 255, 255, 0.95)',
         backdropFilter: stickyMenu ? 'blur(10px)' : 'none',
-        borderBottom: stickyMenu ? '1px solid var(--black-alpha-15)' : 'none'
+        borderBottom: stickyMenu ? '1px solid var(--black-alpha-15)' : 'none',
+        top: !selectedBranch ? '40px' : '0'
       }}
     >
       <div className="max-w-[1170px] mx-auto px-4 sm:px-7.5 xl:px-0">

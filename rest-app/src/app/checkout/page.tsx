@@ -5,11 +5,13 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
+import { useBranch } from '@/context/BranchContext';
 import { getCurrency } from '@/data/menu';
 
 export default function CheckoutPage() {
   const router = useRouter();
   const { cart, getCartTotal, clearCart } = useCart();
+  const { selectedBranch } = useBranch();
   const currency = getCurrency();
   const total = getCartTotal();
 
@@ -49,8 +51,17 @@ export default function CheckoutPage() {
     }
 
     try {
+      // Validate branch selection
+      if (!selectedBranch || cart.length === 0 || !cart[0].branchID) {
+        setError('Invalid branch selection. Please go back and select a branch.');
+        setIsSubmitting(false);
+        return;
+      }
+
       // Prepare order data
       const orderData = {
+        branchID: selectedBranch.id,
+        branchName: selectedBranch.name,
         items: cart,
         customerName: formData.customerName,
         phone: formData.phone,
@@ -137,6 +148,15 @@ export default function CheckoutPage() {
 
       <div className="container mx-auto px-4 py-12">
         <h1 className="font-forum text-4xl text-white mb-8 text-center">Checkout</h1>
+
+        {selectedBranch && (
+          <div className="max-w-6xl mx-auto mb-6">
+            <div className="bg-eerie-black-2 rounded-lg p-4 text-center">
+              <p className="text-quick-silver">Ordering from:</p>
+              <p className="text-gold text-lg font-medium">{selectedBranch.name}</p>
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-6xl mx-auto">
           {/* Order Form */}

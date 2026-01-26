@@ -4,12 +4,14 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
+import { useBranch } from '@/context/BranchContext';
 import IonIcon from './IonIcon';
 
 export default function Header() {
   const [isNavOpen, setIsNavOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const { getCartCount, setIsCartOpen } = useCart();
+  const { selectedBranch } = useBranch();
   const cartCount = getCartCount();
 
   useEffect(() => {
@@ -32,6 +34,20 @@ export default function Header() {
 
   return (
     <>
+      {/* Branch Selection Banner */}
+      {!selectedBranch && (
+        <div style={{
+          backgroundColor: 'var(--gold-crayola)',
+          color: 'var(--smoky-black-1)',
+          padding: '0.75rem',
+          textAlign: 'center',
+          fontWeight: '600',
+          fontSize: '0.95rem'
+        }}>
+          📍 Please select a branch below to view menu and place orders
+        </div>
+      )}
+      
       {/* TOPBAR */}
       <div className="topbar">
         <div className="container">
@@ -101,9 +117,13 @@ export default function Header() {
               </li>
 
               <li className="navbar-item">
-                <a href="#menu" className="navbar-link hover-underline" onClick={() => {
+                <a href="#menu" className="navbar-link hover-underline" onClick={(e) => {
+                  e.preventDefault();
                   setIsNavOpen(false);
-                  document.getElementById('menu')?.scrollIntoView({ behavior: 'smooth' });
+                  // Always scroll to menu - it will show BranchSelector if no branch selected
+                  setTimeout(() => {
+                    document.getElementById('menu')?.scrollIntoView({ behavior: 'smooth' });
+                  }, 100);
                 }}>
                   <div className="separator"></div>
                   <span className="span">Menu</span>

@@ -10,23 +10,58 @@ import SingleGridItem from "../Shop/SingleGridItem";
 import SingleListItem from "../Shop/SingleListItem";
 import Image from "next/image";
 import Link from "next/link";
+import { useBranch } from "@/app/context/BranchContext";
+import { Product } from "@/types/product";
+import { MenuItem } from "@/types/smartsale";
+import { transformMenuItemsToProducts } from "@/utils/productTransform";
+import BranchSelector from "../BranchSelector";
 
 const ShopWithSidebar = () => {
   const [productStyle, setProductStyle] = useState("grid");
   const [productSidebar, setProductSidebar] = useState(false);
   const [stickyMenu, setStickyMenu] = useState(false);
-  // TODO: Add API state management
-  // const [products, setProducts] = useState<Product[]>([]);
-  // const [loading, setLoading] = useState(true);
-  
-  // useEffect(() => {
-  //   fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/menu-items`)
-  //     .then(res => res.json())
-  //     .then(data => {
-  //       setProducts(data);
-  //       setLoading(false);
-  //     });
-  // }, []);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { selectedBranch } = useBranch();
+
+  // Fetch menu items from SmartSale API when branch is selected
+  useEffect(() => {
+    async function fetchMenu() {
+      if (!selectedBranch) {
+        setProducts([]);
+        return;
+      }
+
+      try {
+        setLoading(true);
+        setError(null);
+        const response = await fetch(`/api/menu?storeID=${selectedBranch.id}`);
+        const data = await response.json();
+
+        if (data.success && data.menu) {
+          console.log('✅ Menu loaded:', data.menu.length, 'items from', selectedBranch.name);
+          const transformedProducts = transformMenuItemsToProducts(data.menu);
+          setProducts(transformedProducts);
+          setFilteredProducts(transformedProducts);
+        } else {
+          console.error('❌ Failed to load menu:', data);
+          setError('Failed to load menu');
+          setProducts([]);
+        }
+      } catch (err) {
+        console.error('Error loading menu:', err);
+        setError('Failed to load menu. Please try again.');
+        setProducts([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchMenu();
+  }, [selectedBranch]);
 
   const handleStickyMenu = () => {
     if (window.scrollY >= 80) {
@@ -43,46 +78,72 @@ const ShopWithSidebar = () => {
     { label: "Price: High to Low", value: "3" },
   ];
 
-  // TODO: Replace with API call
-  // Example: const [categories, setCategories] = useState([]);
-  // useEffect(() => {
-  //   fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories`)
-  //     .then(res => res.json())
-  //     .then(data => setCategories(data));
-  // }, []);
-  
-  const categories = [
-    {
-      name: "Main Dishes",
-      products: 10,
-      isRefined: true,
-    },
-    {
-      name: "Grilled",
-      products: 12,
-      isRefined: false,
-    },
-    {
-      name: "Chicken",
-      products: 30,
-      isRefined: false,
-    },
-    {
-      name: "Beverages",
-      products: 23,
-      isRefined: false,
-    },
-    {
-      name: "Drinks",
-      products: 10,
-      isRefined: false,
-    },
-    {
-      name: "Appetizers",
-      products: 13,
-      isRefined: false,
-    },
-  ];
+  // Generate categories from menu items (using ORIGINAL categories from Firebase)
+  const categories = React.useMemo(() => {
+    if (products.length === 0) {
+      return [
+        { name: "Main Dishes", products: 0, isRefined: false, value: 'main' },
+        { name: "Sides", products: 0, isRefined: false, value: 'sides' },
+        { name: "Drinks", products: 0, isRefined: false, value: 'drinks' },
+      ];
+    }
+
+    // Use original categories from Firebase (LUNCH, EVERYDAY MENU, etc.)
+    const categoryCounts: Record<string, { count: number; value: string; displayName: string }> = {};
+    
+    products.forEach((product: any) => {
+      // Prefer originalCategory, fallback to category, then mapped category
+      const originalCat = product.originalCategory || product.originalDept || '';
+      const mappedCat = product.category || 'main';
+      
+      // Use original category if available, otherwise use mapped
+      const categoryValue = originalCat || mappedCat;
+      const displayName = originalCat 
+        ? originalCat.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+        : (mappedCat === 'main' ? 'Main Dishes' : mappedCat === 'sides' ? 'Sides' : 'Drinks');
+      
+      if (!categoryCounts[categoryValue]) {
+        categoryCounts[categoryValue] = { count: 0, value: categoryValue, displayName };
+      }
+      categoryCounts[categoryValue].count += 1;
+    });
+
+    // Sort by count (most items first)
+    return Object.entries(categoryCounts)
+      .map(([value, data]) => ({
+        name: data.displayName,
+        products: data.count,
+        value: value,
+        isRefined: selectedCategories.includes(value) || (selectedCategories.length === 0 && false),
+      }))
+      .sort((a, b) => b.products - a.products);
+  }, [products, selectedCategories]);
+
+  // Filter products based on selected categories (using original categories)
+  useEffect(() => {
+    if (selectedCategories.length === 0) {
+      setFilteredProducts(products);
+    } else {
+      const filtered = products.filter((product: any) => {
+        const originalCat = product.originalCategory || product.originalDept || '';
+        const mappedCat = product.category || 'main';
+        const categoryValue = originalCat || mappedCat;
+        return selectedCategories.includes(categoryValue) || selectedCategories.includes(mappedCat);
+      });
+      setFilteredProducts(filtered);
+    }
+  }, [selectedCategories, products]);
+
+  // Handle category selection
+  const handleCategoryToggle = (categoryValue: string) => {
+    setSelectedCategories(prev => {
+      if (prev.includes(categoryValue)) {
+        return prev.filter(c => c !== categoryValue);
+      } else {
+        return [...prev, categoryValue];
+      }
+    });
+  };
 
   // Remove gender filter for food items
   const genders: any[] = [];
@@ -130,6 +191,11 @@ const ShopWithSidebar = () => {
             <h1 className="font-bold text-white text-4xl sm:text-5xl md:text-6xl lg:text-7xl mb-4 sm:mb-5 drop-shadow-2xl" style={{ fontFamily: 'var(--fontFamily-forum)' }}>
               Browse Menu
             </h1>
+            {selectedBranch && (
+              <p className="text-white text-base sm:text-lg md:text-xl mb-3 drop-shadow-lg">
+                📍 {selectedBranch.name}
+              </p>
+            )}
             <p className="text-white text-lg sm:text-xl md:text-2xl mb-5 sm:mb-6 drop-shadow-lg max-w-2xl mx-auto font-light">
               Discover our delicious selection of dishes, freshly prepared with passion
             </p>
@@ -212,7 +278,11 @@ const ShopWithSidebar = () => {
                   </div>
 
                   {/* <!-- category box --> */}
-                  <CategoryDropdown categories={categories} />
+                  <CategoryDropdown 
+                    categories={categories} 
+                    selectedCategories={selectedCategories}
+                    onCategoryToggle={handleCategoryToggle}
+                  />
 
                   {/* // <!-- price range box --> */}
                   <PriceDropdown />
@@ -255,7 +325,7 @@ const ShopWithSidebar = () => {
                     </div>
 
                     <p className="text-sm sm:text-base">
-                      Showing <span className="text-dark font-medium">9 of 50</span>{" "}
+                      Showing <span className="text-dark font-medium">{filteredProducts.length} of {products.length}</span>{" "}
                       Menu Items
                     </p>
                   </div>
@@ -342,21 +412,46 @@ const ShopWithSidebar = () => {
               </div>
 
               {/* <!-- Products Grid Tab Content Start --> */}
-              <div
-                className={`${
-                  productStyle === "grid"
-                    ? "grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-x-3 sm:gap-x-4 lg:gap-x-7.5 gap-y-4 sm:gap-y-6 lg:gap-y-9"
-                    : "flex flex-col gap-7.5"
-                }`}
-              >
-                {shopData.map((item, key) =>
-                  productStyle === "grid" ? (
-                    <SingleGridItem item={item} key={key} />
-                  ) : (
-                    <SingleListItem item={item} key={key} />
-                  )
-                )}
-              </div>
+              {!selectedBranch ? (
+                <div className="py-12">
+                  <BranchSelector inline={true} />
+                </div>
+              ) : loading ? (
+                <div className="text-center py-12">
+                  <div className="inline-block w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mb-4"></div>
+                  <p className="text-gray-600">Loading menu items...</p>
+                </div>
+              ) : error ? (
+                <div className="text-center py-12">
+                  <p className="text-red-500 mb-4">{error}</p>
+                  <button
+                    onClick={() => window.location.reload()}
+                    className="px-6 py-2 bg-primary text-white rounded hover:bg-primary-dark"
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : products.length === 0 ? (
+                <div className="text-center py-12">
+                  <p className="text-gray-600">No menu items available for this branch.</p>
+                </div>
+              ) : (
+                <div
+                  className={`${
+                    productStyle === "grid"
+                      ? "grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-x-3 sm:gap-x-4 lg:gap-x-7.5 gap-y-4 sm:gap-y-6 lg:gap-y-9"
+                      : "flex flex-col gap-7.5"
+                  }`}
+                >
+                  {filteredProducts.map((item, key) =>
+                    productStyle === "grid" ? (
+                      <SingleGridItem item={item} key={key} />
+                    ) : (
+                      <SingleListItem item={item} key={key} />
+                    )
+                  )}
+                </div>
+              )}
               {/* <!-- Products Grid Tab Content End --> */}
 
               {/* <!-- Products Pagination Start --> */}

@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Breadcrumb from "../Common/Breadcrumb";
 
 import SingleGridItem from "../Shop/SingleGridItem";
@@ -7,9 +7,52 @@ import SingleListItem from "../Shop/SingleListItem";
 import CustomSelect from "../ShopWithSidebar/CustomSelect";
 
 import shopData from "../Shop/shopData";
+import { useBranch } from "@/app/context/BranchContext";
+import { Product } from "@/types/product";
+import { transformMenuItemsToProducts } from "@/utils/productTransform";
+import BranchSelector from "../BranchSelector";
 
 const ShopWithoutSidebar = () => {
   const [productStyle, setProductStyle] = useState("grid");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { selectedBranch } = useBranch();
+
+  // Fetch menu items from SmartSale API when branch is selected
+  useEffect(() => {
+    async function fetchMenu() {
+      if (!selectedBranch) {
+        setProducts([]);
+        return;
+      }
+
+      try {
+        setLoading(true);
+        setError(null);
+        const response = await fetch(`/api/menu?storeID=${selectedBranch.id}`);
+        const data = await response.json();
+
+        if (data.success && data.menu) {
+          console.log('✅ Menu loaded:', data.menu.length, 'items from', selectedBranch.name);
+          const transformedProducts = transformMenuItemsToProducts(data.menu);
+          setProducts(transformedProducts);
+        } else {
+          console.error('❌ Failed to load menu:', data);
+          setError('Failed to load menu');
+          setProducts([]);
+        }
+      } catch (err) {
+        console.error('Error loading menu:', err);
+        setError('Failed to load menu. Please try again.');
+        setProducts([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchMenu();
+  }, [selectedBranch]);
 
   const options = [
     { label: "Latest Products", value: "0" },
@@ -122,21 +165,46 @@ const ShopWithoutSidebar = () => {
               </div>
 
               {/* <!-- Products Grid Tab Content Start --> */}
-              <div
-                className={`${
-                  productStyle === "grid"
-                    ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-7.5 gap-y-9"
-                    : "flex flex-col gap-7.5"
-                }`}
-              >
-                {shopData.map((item, key) =>
-                  productStyle === "grid" ? (
-                    <SingleGridItem item={item} key={key} />
-                  ) : (
-                    <SingleListItem item={item} key={key} />
-                  )
-                )}
-              </div>
+              {!selectedBranch ? (
+                <div className="py-12">
+                  <BranchSelector inline={true} />
+                </div>
+              ) : loading ? (
+                <div className="text-center py-12">
+                  <div className="inline-block w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mb-4"></div>
+                  <p className="text-gray-600">Loading menu items...</p>
+                </div>
+              ) : error ? (
+                <div className="text-center py-12">
+                  <p className="text-red-500 mb-4">{error}</p>
+                  <button
+                    onClick={() => window.location.reload()}
+                    className="px-6 py-2 bg-primary text-white rounded hover:bg-primary-dark"
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : products.length === 0 ? (
+                <div className="text-center py-12">
+                  <p className="text-gray-600">No menu items available for this branch.</p>
+                </div>
+              ) : (
+                <div
+                  className={`${
+                    productStyle === "grid"
+                      ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-7.5 gap-y-9"
+                      : "flex flex-col gap-7.5"
+                  }`}
+                >
+                  {products.map((item, key) =>
+                    productStyle === "grid" ? (
+                      <SingleGridItem item={item} key={key} />
+                    ) : (
+                      <SingleListItem item={item} key={key} />
+                    )
+                  )}
+                </div>
+              )}
               {/* <!-- Products Grid Tab Content End --> */}
 
               {/* <!-- Products Pagination Start --> */}

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
+import { BranchProvider } from "@/context/BranchContext";
+import { CartProvider } from "@/context/CartContext";
 
 export const metadata: Metadata = {
   title: "Cravings Ghana - Amazing & Delicious Food",
@@ -20,7 +22,11 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700&family=Forum&display=swap" rel="stylesheet" />
       </head>
       <body id="top">
-        {children}
+        <BranchProvider>
+          <CartProvider>
+            {children}
+          </CartProvider>
+        </BranchProvider>
         
         {/* Ionicons */}
         <Script 

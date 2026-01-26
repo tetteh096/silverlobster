@@ -5,6 +5,7 @@ import Hero from '@/components/Hero';
 import Service from '@/components/Service';
 import About from '@/components/About';
 import SpecialDish from '@/components/SpecialDish';
+import BranchSelector from '@/components/BranchSelector';
 import Menu from '@/components/Menu';
 import Testimonials from '@/components/Testimonials';
 import Features from '@/components/Features';
@@ -14,17 +15,16 @@ import CartSidebar from '@/components/CartSidebar';
 import FloatingCart from '@/components/FloatingCart';
 import Preloader from '@/components/Preloader';
 import BackToTop from '@/components/BackToTop';
-import { CartProvider } from '@/context/CartContext';
-
 export default function Home() {
   return (
-    <CartProvider>
+    <>
       <Preloader />
       <Header />
       
       <main>
         <article>
           <Hero />
+          <BranchSelector />
           <Service />
           <About />
           <SpecialDish />
@@ -39,6 +39,6 @@ export default function Home() {
       <BackToTop />
       <CartSidebar />
       <FloatingCart />
-    </CartProvider>
+    </>
   );
 }

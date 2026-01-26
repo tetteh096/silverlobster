@@ -10,10 +10,14 @@ export async function POST(request: NextRequest) {
       .join('\n');
 
     // Create WhatsApp message
+    const branchInfo = orderData.branchID || orderData.branchName 
+      ? `📍 Branch: ${orderData.branchName || orderData.branchID}\n` 
+      : '';
+
     const message = `
 🍽️ NEW ORDER RECEIVED!
 
-👤 Customer: ${orderData.customerName}
+${branchInfo}👤 Customer: ${orderData.customerName}
 📱 Phone: ${orderData.phone}
 📍 Location: ${orderData.location}
 

@@ -5,7 +5,7 @@ import { CartItem, MenuItem } from '@/types';
 
 interface CartContextType {
   cart: CartItem[];
-  addToCart: (item: MenuItem) => void;
+  addToCart: (item: MenuItem, branchID?: string, branchName?: string) => void;
   removeFromCart: (itemId: string) => void;
   updateQuantity: (itemId: string, quantity: number) => void;
   clearCart: () => void;
@@ -21,20 +21,46 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
 
-  const addToCart = (item: MenuItem) => {
-    setCart((prevCart) => {
-      const existingItem = prevCart.find((cartItem) => cartItem.id === item.id);
+  const addToCart = (item: MenuItem, branchID?: string, branchName?: string) => {
+    // Check if cart has items from a different branch
+    if (branchID && cart.length > 0 && cart[0].branchID && cart[0].branchID !== branchID) {
+      const confirmed = window.confirm(
+        `You have items in your cart from another branch. ` +
+        `Switching branches will clear your cart. Continue?`
+      );
       
-      if (existingItem) {
-        return prevCart.map((cartItem) =>
-          cartItem.id === item.id
-            ? { ...cartItem, quantity: cartItem.quantity + 1 }
-            : cartItem
-        );
+      if (!confirmed) {
+        return;
       }
       
-      return [...prevCart, { ...item, quantity: 1 }];
-    });
+      // Clear cart and add new item
+      setCart([{
+        ...item,
+        quantity: 1,
+        branchID: branchID,
+        branchName: branchName,
+      }]);
+    } else {
+      // Normal add to cart
+      setCart((prevCart) => {
+        const existingItem = prevCart.find((cartItem) => cartItem.id === item.id);
+        
+        if (existingItem) {
+          return prevCart.map((cartItem) =>
+            cartItem.id === item.id
+              ? { ...cartItem, quantity: cartItem.quantity + 1 }
+              : cartItem
+          );
+        }
+        
+        return [...prevCart, {
+          ...item,
+          quantity: 1,
+          branchID: branchID || '',
+          branchName: branchName,
+        }];
+      });
+    }
     
     // Auto-open cart when item is added
     setTimeout(() => setIsCartOpen(true), 100);
@@ -95,4 +121,3 @@ export function useCart() {
   }
   return context;
 }
-

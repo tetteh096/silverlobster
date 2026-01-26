@@ -5,37 +5,44 @@ import Image from "next/image";
 import Link from "next/link";
 import { foodData } from "./foodData";
 import AnimatedWrapper from "@/components/Common/AnimatedWrapper";
+import { useBranch } from "@/app/context/BranchContext";
+import { MenuItem } from "@/types/smartsale";
+import { transformMenuItemsToProducts } from "@/utils/productTransform";
+import { Product } from "@/types/product";
 
 const BestSeller = () => {
   const [topItems, setTopItems] = useState(foodData); // Default: show 3 food items
+  const { selectedBranch } = useBranch();
 
-  // Fetch top 3 most ordered items from API
+  // Fetch top 3 items from SmartSale API when branch is selected
   useEffect(() => {
     const fetchTopItems = async () => {
+      if (!selectedBranch) {
+        setTopItems(foodData);
+        return;
+      }
+
       try {
-        const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-        const response = await fetch(`${API_BASE_URL}/api/menu/most-ordered?limit=3`);
+        const response = await fetch(`/api/menu?storeID=${selectedBranch.id}`);
+        const data = await response.json();
         
-        if (response.ok) {
-          const apiData = await response.json();
-          // Adjust based on your API response structure
-          // Example: setTopItems(apiData.items || apiData.slice(0, 3));
-          if (apiData.items && apiData.items.length > 0) {
-            setTopItems(apiData.items.slice(0, 3));
-          } else if (Array.isArray(apiData) && apiData.length > 0) {
-            setTopItems(apiData.slice(0, 3));
-          }
+        if (data.success && data.menu && data.menu.length > 0) {
+          // Get first 3 items from the menu
+          const menuItems = data.menu.slice(0, 3);
+          const transformedProducts = transformMenuItemsToProducts(menuItems);
+          setTopItems(transformedProducts);
+        } else {
+          // Keep default items if API fails or no items
+          setTopItems(foodData);
         }
       } catch (error) {
         console.log('Using default items:', error);
-        // Keep default items if API fails
         setTopItems(foodData);
       }
     };
 
-    // Uncomment to enable API fetching:
-    // fetchTopItems();
-  }, []);
+    fetchTopItems();
+  }, [selectedBranch]);
 
   return (
     <section className="overflow-hidden py-15" style={{ backgroundColor: '#ffffff' }}>

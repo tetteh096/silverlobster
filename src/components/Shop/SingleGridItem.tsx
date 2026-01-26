@@ -3,6 +3,7 @@ import React from "react";
 import { Product } from "@/types/product";
 import { addItemToCart } from "@/redux/features/cart-slice";
 import { addItemToWishlist } from "@/redux/features/wishlist-slice";
+import { updateproductDetails } from "@/redux/features/product-details";
 import { useDispatch } from "react-redux";
 import { AppDispatch } from "@/redux/store";
 import Link from "next/link";
@@ -10,6 +11,11 @@ import Image from "next/image";
 
 const SingleGridItem = ({ item }: { item: Product }) => {
   const dispatch = useDispatch<AppDispatch>();
+
+  const handleProductClick = () => {
+    // Store full product data in Redux for product details page
+    dispatch(updateproductDetails({ ...item }));
+  };
 
   // add to cart
   const handleAddToCart = () => {
@@ -31,16 +37,33 @@ const SingleGridItem = ({ item }: { item: Product }) => {
     );
   };
 
+  const hasImage = item.imgs?.previews?.[0] && item.imgs.previews[0].trim() !== '';
+
   return (
     <div className="group">
       <div className="relative overflow-hidden flex items-center justify-center rounded-lg bg-white shadow-1 min-h-[180px] sm:min-h-[220px] lg:min-h-[270px] mb-3 sm:mb-4">
-        <Image 
-          src={item.imgs.previews[0]} 
-          alt={item.title} 
-          fill
-          className="object-cover"
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-        />
+        {hasImage ? (
+          <Image 
+            src={item.imgs.previews[0]} 
+            alt={item.title} 
+            fill
+            className="object-cover"
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            onError={(e) => {
+              // Hide image if it fails to load
+              e.currentTarget.style.display = 'none';
+            }}
+          />
+        ) : (
+          <div className="flex items-center justify-center w-full h-full bg-gray-100">
+            <div className="text-center p-4">
+              <svg className="w-16 h-16 mx-auto text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              </svg>
+              <p className="text-xs text-gray-500 font-medium">{item.title}</p>
+            </div>
+          </div>
+        )}
 
         <div className="absolute left-0 bottom-0 translate-y-full w-full flex items-center justify-center gap-2.5 pb-5 ease-linear duration-200 group-hover:translate-y-0">
           <button
@@ -76,15 +99,35 @@ const SingleGridItem = ({ item }: { item: Product }) => {
       </div>
 
       <h3 className="font-medium text-sm sm:text-base text-dark ease-out duration-200 hover:text-blue mb-1.5 sm:mb-2 line-clamp-2">
-        <Link href="/shop-details"> {item.title} </Link>
+        <Link href={`/shop-details?id=${item.id}`} onClick={handleProductClick}> {item.title} </Link>
       </h3>
 
-      <span className="flex items-center gap-1.5 sm:gap-2 font-medium text-sm sm:text-base lg:text-lg">
-        <span className="text-dark">GHC {item.discountedPrice}</span>
-        {item.price !== item.discountedPrice && (
-          <span className="text-dark-4 line-through text-xs sm:text-sm">GHC {item.price}</span>
+      {/* Show description if available */}
+      {(item as any).description && (item as any).description.trim() !== '' && (
+        <p className="text-xs text-dark-4 mb-2 line-clamp-2">
+          {(item as any).description}
+        </p>
+      )}
+
+      <div className="flex items-center justify-between">
+        <span className="flex items-center gap-1.5 sm:gap-2 font-medium text-sm sm:text-base lg:text-lg">
+          <span className="text-dark">GHC {item.discountedPrice}</span>
+          {item.price !== item.discountedPrice && (
+            <span className="text-dark-4 line-through text-xs sm:text-sm">GHC {item.price}</span>
+          )}
+        </span>
+        
+        {/* Show stock status */}
+        {(item as any).quantityAvailable !== undefined && (
+          <span className={`text-xs px-2 py-1 rounded ${
+            (item as any).quantityAvailable > 0 
+              ? 'bg-green-100 text-green-700' 
+              : 'bg-red-100 text-red-700'
+          }`}>
+            {(item as any).quantityAvailable > 0 ? 'In Stock' : 'Out of Stock'}
+          </span>
         )}
-      </span>
+      </div>
     </div>
   );
 };
