@@ -822,6 +822,16 @@ header .group:hover::before {
   to { transform: rotate(360deg); }
 }
 
+/* Animated dashed border - dashes move sequentially (clockwise) */
+@keyframes dash-move {
+  0% {
+    stroke-dashoffset: 20; /* Pattern length (dash + gap = 10 + 10 = 20) */
+  }
+  100% {
+    stroke-dashoffset: 0; /* Seamless loop - moves clockwise */
+  }
+}
+
 /* Responsive About */
 @media (min-width: 768px) {
   .about-wrapper {

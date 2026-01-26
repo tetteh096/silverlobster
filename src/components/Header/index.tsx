@@ -15,13 +15,18 @@ const MobileDropdown = ({ menuItem, onClose }) => {
   const [dropdownToggler, setDropdownToggler] = useState(false);
 
   return (
-    <li>
+    <li className="list-none m-0">
       <button
         onClick={() => setDropdownToggler(!dropdownToggler)}
-        className="w-full flex items-center justify-between px-5 py-4 text-base font-medium transition-colors hover:bg-gray-2"
+        className="w-full flex items-center justify-between px-5 py-4 text-base font-medium transition-colors hover:bg-gray-100"
         style={{ 
-          color: 'var(--black)',
-          minHeight: '44px'
+          color: '#000000',
+          minHeight: '48px',
+          backgroundColor: '#FFFFFF',
+          border: 'none',
+          borderBottom: '1px solid #e5e7eb',
+          cursor: 'pointer',
+          textAlign: 'left'
         }}
       >
         <span>{menuItem.title}</span>
@@ -32,6 +37,7 @@ const MobileDropdown = ({ menuItem, onClose }) => {
           viewBox="0 0 16 16"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
+          style={{ color: '#000000' }}
         >
           <path
             fillRule="evenodd"
@@ -43,21 +49,24 @@ const MobileDropdown = ({ menuItem, onClose }) => {
       </button>
 
       <ul
-        className={`overflow-hidden transition-all duration-300 ${
+        className={`overflow-hidden transition-all duration-300 list-none m-0 p-0 ${
           dropdownToggler ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'
         }`}
+        style={{ backgroundColor: '#FFFFFF' }}
       >
-        {menuItem.submenu.map((item, i) => (
-          <li key={i}>
+        {menuItem.submenu && menuItem.submenu.map((item, i) => (
+          <li key={i} className="list-none m-0">
             <Link
               href={item.path}
               onClick={onClose}
-              className="block px-5 py-3 pl-10 text-sm font-normal transition-colors hover:bg-gray-2"
+              className="block px-5 py-3 pl-10 text-sm font-normal transition-colors hover:bg-gray-100"
               style={{ 
-                color: 'var(--davys-grey)',
+                color: '#4b5563',
                 minHeight: '44px',
                 display: 'flex',
-                alignItems: 'center'
+                alignItems: 'center',
+                textDecoration: 'none',
+                backgroundColor: '#FFFFFF'
               }}
             >
               {item.title}
@@ -154,13 +163,13 @@ const Header = () => {
           <div className="xl:hidden flex w-full items-center justify-between py-2">
             <Link className="flex-shrink-0" href="/">
               <span className="text-2xl font-bold" style={{ color: 'var(--gold-crayola)' }}>
-                smartsale
+                silverlobster
               </span>
             </Link>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               {/* Branch Dropdown - Mobile */}
-              <div className="xl:hidden flex-shrink-0">
+              <div className="xl:hidden flex-shrink-0 flex-1 min-w-0">
                 <BranchDropdown />
               </div>
               
@@ -210,7 +219,7 @@ const Header = () => {
                   />
                 </svg>
                 {product.length > 0 && (
-                  <span className="absolute -top-1 -right-1 flex items-center justify-center font-bold text-xs text-white bg-blue rounded-full w-5 h-5">
+                  <span className="absolute -top-1 -right-1 flex items-center justify-center font-bold text-xs text-black bg-yellow-500 rounded-full w-5 h-5">
                     {product.length}
                   </span>
                 )}
@@ -251,7 +260,7 @@ const Header = () => {
           <div className="hidden xl:flex xl:w-auto flex-col sm:flex-row w-full sm:justify-between sm:items-center gap-5 sm:gap-10">
             <Link className="flex-shrink-0" href="/">
               <span className="text-2xl xl:text-3xl font-bold" style={{ color: 'var(--gold-crayola)' }}>
-                smartsale
+                silverlobster
               </span>
             </Link>
 
@@ -385,8 +394,8 @@ const Header = () => {
             {/* <!-- divider --> */}
             <span className="hidden xl:block w-px h-7.5 bg-gray-4"></span>
 
-            <div className="flex items-center gap-4">
-              {/* Branch Dropdown */}
+            <div className="hidden xl:flex items-center gap-4">
+              {/* Branch Dropdown - Desktop */}
               <div className="flex-shrink-0">
                 <BranchDropdown />
               </div>
@@ -440,7 +449,7 @@ const Header = () => {
                     />
                   </svg>
 
-                  <span className="flex items-center justify-center font-medium text-2xs absolute -right-2 -top-2.5 bg-blue text-white w-4.5 h-4.5 rounded-full font-bold">
+                  <span className="flex items-center justify-center font-medium text-2xs absolute -right-2 -top-2.5 bg-yellow-500 text-black w-4.5 h-4.5 rounded-full font-bold">
                     {product.length}
                   </span>
                 </span>
@@ -470,21 +479,23 @@ const Header = () => {
 
       {/* Mobile Menu */}
       <div
-        className={`xl:hidden fixed top-0 right-0 h-full w-[85%] max-w-[320px] bg-white z-[200] transform transition-transform duration-300 ease-in-out shadow-2xl ${
+        className={`xl:hidden fixed top-0 right-0 h-full w-[85%] max-w-[320px] z-[200] transform transition-transform duration-300 ease-in-out shadow-2xl ${
           navigationOpen ? "translate-x-0" : "translate-x-full"
         }`}
         aria-hidden={!navigationOpen}
         style={{
           willChange: 'transform',
           backfaceVisibility: 'hidden',
+          backgroundColor: '#FFFFFF',
+          background: '#FFFFFF',
         }}
       >
-        <div className="flex flex-col h-full">
+        <div className="flex flex-col h-full" style={{ backgroundColor: '#FFFFFF' }}>
           {/* Mobile Menu Header */}
-          <div className="flex items-center justify-between p-5 border-b border-gray-3">
+          <div className="flex items-center justify-between p-5 border-b border-gray-3" style={{ backgroundColor: '#FFFFFF' }}>
             <Link href="/" onClick={() => setNavigationOpen(false)}>
               <span className="text-2xl font-bold" style={{ color: 'var(--gold-crayola)' }}>
-                smartsale
+                silverlobster
               </span>
             </Link>
             <button
@@ -513,62 +524,70 @@ const Header = () => {
           </div>
 
           {/* Mobile Menu Content */}
-          <nav className="flex-1 overflow-y-auto py-4">
-            <ul className="flex flex-col">
-              {menuData.map((menuItem, i) =>
-                menuItem.submenu ? (
-                  <MobileDropdown
-                    key={i}
-                    menuItem={menuItem}
-                    onClose={() => setNavigationOpen(false)}
-                  />
-                ) : (
-                  <li key={i}>
-                    <Link
-                      href={menuItem.path}
-                      onClick={() => setNavigationOpen(false)}
-                      className="block px-5 py-4 text-base font-medium transition-colors hover:bg-gray-2"
-                      style={{ 
-                        color: 'var(--black)',
-                        minHeight: '44px',
-                        display: 'flex',
-                        alignItems: 'center'
-                      }}
-                    >
-                      {menuItem.title}
-                    </Link>
-                  </li>
+          <nav className="flex-1 overflow-y-auto" style={{ backgroundColor: '#FFFFFF' }}>
+            <ul className="flex flex-col list-none m-0 p-0">
+              {menuData && menuData.length > 0 ? (
+                menuData.map((menuItem, i) =>
+                  menuItem.submenu ? (
+                    <MobileDropdown
+                      key={i}
+                      menuItem={menuItem}
+                      onClose={() => setNavigationOpen(false)}
+                    />
+                  ) : (
+                    <li key={i} className="list-none m-0">
+                      <Link
+                        href={menuItem.path}
+                        onClick={() => setNavigationOpen(false)}
+                        className="block px-5 py-4 text-base font-medium transition-colors hover:bg-gray-100"
+                        style={{ 
+                          color: '#000000',
+                          minHeight: '48px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          textDecoration: 'none',
+                          borderBottom: '1px solid #e5e7eb'
+                        }}
+                      >
+                        {menuItem.title}
+                      </Link>
+                    </li>
+                  )
                 )
-              )}
+              ) : null}
+              
+              {/* Wishlist Link in Main Menu */}
+              <li className="list-none m-0">
+                <Link
+                  href="/wishlist"
+                  onClick={() => setNavigationOpen(false)}
+                  className="flex items-center gap-2 px-5 py-4 text-base font-medium transition-colors hover:bg-gray-100"
+                  style={{ 
+                    color: '#000000',
+                    minHeight: '48px',
+                    textDecoration: 'none',
+                    borderBottom: '1px solid #e5e7eb'
+                  }}
+                >
+                  <svg
+                    className="fill-current"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    style={{ color: '#000000' }}
+                  >
+                    <path
+                      d="M5.97441 12.6073L6.43872 12.0183L5.97441 12.6073ZM7.99992 3.66709L7.45955 4.18719C7.60094 4.33408 7.79604 4.41709 7.99992 4.41709C8.2038 4.41709 8.3989 4.33408 8.54028 4.18719L7.99992 3.66709ZM10.0254 12.6073L10.4897 13.1962L10.0254 12.6073ZM6.43872 12.0183C5.41345 11.21 4.33627 10.4524 3.47904 9.48717C2.64752 8.55085 2.08325 7.47831 2.08325 6.0914H0.583252C0.583252 7.94644 1.3588 9.35867 2.35747 10.4832C3.33043 11.5788 4.57383 12.4582 5.51009 13.1962L6.43872 12.0183ZM2.08325 6.0914C2.08325 4.75102 2.84027 3.63995 3.85342 3.17683C4.81929 2.73533 6.15155 2.82823 7.45955 4.18719L8.54028 3.14699C6.84839 1.38917 4.84732 1.07324 3.22983 1.8126C1.65962 2.53035 0.583252 4.18982 0.583252 6.0914H2.08325ZM5.51009 13.1962C5.84928 13.4636 6.22932 13.7618 6.61834 13.9891C7.00711 14.2163 7.47619 14.4167 7.99992 14.4167V12.9167C7.85698 12.9167 7.65939 12.8601 7.37512 12.694C7.0911 12.5281 6.79171 12.2965 6.43872 12.0183L5.51009 13.1962ZM10.4897 13.1962C11.426 12.4582 12.6694 11.5788 13.6424 10.4832C14.641 9.35867 15.4166 7.94644 15.4166 6.0914H13.9166C13.9166 7.47831 13.3523 8.55085 12.5208 9.48717C11.6636 10.4524 10.5864 11.21 9.56112 12.0183L10.4897 13.1962ZM15.4166 6.0914C15.4166 4.18982 14.3402 2.53035 12.77 1.8126C11.1525 1.07324 9.15145 1.38917 7.45955 3.14699L8.54028 4.18719C9.84828 2.82823 11.1805 2.73533 12.1464 3.17683C13.1596 3.63995 13.9166 4.75102 13.9166 6.0914H15.4166ZM9.56112 12.0183C9.20813 12.2965 8.90874 12.5281 8.62471 12.694C8.34044 12.8601 8.14285 12.9167 7.99992 12.9167V14.4167C8.52365 14.4167 8.99273 14.2163 9.3815 13.9891C9.77052 13.7618 10.1506 13.4636 10.4897 13.1962L9.56112 12.0183Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  Wishlist
+                </Link>
+              </li>
             </ul>
           </nav>
-
-          {/* Mobile Menu Footer */}
-          <div className="border-t border-gray-3 p-5">
-            <div className="flex flex-col gap-3">
-              <Link
-                href="/wishlist"
-                onClick={() => setNavigationOpen(false)}
-                className="flex items-center gap-2 text-base font-medium py-2"
-                style={{ color: 'var(--black)', minHeight: '44px' }}
-              >
-                <svg
-                  className="fill-current"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="M5.97441 12.6073L6.43872 12.0183L5.97441 12.6073ZM7.99992 3.66709L7.45955 4.18719C7.60094 4.33408 7.79604 4.41709 7.99992 4.41709C8.2038 4.41709 8.3989 4.33408 8.54028 4.18719L7.99992 3.66709ZM10.0254 12.6073L10.4897 13.1962L10.0254 12.6073ZM6.43872 12.0183C5.41345 11.21 4.33627 10.4524 3.47904 9.48717C2.64752 8.55085 2.08325 7.47831 2.08325 6.0914H0.583252C0.583252 7.94644 1.3588 9.35867 2.35747 10.4832C3.33043 11.5788 4.57383 12.4582 5.51009 13.1962L6.43872 12.0183ZM2.08325 6.0914C2.08325 4.75102 2.84027 3.63995 3.85342 3.17683C4.81929 2.73533 6.15155 2.82823 7.45955 4.18719L8.54028 3.14699C6.84839 1.38917 4.84732 1.07324 3.22983 1.8126C1.65962 2.53035 0.583252 4.18982 0.583252 6.0914H2.08325ZM5.51009 13.1962C5.84928 13.4636 6.22932 13.7618 6.61834 13.9891C7.00711 14.2163 7.47619 14.4167 7.99992 14.4167V12.9167C7.85698 12.9167 7.65939 12.8601 7.37512 12.694C7.0911 12.5281 6.79171 12.2965 6.43872 12.0183L5.51009 13.1962ZM10.4897 13.1962C11.426 12.4582 12.6694 11.5788 13.6424 10.4832C14.641 9.35867 15.4166 7.94644 15.4166 6.0914H13.9166C13.9166 7.47831 13.3523 8.55085 12.5208 9.48717C11.6636 10.4524 10.5864 11.21 9.56112 12.0183L10.4897 13.1962ZM15.4166 6.0914C15.4166 4.18982 14.3402 2.53035 12.77 1.8126C11.1525 1.07324 9.15145 1.38917 7.45955 3.14699L8.54028 4.18719C9.84828 2.82823 11.1805 2.73533 12.1464 3.17683C13.1596 3.63995 13.9166 4.75102 13.9166 6.0914H15.4166ZM9.56112 12.0183C9.20813 12.2965 8.90874 12.5281 8.62471 12.694C8.34044 12.8601 8.14285 12.9167 7.99992 12.9167V14.4167C8.52365 14.4167 8.99273 14.2163 9.3815 13.9891C9.77052 13.7618 10.1506 13.4636 10.4897 13.1962L9.56112 12.0183Z"
-                    fill="currentColor"
-                  />
-                </svg>
-                Wishlist
-              </Link>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -576,42 +595,45 @@ const Header = () => {
         <div className="max-w-[1170px] mx-auto px-4 sm:px-7.5 xl:px-0">
           <div className="flex items-center justify-between">
             {/* <!--=== Desktop Main Nav Start ===--> */}
-            <div className="xl:static xl:w-auto xl:h-auto xl:visible xl:flex items-center justify-between">
+            <div className="xl:static xl:w-auto xl:h-auto xl:visible xl:flex items-center justify-between flex-1">
               {/* <!-- Main Nav Start --> */}
-              <nav>
-                <ul className="flex xl:items-center flex-col xl:flex-row gap-6 xl:gap-8">
-                  {menuData.map((menuItem, i) =>
-                    menuItem.submenu ? (
-                      <Dropdown
-                        key={i}
-                        menuItem={menuItem}
-                        stickyMenu={stickyMenu}
-                      />
-                    ) : (
-                      <li
-                        key={i}
-                        className="group relative"
-                      >
-                        <Link
-                          href={menuItem.path}
-                          className={`text-base font-semibold flex items-center ${
-                            stickyMenu ? "xl:py-4" : "xl:py-6"
-                          } transition-colors duration-200`}
-                          style={{ 
-                            color: 'var(--black)',
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.color = 'var(--gold-crayola)';
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.color = 'var(--black)';
-                          }}
+              <nav className="flex-1">
+                <ul className="flex xl:items-center flex-col xl:flex-row gap-6 xl:gap-8 list-none m-0 p-0">
+                  {menuData && menuData.length > 0 ? (
+                    menuData.map((menuItem, i) =>
+                      menuItem.submenu ? (
+                        <Dropdown
+                          key={i}
+                          menuItem={menuItem}
+                          stickyMenu={stickyMenu}
+                        />
+                      ) : (
+                        <li
+                          key={i}
+                          className="group relative list-none"
                         >
-                          {menuItem.title}
-                        </Link>
-                      </li>
+                          <Link
+                            href={menuItem.path}
+                            className={`text-base font-semibold flex items-center ${
+                              stickyMenu ? "xl:py-4" : "xl:py-6"
+                            } transition-colors duration-200`}
+                            style={{ 
+                              color: '#000000',
+                              textDecoration: 'none',
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.color = '#eab308';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.color = '#000000';
+                            }}
+                          >
+                            {menuItem.title}
+                          </Link>
+                        </li>
+                      )
                     )
-                  )}
+                  ) : null}
                 </ul>
               </nav>
               {/* //   <!-- Main Nav End --> */}

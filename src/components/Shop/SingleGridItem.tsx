@@ -9,16 +9,75 @@ import { AppDispatch } from "@/redux/store";
 import Link from "next/link";
 import Image from "next/image";
 
+// Star Rating Component
+const StarRating = ({ rating = 4.5 }: { rating?: number }) => {
+  const fullStars = Math.floor(rating);
+  const hasHalfStar = rating % 1 >= 0.5;
+  const emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);
+
+  return (
+    <div className="flex items-center gap-0.5">
+      {[...Array(fullStars)].map((_, i) => (
+        <svg
+          key={`full-${i}`}
+          className="w-4 h-4 fill-[#FFD700]"
+          viewBox="0 0 18 18"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M16.7906 6.72187L11.7 5.93438L9.39377 1.09688C9.22502 0.759375 8.77502 0.759375 8.60627 1.09688L6.30002 5.9625L1.23752 6.72187C0.871891 6.77812 0.731266 7.25625 1.01252 7.50938L4.69689 11.3063L3.82502 16.6219C3.76877 16.9875 4.13439 17.2969 4.47189 17.0719L9.05627 14.5687L13.6125 17.0719C13.9219 17.2406 14.3156 16.9594 14.2313 16.6219L13.3594 11.3063L17.0438 7.50938C17.2688 7.25625 17.1563 6.77812 16.7906 6.72187Z"
+            fill="currentColor"
+          />
+        </svg>
+      ))}
+      {hasHalfStar && (
+        <svg
+          className="w-4 h-4 fill-[#FFD700]"
+          viewBox="0 0 18 18"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <defs>
+            <linearGradient id="half">
+              <stop offset="50%" stopColor="#FFD700" />
+              <stop offset="50%" stopColor="transparent" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M16.7906 6.72187L11.7 5.93438L9.39377 1.09688C9.22502 0.759375 8.77502 0.759375 8.60627 1.09688L6.30002 5.9625L1.23752 6.72187C0.871891 6.77812 0.731266 7.25625 1.01252 7.50938L4.69689 11.3063L3.82502 16.6219C3.76877 16.9875 4.13439 17.2969 4.47189 17.0719L9.05627 14.5687L13.6125 17.0719C13.9219 17.2406 14.3156 16.9594 14.2313 16.6219L13.3594 11.3063L17.0438 7.50938C17.2688 7.25625 17.1563 6.77812 16.7906 6.72187Z"
+            fill="url(#half)"
+          />
+        </svg>
+      )}
+      {[...Array(emptyStars)].map((_, i) => (
+        <svg
+          key={`empty-${i}`}
+          className="w-4 h-4 fill-gray-300"
+          viewBox="0 0 18 18"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M16.7906 6.72187L11.7 5.93438L9.39377 1.09688C9.22502 0.759375 8.77502 0.759375 8.60627 1.09688L6.30002 5.9625L1.23752 6.72187C0.871891 6.77812 0.731266 7.25625 1.01252 7.50938L4.69689 11.3063L3.82502 16.6219C3.76877 16.9875 4.13439 17.2969 4.47189 17.0719L9.05627 14.5687L13.6125 17.0719C13.9219 17.2406 14.3156 16.9594 14.2313 16.6219L13.3594 11.3063L17.0438 7.50938C17.2688 7.25625 17.1563 6.77812 16.7906 6.72187Z"
+            fill="currentColor"
+          />
+        </svg>
+      ))}
+    </div>
+  );
+};
+
 const SingleGridItem = ({ item }: { item: Product }) => {
   const dispatch = useDispatch<AppDispatch>();
 
   const handleProductClick = () => {
-    // Store full product data in Redux for product details page
     dispatch(updateproductDetails({ ...item }));
   };
 
-  // add to cart
-  const handleAddToCart = () => {
+  const handleAddToCart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     dispatch(
       addItemToCart({
         ...item,
@@ -27,7 +86,9 @@ const SingleGridItem = ({ item }: { item: Product }) => {
     );
   };
 
-  const handleItemToWishList = () => {
+  const handleItemToWishList = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     dispatch(
       addItemToWishlist({
         ...item,
@@ -38,96 +99,121 @@ const SingleGridItem = ({ item }: { item: Product }) => {
   };
 
   const hasImage = item.imgs?.previews?.[0] && item.imgs.previews[0].trim() !== '';
+  const rating = (item as any).rating || 4.5; // Default rating if not available
 
   return (
-    <div className="group">
-      <div className="relative overflow-hidden flex items-center justify-center rounded-lg bg-white shadow-1 min-h-[180px] sm:min-h-[220px] lg:min-h-[270px] mb-3 sm:mb-4">
-        {hasImage ? (
-          <Image 
-            src={item.imgs.previews[0]} 
-            alt={item.title} 
-            fill
-            className="object-cover"
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            onError={(e) => {
-              // Hide image if it fails to load
-              e.currentTarget.style.display = 'none';
+    <div className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow duration-300 p-4">
+      {/* Circular Image Container with Animated Dashed Border */}
+      <div className="flex justify-center mb-4">
+        <Link 
+          href={`/shop-details?id=${item.id}`} 
+          onClick={handleProductClick}
+          className="relative w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center"
+        >
+          {/* Animated dashed border SVG - dashes move sequentially */}
+          <svg 
+            className="absolute inset-0 w-full h-full" 
+            viewBox="0 0 144 144"
+            xmlns="http://www.w3.org/2000/svg"
+            style={{
+              transform: 'rotate(-90deg)', // Start from top
             }}
-          />
-        ) : (
-          <div className="flex items-center justify-center w-full h-full bg-gray-100">
-            <div className="text-center p-4">
-              <svg className="w-16 h-16 mx-auto text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-              </svg>
-              <p className="text-xs text-gray-500 font-medium">{item.title}</p>
-            </div>
-          </div>
-        )}
-
-        <div className="absolute left-0 bottom-0 translate-y-full w-full flex items-center justify-center gap-2.5 pb-5 ease-linear duration-200 group-hover:translate-y-0">
-          <button
-            onClick={() => handleAddToCart()}
-            className="inline-flex font-medium text-custom-sm py-[7px] px-5 rounded-[5px] bg-blue text-white ease-out duration-200 hover:bg-blue-dark"
           >
-            Add to cart
-          </button>
-
-          <button
-            onClick={() => handleItemToWishList()}
-            aria-label="button for favorite select"
-            id="favOne"
-            className="flex items-center justify-center w-9 h-9 rounded-[5px] shadow-1 ease-out duration-200 text-dark bg-white hover:text-blue"
-          >
-            <svg
-              className="fill-current"
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
+            <circle
+              cx="72"
+              cy="72"
+              r="70"
               fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                fillRule="evenodd"
-                clipRule="evenodd"
-                d="M3.74949 2.94946C2.6435 3.45502 1.83325 4.65749 1.83325 6.0914C1.83325 7.55633 2.43273 8.68549 3.29211 9.65318C4.0004 10.4507 4.85781 11.1118 5.694 11.7564C5.89261 11.9095 6.09002 12.0617 6.28395 12.2146C6.63464 12.491 6.94747 12.7337 7.24899 12.9099C7.55068 13.0862 7.79352 13.1667 7.99992 13.1667C8.20632 13.1667 8.44916 13.0862 8.75085 12.9099C9.05237 12.7337 9.3652 12.491 9.71589 12.2146C9.90982 12.0617 10.1072 11.9095 10.3058 11.7564C11.142 11.1118 11.9994 10.4507 12.7077 9.65318C13.5671 8.68549 14.1666 7.55633 14.1666 6.0914C14.1666 4.65749 13.3563 3.45502 12.2503 2.94946C11.1759 2.45832 9.73214 2.58839 8.36016 4.01382C8.2659 4.11175 8.13584 4.16709 7.99992 4.16709C7.864 4.16709 7.73393 4.11175 7.63967 4.01382C6.26769 2.58839 4.82396 2.45832 3.74949 2.94946ZM7.99992 2.97255C6.45855 1.5935 4.73256 1.40058 3.33376 2.03998C1.85639 2.71528 0.833252 4.28336 0.833252 6.0914C0.833252 7.86842 1.57358 9.22404 2.5444 10.3172C3.32183 11.1926 4.2734 11.9253 5.1138 12.5724C5.30431 12.7191 5.48911 12.8614 5.66486 12.9999C6.00636 13.2691 6.37295 13.5562 6.74447 13.7733C7.11582 13.9903 7.53965 14.1667 7.99992 14.1667C8.46018 14.1667 8.88401 13.9903 9.25537 13.7733C9.62689 13.5562 9.99348 13.2691 10.335 12.9999C10.5107 12.8614 10.6955 12.7191 10.886 12.5724C11.7264 11.9253 12.678 11.1926 13.4554 10.3172C14.4263 9.22404 15.1666 7.86842 15.1666 6.0914C15.1666 4.28336 14.1434 2.71528 12.6661 2.03998C11.2673 1.40058 9.54129 1.5935 7.99992 2.97255Z"
-                fill=""
+              stroke="#000000"
+              strokeWidth="2"
+              strokeDasharray="10 10"
+              strokeLinecap="round"
+              style={{
+                strokeDashoffset: 0,
+                animation: 'dash-move 1.5s linear infinite',
+              }}
+            />
+          </svg>
+          
+          {/* Inner container with image */}
+          <div className="relative w-[calc(100%-8px)] h-[calc(100%-8px)] rounded-full overflow-hidden bg-gray-50 z-10">
+            {hasImage ? (
+              <Image 
+                src={item.imgs.previews[0]} 
+                alt={item.title} 
+                fill
+                className="object-cover"
+                sizes="144px"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
               />
-            </svg>
-          </button>
+            ) : (
+              <div className="w-full h-full rounded-full bg-gray-100 flex items-center justify-center">
+                <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+            )}
+          </div>
+          
+          {/* Optional orange dot indicator */}
+          <div className="absolute top-2 right-2 w-3 h-3 bg-orange-500 rounded-full border-2 border-white z-20"></div>
+        </Link>
+      </div>
+
+      {/* Product Name */}
+      <Link 
+        href={`/shop-details?id=${item.id}`} 
+        onClick={handleProductClick}
+        className="block text-center mb-2"
+      >
+        <h3 className="font-bold text-base sm:text-lg text-dark mb-2 hover:text-red-600 transition-colors">
+          {item.title}
+        </h3>
+      </Link>
+
+      {/* Star Rating */}
+      <div className="flex items-center justify-center gap-1 mb-2">
+        <StarRating rating={rating} />
+      </div>
+
+      {/* Price with Red Text */}
+      <div className="text-center mb-4">
+        <div className="inline-block bg-white border-2 border-red-600 px-4 py-2.5 rounded-lg shadow-md">
+          <div className="flex items-baseline justify-center gap-2">
+            <span className="text-xl sm:text-2xl font-bold text-red-600">
+              GHC {item.discountedPrice}
+            </span>
+            {item.price !== item.discountedPrice && (
+              <span className="text-sm text-red-400 line-through">
+                GHC {item.price}
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
-      <h3 className="font-medium text-sm sm:text-base text-dark ease-out duration-200 hover:text-blue mb-1.5 sm:mb-2 line-clamp-2">
-        <Link href={`/shop-details?id=${item.id}`} onClick={handleProductClick}> {item.title} </Link>
-      </h3>
-
-      {/* Show description if available */}
-      {(item as any).description && (item as any).description.trim() !== '' && (
-        <p className="text-xs text-dark-4 mb-2 line-clamp-2">
-          {(item as any).description}
-        </p>
-      )}
-
-      <div className="flex items-center justify-between">
-        <span className="flex items-center gap-1.5 sm:gap-2 font-medium text-sm sm:text-base lg:text-lg">
-          <span className="text-dark">GHC {item.discountedPrice}</span>
-          {item.price !== item.discountedPrice && (
-            <span className="text-dark-4 line-through text-xs sm:text-sm">GHC {item.price}</span>
-          )}
-        </span>
-        
-        {/* Show stock status */}
-        {(item as any).quantityAvailable !== undefined && (
-          <span className={`text-xs px-2 py-1 rounded ${
-            (item as any).quantityAvailable > 0 
-              ? 'bg-green-100 text-green-700' 
-              : 'bg-red-100 text-red-700'
-          }`}>
-            {(item as any).quantityAvailable > 0 ? 'In Stock' : 'Out of Stock'}
-          </span>
-        )}
-      </div>
+      {/* ORDER NOW Button */}
+      <button
+        onClick={handleAddToCart}
+        className="w-full bg-pink-500 hover:bg-pink-600 text-white font-semibold py-2.5 px-4 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2 uppercase text-sm"
+      >
+        <svg
+          className="w-4 h-4"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
+          />
+        </svg>
+        Order Now
+      </button>
     </div>
   );
 };

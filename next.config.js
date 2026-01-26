@@ -10,6 +10,21 @@ const nextConfig = {
       root: process.cwd(),
     },
   },
+  // Configure image domains for external images
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'www.silverlobstergh.com',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'sserp-smartsaleerp.s3.eu-west-1.amazonaws.com',
+        pathname: '/**',
+      },
+    ],
+  },
 };
 
 module.exports = nextConfig;

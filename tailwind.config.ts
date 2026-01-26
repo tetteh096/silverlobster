@@ -243,6 +243,15 @@ const config: Config = {
         list: "1px 0px 0px 0px #E5E7EB",
         input: "inset 0 0 0 2px #3C50E0",
       },
+      keyframes: {
+        "dash-move": {
+          "0%": { strokeDashoffset: "0" },
+          "100%": { strokeDashoffset: "150.8" },
+        },
+      },
+      animation: {
+        "dash-move": "dash-move 2s linear infinite",
+      },
     },
   },
   plugins: [],

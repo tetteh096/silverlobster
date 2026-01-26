@@ -21,7 +21,7 @@ const Footer = () => {
           <div className="footer-brand has-before has-after">
             <Link href="/" className="logo">
               <span className="text-3xl font-bold" style={{ color: 'var(--gold-crayola)' }}>
-                smartsale
+                silverlobster
               </span>
             </Link>
 
@@ -30,11 +30,11 @@ const Footer = () => {
             </address>
 
             <a 
-              href="mailto:info@smartsale.com" 
+              href="mailto:info@silverlobster.com" 
               className="body-4 contact-link"
               style={{ marginBlock: '6px' }}
             >
-              info@smartsale.com
+              info@silverlobster.com
             </a>
 
             <a 
@@ -165,7 +165,7 @@ const Footer = () => {
 
         <div className="footer-bottom">
           <p className="copyright">
-            &copy; {year} smartsale. All Rights Reserved
+            &copy; {year} silverlobster. All Rights Reserved
           </p>
         </div>
       </div>

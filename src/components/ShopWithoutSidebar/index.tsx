@@ -173,7 +173,7 @@ const ShopWithoutSidebar = () => {
                     </svg>
                     <h3 className="text-xl font-bold text-gray-900 mb-2">Select a Branch</h3>
                     <p className="text-gray-600 mb-4">Please select a branch from the dropdown in the header to view menu items and place orders.</p>
-                    <p className="text-sm text-gray-500">📍 Look for the branch selector in the top navigation bar</p>
+                    <p className="text-sm text-gray-500">Look for the branch selector in the top navigation bar</p>
                   </div>
                 </div>
               ) : loading ? (

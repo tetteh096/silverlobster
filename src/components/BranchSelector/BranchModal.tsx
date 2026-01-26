@@ -54,7 +54,7 @@ export default function BranchModal({ isOpen, onClose }: BranchModalProps) {
         {/* Header */}
         <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between z-10">
           <div>
-            <h2 className="text-2xl font-bold text-gray-900">📍 Select Your Branch</h2>
+            <h2 className="text-2xl font-bold text-gray-900">Select Your Branch</h2>
             <p className="text-gray-600 text-sm mt-1">Choose a location to view menu and place orders</p>
           </div>
           <button
@@ -111,15 +111,13 @@ export default function BranchModal({ isOpen, onClose }: BranchModalProps) {
                   </div>
 
                   {store.contactInfo?.phone && (
-                    <p className="text-gray-600 text-sm mb-2 flex items-center gap-2">
-                      <span>📱</span>
+                    <p className="text-gray-600 text-sm mb-2">
                       {store.contactInfo.phone}
                     </p>
                   )}
 
                   {store.contactInfo?.address && (
-                    <p className="text-gray-600 text-sm mb-2 flex items-center gap-2">
-                      <span>📍</span>
+                    <p className="text-gray-600 text-sm mb-2">
                       {store.contactInfo.address}
                     </p>
                   )}

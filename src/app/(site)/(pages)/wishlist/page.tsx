@@ -3,7 +3,7 @@ import { Wishlist } from "@/components/Wishlist";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Wishlist - Your Favorite Items | smartsale Restaurant",
+  title: "Wishlist - Your Favorite Items | silverlobster Restaurant",
   description: "View and manage your favorite menu items. Save items to your wishlist for easy ordering later.",
   keywords: "wishlist, favorites, saved items, restaurant wishlist",
   robots: {

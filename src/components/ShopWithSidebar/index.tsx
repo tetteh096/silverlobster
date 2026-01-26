@@ -221,7 +221,7 @@ const ShopWithSidebar = () => {
             </h1>
             {selectedBranch && (
               <p className="text-white text-base sm:text-lg md:text-xl mb-3 drop-shadow-lg">
-                📍 {selectedBranch.name}
+                {selectedBranch.name}
               </p>
             )}
             <p className="text-white text-lg sm:text-xl md:text-2xl mb-5 sm:mb-6 drop-shadow-lg max-w-2xl mx-auto font-light">
@@ -297,11 +297,29 @@ const ShopWithSidebar = () => {
 
               <form onSubmit={(e) => e.preventDefault()}>
                 <div className="flex flex-col gap-6">
-                  {/* <!-- filter box --> */}
-                  <div className="bg-white shadow-1 rounded-lg py-4 px-5">
-                    <div className="flex items-center justify-between">
-                      <p>Filters:</p>
-                      <button className="text-blue">Clean All</button>
+                  {/* Search Section */}
+                  <div className="bg-white shadow-1 rounded-lg">
+                    <div className="py-3 px-6 border-b-2 border-red-600">
+                      <h3 className="text-dark font-semibold text-lg">Search</h3>
+                    </div>
+                    <div className="p-6">
+                      <div className="relative">
+                        <input
+                          type="text"
+                          placeholder="Search here"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          className="w-full py-2.5 pl-4 pr-10 rounded-lg bg-gray-50 border border-gray-200 focus:border-red-600 focus:outline-none text-sm"
+                        />
+                        <svg
+                          className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                      </div>
                     </div>
                   </div>
 
@@ -349,7 +367,7 @@ const ShopWithSidebar = () => {
                 <div className="relative">
                   <input
                     type="text"
-                    placeholder="🔍 Search dishes, categories..."
+                    placeholder="Search dishes, categories..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full py-3 pl-12 pr-10 rounded-lg border-2 border-gray-300 focus:border-primary focus:outline-none text-sm sm:text-base transition-colors"
@@ -378,15 +396,13 @@ const ShopWithSidebar = () => {
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-0">
                   {/* <!-- top bar left --> */}
                   <div className="flex flex-wrap items-center gap-2 sm:gap-4 w-full sm:w-auto">
+                    <p className="text-sm sm:text-base text-gray-700">
+                      Showing <span className="text-dark font-semibold">{((currentPage - 1) * itemsPerPage) + 1} - {Math.min(currentPage * itemsPerPage, filteredProducts.length)}</span> of <span className="text-dark font-semibold">{filteredProducts.length}</span> Results
+                    </p>
+
                     <div className="w-full sm:w-auto">
                       <CustomSelect options={options} />
                     </div>
-
-                    <p className="text-sm sm:text-base">
-                      Showing <span className="text-dark font-medium">{filteredProducts.length}</span>{" "}
-                      {filteredProducts.length === 1 ? 'Menu Item' : 'Menu Items'}
-                      {searchQuery && ` for "${searchQuery}"`}
-                    </p>
                   </div>
 
                   {/* <!-- top bar right --> */}
@@ -474,7 +490,7 @@ const ShopWithSidebar = () => {
               {selectedBranch && filteredProducts.length > 0 && currentPage === 1 && (
                 <div className="mb-8">
                   <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-2xl font-bold text-dark">⭐ Featured & Popular</h2>
+                    <h2 className="text-2xl font-bold text-dark">Featured & Popular</h2>
                     <span className="text-sm text-gray-600">Top picks from our menu</span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 mb-6">
@@ -504,7 +520,7 @@ const ShopWithSidebar = () => {
                     </svg>
                     <h3 className="text-xl font-bold text-gray-900 mb-2">Select a Branch</h3>
                     <p className="text-gray-600 mb-4">Please select a branch from the dropdown in the header to view menu items and place orders.</p>
-                    <p className="text-sm text-gray-500">📍 Look for the branch selector in the top navigation bar</p>
+                    <p className="text-sm text-gray-500">Look for the branch selector in the top navigation bar</p>
                   </div>
                 </div>
               ) : loading ? (
@@ -536,10 +552,10 @@ const ShopWithSidebar = () => {
                         p.title?.toUpperCase().includes('FUFU') || p.title?.toUpperCase().includes('FUFU')
                       ) && (
                         <div className="mb-8">
-                          <h3 className="text-xl font-semibold text-dark mb-4 flex items-center gap-2">
-                            <span>🍲</span> Traditional Fufu Dishes
+                          <h3 className="text-xl font-semibold text-dark mb-4">
+                            Traditional Fufu Dishes
                           </h3>
-                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5 lg:gap-6">
                             {filteredProducts
                               .filter((p: any) => 
                                 p.title?.toUpperCase().includes('FUFU')
@@ -557,10 +573,10 @@ const ShopWithSidebar = () => {
                         p.title?.toUpperCase().includes('BANKU')
                       ) && (
                         <div className="mb-8">
-                          <h3 className="text-xl font-semibold text-dark mb-4 flex items-center gap-2">
-                            <span>🥘</span> Banku Dishes
+                          <h3 className="text-xl font-semibold text-dark mb-4">
+                            Banku Dishes
                           </h3>
-                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5 lg:gap-6">
                             {filteredProducts
                               .filter((p: any) => 
                                 p.title?.toUpperCase().includes('BANKU')
@@ -580,10 +596,10 @@ const ShopWithSidebar = () => {
                         p.title?.toUpperCase().includes('FRIED RICE')
                       ) && (
                         <div className="mb-8">
-                          <h3 className="text-xl font-semibold text-dark mb-4 flex items-center gap-2">
-                            <span>🍚</span> Rice Dishes
+                          <h3 className="text-xl font-semibold text-dark mb-4">
+                            Rice Dishes
                           </h3>
-                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5 lg:gap-6">
                             {filteredProducts
                               .filter((p: any) => 
                                 p.title?.toUpperCase().includes('RICE') || 
@@ -604,7 +620,7 @@ const ShopWithSidebar = () => {
                   <div
                     className={`${
                       productStyle === "grid"
-                        ? "grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-x-3 sm:gap-x-4 lg:gap-x-7.5 gap-y-4 sm:gap-y-6 lg:gap-y-9"
+                        ? "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5 lg:gap-6"
                         : "flex flex-col gap-7.5"
                     }`}
                   >

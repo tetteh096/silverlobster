@@ -88,7 +88,7 @@ export default function BranchSelector({ inline = false }: BranchSelectorProps) 
       <div className="container mx-auto px-4">
         {!inline && (
           <div className="text-center mb-12">
-            <p className="text-primary text-lg font-semibold mb-2">📍 STEP 1: Choose Your Location</p>
+            <p className="text-primary text-lg font-semibold mb-2">STEP 1: Choose Your Location</p>
             <h2 className="text-4xl font-bold mb-4">Select Your Branch</h2>
             <p className="text-gray-600 text-lg">
               Please select a branch to view available menu items and place your order
@@ -97,7 +97,7 @@ export default function BranchSelector({ inline = false }: BranchSelectorProps) 
         )}
         {inline && (
           <div className="text-center mb-6">
-            <p className="text-gray-700 text-lg mb-4">📍 Please select a branch to view the menu</p>
+            <p className="text-gray-700 text-lg mb-4">Please select a branch to view the menu</p>
           </div>
         )}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -121,11 +121,11 @@ export default function BranchSelector({ inline = false }: BranchSelectorProps) 
               </div>
 
               {store.contactInfo?.phone && (
-                <p className="text-gray-600 mb-2">📱 {store.contactInfo.phone}</p>
+                <p className="text-gray-600 mb-2">{store.contactInfo.phone}</p>
               )}
 
               {store.contactInfo?.address && (
-                <p className="text-gray-600 mb-2">📍 {store.contactInfo.address}</p>
+                <p className="text-gray-600 mb-2">{store.contactInfo.address}</p>
               )}
 
               {store.inventory && (

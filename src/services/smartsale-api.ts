@@ -60,15 +60,18 @@ export function transformStoreRegistrations(registrations: StoreRegistration): S
 export async function fetchInventoryBin(storeID: string, binID: string): Promise<Record<string, SmartSaleProduct> | null> {
   try {
     const url = `${BASE_URL}/${ORGANIZATION_UUID}/onlinestores/${storeID}/inventory/${binID}.json`;
+    console.log(`🔗 Fetching bin: ${binID} from URL: ${url}`);
     const response = await fetch(url);
 
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      console.error(`❌ HTTP error fetching bin ${binID}: status ${response.status}`);
+      return null;
     }
 
     const data = await response.json();
 
     if (!data || typeof data !== 'object') {
+      console.log(`⚠️ Bin ${binID} returned invalid data:`, typeof data);
       return null;
     }
 
@@ -78,8 +81,12 @@ export async function fetchInventoryBin(storeID: string, binID: string): Promise
     const binData = data[binID] || data;
     
     if (!binData || typeof binData !== 'object') {
+      console.log(`⚠️ Bin ${binID} has no valid data structure`);
       return null;
     }
+
+    const productCount = Object.keys(binData).length;
+    console.log(`✅ Bin ${binID} fetched: ${productCount} products`);
 
     // Clean up product IDs - remove escaped quotes if present
     // Firebase sometimes returns keys with escaped quotes like "\"102\""
@@ -96,7 +103,7 @@ export async function fetchInventoryBin(storeID: string, binID: string): Promise
 
     return cleanedData;
   } catch (error) {
-    console.error(`Failed to fetch inventory bin ${binID}:`, error);
+    console.error(`❌ Failed to fetch inventory bin ${binID}:`, error);
     return null;
   }
 }
@@ -195,47 +202,104 @@ export function transformProduct(
  * Removes delivery locations, raw materials, and items with price 0
  */
 export function filterMenuItems(menuItems: MenuItem[]): MenuItem[] {
+  const filterStats = {
+    total: menuItems.length,
+    priceZero: 0,
+    serviceType: 0,
+    serviceDescription: 0,
+    rawMaterialType: 0,
+    rawMaterialDescription: 0,
+    delivery: 0,
+    deliveryCategory: 0,
+    unnamed: 0,
+    passed: 0
+  };
+
   const filtered = menuItems.filter(item => {
-    // Filter out items with price 0 (most important - removes free items/ingredients)
-    if (item.price === 0) {
+    // Filter out items with category "DELIVERY" (delivery location items)
+    if (item.originalCategory && item.originalCategory.toUpperCase() === 'DELIVERY') {
+      filterStats.deliveryCategory++;
       return false;
     }
     
     // Filter out SERVICE items (delivery locations, not food)
-    // Check type field first
+    // Check type field first - this is the most reliable indicator
     if (item.type === 'SERVICE') {
+      filterStats.serviceType++;
       return false;
     }
-    // Also check description for "SERVICE item" (case insensitive)
-    if (item.description && item.description.trim().toUpperCase().includes('SERVICE')) {
+    // Check description for exact "SERVICE item" match (not just any mention of SERVICE)
+    if (item.description && item.description.trim().toUpperCase() === 'SERVICE ITEM') {
+      filterStats.serviceDescription++;
       return false;
     }
     
     // Filter out RAW MATERIAL items (ingredients, not for sale)
     if (item.type === 'RAW MATERIAL') {
+      filterStats.rawMaterialType++;
       return false;
     }
-    if (item.description && item.description.trim().toUpperCase().includes('RAW MATERIAL')) {
+    // Check description for exact "RAW MATERIAL item" match
+    if (item.description && item.description.trim().toUpperCase() === 'RAW MATERIAL ITEM') {
+      filterStats.rawMaterialDescription++;
       return false;
     }
     
-    // Filter out delivery location items (they have "Delivery" in name)
+    // Filter out delivery location items (they have "Delivery" in name AND are SERVICE type)
     const nameUpper = item.name.toUpperCase();
     if (nameUpper.includes('DELIVERY') && item.type === 'SERVICE') {
+      filterStats.delivery++;
       return false;
     }
     
     // Filter out "Unnamed Product" items
     if (item.name === 'Unnamed Product' || item.name.trim() === '') {
+      filterStats.unnamed++;
+      return false;
+    }
+    
+    // Filter out items with price 0 UNLESS they have attributes (base items that need configuration)
+    // Items with attributes might have price 0 as base but options have prices
+    if (item.price === 0) {
+      // Keep if it has attributes (user can select options with prices)
+      if (item.attributes && Array.isArray(item.attributes) && item.attributes.length > 0) {
+        filterStats.passed++;
+        return true;
+      }
+      // Otherwise filter out
+      filterStats.priceZero++;
       return false;
     }
     
     // Keep items that are actual menu items (have price > 0 and are not excluded types)
     // Note: Items with description "STOCK item" but price > 0 are KEPT (they're actual menu items)
+    filterStats.passed++;
     return true;
   });
   
-  console.log(`🔍 Filtering: ${menuItems.length} items → ${filtered.length} items (removed ${menuItems.length - filtered.length})`);
+  console.log(`🔍 Filtering Stats for ${menuItems.length} items:`);
+  console.log(`  ✅ Passed: ${filterStats.passed}`);
+  console.log(`  ❌ Filtered out:`);
+  console.log(`     - Category = DELIVERY: ${filterStats.deliveryCategory}`);
+  console.log(`     - Price = 0 (no attributes): ${filterStats.priceZero}`);
+  console.log(`     - Type = SERVICE: ${filterStats.serviceType}`);
+  console.log(`     - Description = "SERVICE ITEM": ${filterStats.serviceDescription}`);
+  console.log(`     - Type = RAW MATERIAL: ${filterStats.rawMaterialType}`);
+  console.log(`     - Description = "RAW MATERIAL ITEM": ${filterStats.rawMaterialDescription}`);
+  console.log(`     - Delivery locations: ${filterStats.delivery}`);
+  console.log(`     - Unnamed products: ${filterStats.unnamed}`);
+  console.log(`  📊 Result: ${filtered.length} items remaining`);
+  
+  // Log some sample items for debugging
+  if (filtered.length === 0 && menuItems.length > 0) {
+    console.log('⚠️ All items filtered out! Sample of filtered items:', menuItems.slice(0, 10).map(item => ({
+      id: item.id,
+      name: item.name,
+      price: item.price,
+      type: item.type,
+      description: item.description
+    })));
+  }
   
   return filtered;
 }
@@ -256,15 +320,23 @@ export async function fetchBranchMenu(storeID: string): Promise<MenuItem[]> {
     
     // Generate binList from binCount if not provided
     const binCount = parseInt(storeData.inventory?.binCount || '0');
-    const binList = storeData.inventory?.binList || 
+    let binList = storeData.inventory?.binList || 
       Array.from({ length: binCount }, (_, i) => `bin${i}`);
+
+    // Ensure bin IDs are prefixed with "bin" if they're just numbers
+    binList = binList.map(binID => {
+      if (/^\d+$/.test(binID)) {
+        return `bin${binID}`;
+      }
+      return binID;
+    });
 
     if (binList.length === 0) {
       console.warn(`No bins found for store ${storeID}`);
       return [];
     }
 
-    console.log(`Fetching menu for ${storeID}: ${binList.length} bins`);
+    console.log(`Fetching menu for ${storeID}: ${binList.length} bins`, binList);
 
     // Fetch all inventory
     const products = await fetchAllInventory(storeID, binList);

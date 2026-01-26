@@ -4,6 +4,7 @@ import React from "react";
 import { Product } from "@/types/product";
 import { addItemToCart } from "@/redux/features/cart-slice";
 import { addItemToWishlist } from "@/redux/features/wishlist-slice";
+import { updateproductDetails } from "@/redux/features/product-details";
 import { useDispatch } from "react-redux";
 import { AppDispatch } from "@/redux/store";
 import Link from "next/link";
@@ -12,8 +13,15 @@ import Image from "next/image";
 const SingleListItem = ({ item }: { item: Product }) => {
   const dispatch = useDispatch<AppDispatch>();
 
-  // add to cart
-  const handleAddToCart = () => {
+  const handleProductClick = () => {
+    // Store full product data in Redux for product details page
+    dispatch(updateproductDetails({ ...item }));
+  };
+
+  // add to cart - stop event propagation to prevent navigation
+  const handleAddToCart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     dispatch(
       addItemToCart({
         ...item,
@@ -22,7 +30,9 @@ const SingleListItem = ({ item }: { item: Product }) => {
     );
   };
 
-  const handleItemToWishList = () => {
+  const handleItemToWishList = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     dispatch(
       addItemToWishlist({
         ...item,
@@ -34,8 +44,12 @@ const SingleListItem = ({ item }: { item: Product }) => {
 
   return (
     <div className="group rounded-lg bg-white shadow-1">
-      <div className="flex">
-        <div className="shadow-list relative overflow-hidden flex items-center justify-center max-w-[270px] w-full sm:min-h-[270px] p-4">
+      <Link 
+        href={`/shop-details?id=${item.id}`} 
+        onClick={handleProductClick}
+        className="flex cursor-pointer hover:shadow-md transition-shadow duration-200"
+      >
+        <div className="shadow-list relative overflow-hidden flex items-center justify-center max-w-[270px] w-full sm:min-h-[270px] bg-white border-r border-gray-200">
           {item.imgs?.previews?.[0] && item.imgs.previews[0].trim() !== '' ? (
             <Image 
               src={item.imgs.previews[0]} 
@@ -58,16 +72,17 @@ const SingleListItem = ({ item }: { item: Product }) => {
             </div>
           )}
 
-          <div className="absolute left-0 bottom-0 translate-y-full w-full flex items-center justify-center gap-2.5 pb-5 ease-linear duration-200 group-hover:translate-y-0">
+          {/* Add to Cart and Favorite buttons - only visible on hover */}
+          <div className="absolute left-0 bottom-0 translate-y-full w-full flex items-center justify-center gap-2.5 pb-5 ease-linear duration-200 group-hover:translate-y-0 z-10">
             <button
-              onClick={() => handleAddToCart()}
+              onClick={handleAddToCart}
               className="inline-flex font-medium text-custom-sm py-[7px] px-5 rounded-[5px] bg-blue text-white ease-out duration-200 hover:bg-blue-dark"
             >
               Add to cart
             </button>
 
             <button
-              onClick={() => handleItemToWishList()}
+              onClick={handleItemToWishList}
               aria-label="button for favorite select"
               className="flex items-center justify-center w-9 h-9 rounded-[5px] shadow-1 ease-out duration-200 text-dark bg-white hover:text-blue"
             >
@@ -92,8 +107,8 @@ const SingleListItem = ({ item }: { item: Product }) => {
 
         <div className="w-full flex flex-col gap-5 sm:flex-row sm:items-center justify-center sm:justify-between py-5 px-4 sm:px-7.5 lg:pl-11 lg:pr-12">
           <div>
-            <h3 className="font-medium text-dark ease-out duration-200 hover:text-blue mb-2">
-              <Link href="/shop-details"> {item.title} </Link>
+            <h3 className="font-medium text-dark ease-out duration-200 hover:text-blue">
+              {item.title}
             </h3>
           </div>
 
@@ -106,7 +121,7 @@ const SingleListItem = ({ item }: { item: Product }) => {
             </span>
           </div>
         </div>
-      </div>
+      </Link>
     </div>
   );
 };

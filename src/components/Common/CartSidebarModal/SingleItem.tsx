@@ -32,7 +32,26 @@ const SingleItem = ({ item, removeItemFromCart }) => {
           <h3 className="font-medium mb-1 ease-out duration-200" style={{ color: 'var(--black)' }}>
             <a href="#" style={{ color: 'var(--black)' }} onMouseEnter={(e) => e.currentTarget.style.color = 'var(--gold-crayola)'} onMouseLeave={(e) => e.currentTarget.style.color = 'var(--black)'}> {item.title} </a>
           </h3>
-          <p className="text-custom-sm" style={{ color: 'var(--davys-grey)' }}>Price: GHC {item.discountedPrice.toFixed(2)}</p>
+          <p className="text-custom-sm" style={{ color: 'var(--davys-grey)' }}>
+            Base: GHC {item.discountedPrice.toFixed(2)}
+            {item.selectedExtras && item.selectedExtras.length > 0 && (
+              <span className="ml-2">
+                + Extras: GHC {item.selectedExtras.reduce((sum: number, extra: any) => sum + extra.price, 0).toFixed(2)}
+              </span>
+            )}
+          </p>
+          {item.selectedExtras && item.selectedExtras.length > 0 && (
+            <ul className="text-xs text-gray-500 mt-1 ml-2 list-disc list-inside">
+              {item.selectedExtras.map((extra: any, idx: number) => (
+                <li key={idx}>
+                  {extra.name} {extra.price > 0 && `(+GHC ${extra.price.toFixed(2)})`}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-custom-sm font-semibold mt-1" style={{ color: 'var(--black)' }}>
+            Qty: {item.quantity} × GHC {((item.discountedPrice + (item.selectedExtras?.reduce((sum: number, extra: any) => sum + extra.price, 0) || 0)) * item.quantity).toFixed(2)}
+          </p>
         </div>
       </div>
 
