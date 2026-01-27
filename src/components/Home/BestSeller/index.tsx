@@ -27,9 +27,87 @@ const BestSeller = () => {
         const data = await response.json();
         
         if (data.success && data.menu && data.menu.length > 0) {
-          // Get first 3 items from the menu
-          const menuItems = data.menu.slice(0, 3);
-          const transformedProducts = transformMenuItemsToProducts(menuItems);
+          // Search for common dishes: Jollof, Fufu, and Rice dishes
+          const menuItems = data.menu;
+          
+          // Filter out EXTRA items and other non-main dishes
+          const mainDishes = menuItems.filter((item: MenuItem) => {
+            const nameUpper = item.name.toUpperCase();
+            // Exclude EXTRA items, RAW MATERIAL, SERVICE items
+            return !nameUpper.includes('EXTRA') && 
+                   item.type !== 'RAW MATERIAL' && 
+                   item.type !== 'SERVICE' &&
+                   item.price > 0; // Only items with price
+          });
+          
+          // Find Jollof dishes
+          const jollofDishes = mainDishes.filter((item: MenuItem) => 
+            item.name.toLowerCase().includes('jollof')
+          );
+          
+          // Find Fufu dishes
+          const fufuDishes = mainDishes.filter((item: MenuItem) => 
+            item.name.toLowerCase().includes('fufu')
+          );
+          
+          // Find Banku dishes (but exclude "Banku and Soup" combinations)
+          const bankuDishes = mainDishes.filter((item: MenuItem) => {
+            const nameLower = item.name.toLowerCase();
+            return nameLower.includes('banku') && !nameLower.includes('soup');
+          });
+          
+          // Find Tilapia dishes
+          const tilapiaDishes = mainDishes.filter((item: MenuItem) => {
+            const nameLower = item.name.toLowerCase();
+            return (nameLower.includes('tilapia') || 
+                   (nameLower.includes('fish') && nameLower.includes('grilled'))) &&
+                   !nameLower.includes('soup');
+          });
+          
+          // Build the selection: Prioritize Jollof, Fufu, Banku, and Tilapia
+          const selectedItems: MenuItem[] = [];
+          
+          // Add one Jollof dish (priority 1)
+          if (jollofDishes.length > 0) {
+            selectedItems.push(jollofDishes[0]);
+          }
+          
+          // Add one Fufu dish (priority 2)
+          if (fufuDishes.length > 0 && selectedItems.length < 3) {
+            const fufuToAdd = fufuDishes.find(f => !selectedItems.some(s => s.id === f.id));
+            if (fufuToAdd) selectedItems.push(fufuToAdd);
+          }
+          
+          // Add one Banku dish (priority 3)
+          if (bankuDishes.length > 0 && selectedItems.length < 3) {
+            const bankuToAdd = bankuDishes.find(b => !selectedItems.some(s => s.id === b.id));
+            if (bankuToAdd) selectedItems.push(bankuToAdd);
+          }
+          
+          // Add one Tilapia dish (priority 4)
+          if (tilapiaDishes.length > 0 && selectedItems.length < 3) {
+            const tilapiaToAdd = tilapiaDishes.find(t => !selectedItems.some(s => s.id === t.id));
+            if (tilapiaToAdd) selectedItems.push(tilapiaToAdd);
+          }
+          
+          // If we still don't have 3 items, fill with other popular dishes
+          if (selectedItems.length < 3) {
+            const remaining = mainDishes.filter((item: MenuItem) => 
+              !selectedItems.some(selected => selected.id === item.id)
+            ).slice(0, 3 - selectedItems.length);
+            selectedItems.push(...remaining);
+          }
+          
+          // If we don't have 3 items yet, fill with other popular main dishes
+          if (selectedItems.length < 3) {
+            const remaining = mainDishes.filter((item: MenuItem) => 
+              !selectedItems.some(selected => selected.id === item.id)
+            ).slice(0, 3 - selectedItems.length);
+            selectedItems.push(...remaining);
+          }
+          
+          // Transform to products and limit to 3
+          const transformedProducts = transformMenuItemsToProducts(selectedItems.slice(0, 3));
           setTopItems(transformedProducts);
         } else {
           // Keep default items if API fails or no items

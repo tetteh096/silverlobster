@@ -198,11 +198,6 @@ const Checkout = () => {
               dispatch(removeAllItemsFromCart());
               setIsSubmitting(false);
               setShowSuccess(true);
-              
-              // Redirect to home after 3 seconds
-              setTimeout(() => {
-                router.push('/');
-              }, 3000);
             } else {
               throw new Error('Payment verification failed');
             }
@@ -378,7 +373,7 @@ const Checkout = () => {
       {showSuccess && (
         <div className="fixed inset-0 bg-black bg-opacity-60 z-[300] flex items-center justify-center p-4 backdrop-blur-sm">
           <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 sm:p-8 transform transition-all text-center animate-scaleIn border border-gray-100">
-            <div className="w-24 h-24 mx-auto mb-6 bg-green-50 rounded-full flex items-center justify-center ring-4 ring-green-100 animate-bounce">
+            <div className="w-24 h-24 mx-auto mb-6 bg-green-50 rounded-full flex items-center justify-center ring-4 ring-green-100">
               <svg
                 className="w-14 h-14 text-green-600"
                 fill="none"
@@ -400,7 +395,7 @@ const Checkout = () => {
               Thank you for your order
             </p>
             <p className="text-sm text-dark-4 mb-6">
-              We've received your order and will prepare it shortly. You will receive a confirmation shortly.
+              Your order has been placed successfully. We will contact you when your order is ready.
             </p>
             <div className="bg-gradient-to-r rounded-xl p-5 mb-6 border-2" style={{ 
               background: 'linear-gradient(135deg, var(--eerie-black-1) 0%, var(--eerie-black-2) 100%)',
@@ -411,19 +406,19 @@ const Checkout = () => {
                 GHC {(totalPrice + deliveryFee).toFixed(2)}
               </p>
             </div>
-            <p className="text-sm text-dark-4 mb-4 font-medium">
-              Redirecting to home page...
-            </p>
-            <div className="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
-              <div 
-                className="h-2.5 rounded-full transition-all duration-3000 ease-linear" 
-                style={{ 
-                  width: '100%',
-                  backgroundColor: 'var(--gold-crayola)',
-                  animation: 'progress 3s linear forwards'
-                }}
-              ></div>
-            </div>
+            <button
+              onClick={() => {
+                setShowSuccess(false);
+                router.push('/');
+              }}
+              className="w-full py-3.5 px-6 rounded-xl font-semibold text-black hover:shadow-xl transform hover:-translate-y-1 transition-all duration-200"
+              style={{ 
+                backgroundColor: 'var(--gold-crayola)',
+                boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+              }}
+            >
+              Okay
+            </button>
           </div>
         </div>
       )}

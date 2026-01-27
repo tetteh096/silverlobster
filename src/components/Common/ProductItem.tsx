@@ -107,8 +107,6 @@ const ProductItem = ({ item }: { item: Product }) => {
             height={14}
           />
         </div>
-
-        <p className="text-custom-sm">({item.reviews})</p>
       </div>
 
       <h3
@@ -118,9 +116,8 @@ const ProductItem = ({ item }: { item: Product }) => {
         <Link href="/shop-details"> {item.title} </Link>
       </h3>
 
-      <span className="flex items-center gap-2 font-medium text-lg">
+      <span className="flex items-center font-medium text-lg">
         <span className="text-dark">GHC {item.discountedPrice.toFixed(2)}</span>
-        <span className="text-dark-4 line-through">GHC {item.price.toFixed(2)}</span>
       </span>
     </div>
   );

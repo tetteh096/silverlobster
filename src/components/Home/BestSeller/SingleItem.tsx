@@ -62,8 +62,6 @@ const SingleItem = ({ item }: { item: Product }) => {
                   />
                 ))}
               </div>
-
-              <p className="text-custom-sm" style={{ color: 'var(--quick-silver)' }}>({item.reviews})</p>
             </div>
 
             <h3 className="font-medium ease-out duration-200 mb-1.5" style={{ color: 'var(--white)' }}>
@@ -78,9 +76,8 @@ const SingleItem = ({ item }: { item: Product }) => {
             </h3>
           </div>
 
-          <span className="flex items-center justify-center gap-2 font-medium text-lg">
+          <span className="flex items-center justify-center font-medium text-lg">
             <span style={{ color: 'var(--gold-crayola)' }}>GHC {item.discountedPrice.toFixed(2)}</span>
-            <span className="line-through" style={{ color: 'var(--quick-silver)' }}>GHC {item.price.toFixed(2)}</span>
           </span>
         </div>
 

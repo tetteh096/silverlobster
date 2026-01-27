@@ -1,17 +1,36 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import RangeSlider from 'react-range-slider-input';
 import 'react-range-slider-input/dist/style.css';
 
-const PriceDropdown = () => {
+interface PriceDropdownProps {
+  minPrice?: number;
+  maxPrice?: number;
+  priceRange: { from: number; to: number };
+  onPriceChange: (range: { from: number; to: number }) => void;
+}
+
+const PriceDropdown = ({ 
+  minPrice = 0, 
+  maxPrice = 100, 
+  priceRange, 
+  onPriceChange 
+}: PriceDropdownProps) => {
   const [toggleDropdown, setToggleDropdown] = useState(true);
+  const [localRange, setLocalRange] = useState<[number, number]>([priceRange.from, priceRange.to]);
 
-  const [selectedPrice, setSelectedPrice] = useState({
-    from: 0,
-    to: 100,
-  });
+  // Update local range when priceRange prop changes
+  useEffect(() => {
+    setLocalRange([priceRange.from, priceRange.to]);
+  }, [priceRange]);
 
-  // TODO: Update max price based on your menu items
-  // For restaurant items, adjust the range slider max value
+  const handleSliderChange = (values: number[]) => {
+    const newRange = {
+      from: Math.floor(values[0]),
+      to: Math.ceil(values[1]),
+    };
+    setLocalRange([values[0], values[1]] as [number, number]);
+    onPriceChange(newRange);
+  };
 
   return (
     <div className="bg-white shadow-1 rounded-lg">
@@ -21,7 +40,10 @@ const PriceDropdown = () => {
       >
         <p className="text-dark">Price</p>
         <button
-          onClick={() => setToggleDropdown(!toggleDropdown)}
+          onClick={(e) => {
+            e.stopPropagation();
+            setToggleDropdown(!toggleDropdown);
+          }}
           id="price-dropdown-btn"
           aria-label="button for price dropdown"
           className={`text-dark ease-out duration-200 ${
@@ -53,13 +75,11 @@ const PriceDropdown = () => {
             <RangeSlider
               id="range-slider-gradient"
               className="margin-lg"
-              step={'any'}
-              onInput={(e) =>
-                setSelectedPrice({
-                  from: Math.floor(e[0]),
-                  to: Math.ceil(e[1]),
-                })
-              }
+              min={minPrice}
+              max={maxPrice}
+              step={1}
+              value={localRange}
+              onInput={handleSliderChange}
             />
 
             <div className="price-amount flex items-center justify-between pt-4">
@@ -68,7 +88,7 @@ const PriceDropdown = () => {
                   GHC
                 </span>
                 <span id="minAmount" className="block px-3 py-1.5">
-                  {selectedPrice.from}
+                  {priceRange.from}
                 </span>
               </div>
 
@@ -77,7 +97,7 @@ const PriceDropdown = () => {
                   GHC
                 </span>
                 <span id="maxAmount" className="block px-3 py-1.5">
-                  {selectedPrice.to}
+                  {priceRange.to}
                 </span>
               </div>
             </div>

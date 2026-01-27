@@ -30,6 +30,25 @@ const ShopWithSidebar = () => {
   const itemsPerPage = 24;
   const { selectedBranch } = useBranch();
 
+  // Calculate max price from products
+  const maxPrice = React.useMemo(() => {
+    if (products.length === 0) return 100;
+    const prices = products.map(p => p.discountedPrice || p.price || 0);
+    const max = Math.max(...prices);
+    // Round up to nearest 10
+    return Math.ceil(max / 10) * 10;
+  }, [products]);
+
+  // Initialize price range state
+  const [priceRange, setPriceRange] = useState({ from: 0, to: 100 });
+
+  // Update price range when max price changes (when products load)
+  useEffect(() => {
+    if (maxPrice > 0 && maxPrice !== 100) {
+      setPriceRange(prev => ({ from: prev.from, to: maxPrice }));
+    }
+  }, [maxPrice]);
+
   // Fetch menu items from SmartSale API when branch is selected
   useEffect(() => {
     async function fetchMenu() {
@@ -122,7 +141,7 @@ const ShopWithSidebar = () => {
       .sort((a, b) => b.products - a.products);
   }, [products, selectedCategories]);
 
-  // Filter products based on selected categories AND search query
+  // Filter products based on selected categories, search query, and price range
   useEffect(() => {
     let filtered = products;
 
@@ -147,10 +166,18 @@ const ShopWithSidebar = () => {
       });
     }
 
+    // Filter by price range
+    if (priceRange.from > 0 || priceRange.to < maxPrice) {
+      filtered = filtered.filter((product: any) => {
+        const price = product.discountedPrice || product.price || 0;
+        return price >= priceRange.from && price <= priceRange.to;
+      });
+    }
+
     setFilteredProducts(filtered);
     // Reset to page 1 when filters change
     setCurrentPage(1);
-  }, [selectedCategories, searchQuery, products]);
+  }, [selectedCategories, searchQuery, priceRange, products, maxPrice]);
 
   // Pagination: Update displayed products based on current page
   useEffect(() => {
@@ -331,7 +358,12 @@ const ShopWithSidebar = () => {
                   />
 
                   {/* // <!-- price range box --> */}
-                  <PriceDropdown />
+                  <PriceDropdown 
+                    minPrice={0}
+                    maxPrice={maxPrice}
+                    priceRange={priceRange}
+                    onPriceChange={setPriceRange}
+                  />
                 </div>
               </form>
             </div>

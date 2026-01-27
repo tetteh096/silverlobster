@@ -9,10 +9,17 @@ const CategoryItem = ({ category, isSelected, onToggle }) => {
         isSelected 
           ? "bg-red-600 text-white" 
           : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-      } px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-200`}
+      } w-full text-left px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-200 mb-2 last:mb-0`}
       onClick={() => onToggle(category.value)}
     >
-      {category.name}
+      <div className="flex items-center justify-between">
+        <span>{category.name}</span>
+        {category.products !== undefined && (
+          <span className={`text-xs ${isSelected ? 'text-white/80' : 'text-gray-500'}`}>
+            ({category.products})
+          </span>
+        )}
+      </div>
     </button>
   );
 };
@@ -29,7 +36,7 @@ const CategoryDropdown = ({ categories, selectedCategories, onCategoryToggle }) 
       {/* dropdown && 'shadow-filter */}
       {/* <!-- dropdown menu --> */}
       <div
-        className={`flex-wrap gap-2 py-6 px-6 ${
+        className={`flex-col py-6 px-6 ${
           toggleDropdown ? "flex" : "hidden"
         }`}
       >

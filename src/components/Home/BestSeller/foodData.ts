@@ -1,55 +1,55 @@
 import { Product } from "@/types/product";
 
-// Food items for Customer's Choice - will be replaced by API data
+// Food items for Customer's Choice - Default items shown when API data is not available
 export const foodData: Product[] = [
   {
-    title: "Grilled Chicken Special",
-    reviews: 25,
-    price: 24.99,
-    discountedPrice: 19.99,
+    title: "Jollof",
+    reviews: 45,
+    price: 25.00,
+    discountedPrice: 25.00,
     id: 1,
     imgs: {
       thumbnails: [
-        "/images/categories/chicken.jpg",
-        "/images/categories/chicken.jpg",
+        "/images/categories/main course.jpg",
+        "/images/categories/main course.jpg",
       ],
       previews: [
-        "/images/categories/chicken.jpg",
-        "/images/categories/chicken.jpg",
+        "/images/categories/main course.jpg",
+        "/images/categories/main course.jpg",
       ],
     },
   },
   {
-    title: "Premium Grilled Steak",
-    reviews: 18,
-    price: 32.99,
-    discountedPrice: 27.99,
+    title: "Fufu",
+    reviews: 38,
+    price: 20.00,
+    discountedPrice: 20.00,
     id: 2,
     imgs: {
       thumbnails: [
-        "/images/categories/grilled.jpg",
-        "/images/categories/grilled.jpg",
+        "/images/categories/main course.jpg",
+        "/images/categories/main course.jpg",
       ],
       previews: [
-        "/images/categories/grilled.jpg",
-        "/images/categories/grilled.jpg",
+        "/images/categories/main course.jpg",
+        "/images/categories/main course.jpg",
       ],
     },
   },
   {
-    title: "Signature Main Course",
-    reviews: 22,
-    price: 28.99,
-    discountedPrice: 24.99,
+    title: "Grilled Tilapia",
+    reviews: 42,
+    price: 30.00,
+    discountedPrice: 30.00,
     id: 3,
     imgs: {
       thumbnails: [
-        "/images/categories/main course.jpg",
-        "/images/categories/main course.jpg",
+        "/images/categories/grilled.jpg",
+        "/images/categories/grilled.jpg",
       ],
       previews: [
-        "/images/categories/main course.jpg",
-        "/images/categories/main course.jpg",
+        "/images/categories/grilled.jpg",
+        "/images/categories/grilled.jpg",
       ],
     },
   },

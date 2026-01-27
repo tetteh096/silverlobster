@@ -181,16 +181,9 @@ const SingleGridItem = ({ item }: { item: Product }) => {
       {/* Price with Red Text */}
       <div className="text-center mb-4">
         <div className="inline-block bg-white border-2 border-red-600 px-4 py-2.5 rounded-lg shadow-md">
-          <div className="flex items-baseline justify-center gap-2">
-            <span className="text-xl sm:text-2xl font-bold text-red-600">
-              GHC {item.discountedPrice}
-            </span>
-            {item.price !== item.discountedPrice && (
-              <span className="text-sm text-red-400 line-through">
-                GHC {item.price}
-              </span>
-            )}
-          </div>
+          <span className="text-xl sm:text-2xl font-bold text-red-600">
+            GHC {item.discountedPrice}
+          </span>
         </div>
       </div>
 
