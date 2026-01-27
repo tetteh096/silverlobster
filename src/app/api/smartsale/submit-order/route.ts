@@ -229,12 +229,8 @@ export async function POST(request: NextRequest) {
     };
 
     // Submit to SmartSale API
-    // Note: The endpoint URL may need to be adjusted based on your SmartSale API documentation
-    // Common endpoints might be:
-    // - /orders.json (Firebase Realtime Database)
-    // - /sales.json
-    // - A custom REST endpoint
-    const smartSaleUrl = `${BASE_URL}/${ORGANIZATION_UUID}/onlinestores/${storeID}/orders.json`;
+    // Post order to server_requests endpoint
+    const smartSaleUrl = `${BASE_URL}/${ORGANIZATION_UUID}/onlinestores/${storeID}/server_requests.json`;
     
     console.log('Submitting order to SmartSale:', {
       url: smartSaleUrl,
@@ -257,15 +253,14 @@ export async function POST(request: NextRequest) {
         error: errorText,
       });
       
-      // If endpoint doesn't exist (404), return success but log warning
-      // This allows the payment to complete even if SmartSale endpoint needs adjustment
+      // If endpoint doesn't exist (404), log error
       if (response.status === 404) {
-        console.warn('SmartSale orders endpoint not found. Please verify the endpoint URL.');
+        console.error('SmartSale server_requests endpoint not found. Please verify the endpoint URL and storeID.');
         return NextResponse.json({
-          success: true,
-          warning: 'Order endpoint not found - payment successful but order not submitted to SmartSale',
-          payload: payload, // Return payload for manual submission if needed
-        });
+          success: false,
+          error: 'SmartSale endpoint not found - please verify storeID and endpoint configuration',
+          payload: payload, // Return payload for debugging
+        }, { status: 404 });
       }
 
       return NextResponse.json(
