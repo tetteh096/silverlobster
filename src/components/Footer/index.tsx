@@ -25,10 +25,6 @@ const Footer = () => {
               </span>
             </Link>
 
-            <address className="body-4" style={{ fontStyle: 'normal', marginBlockEnd: '6px' }}>
-              Your Restaurant Location
-            </address>
-
             <a 
               href="mailto:info@silverlobster.com" 
               className="body-4 contact-link"
@@ -49,71 +45,6 @@ const Footer = () => {
               Open : 08:00 am - 10:00 pm
             </p>
 
-            <div className="wrapper">
-              <div className="separator"></div>
-              <div className="separator"></div>
-              <div className="separator"></div>
-            </div>
-
-            <p className="title-1" style={{
-              fontSize: 'var(--fontSize-title-1)',
-              fontFamily: 'var(--fontFamily-forum)',
-              color: 'var(--white)',
-              marginBlockEnd: '10px',
-              lineHeight: 'var(--lineHeight-2)'
-            }}>
-              Get News & Offers
-            </p>
-
-            <p className="label-1" style={{ marginBlockEnd: '30px' }}>
-              Subscribe us & Get <span className="span" style={{ color: 'var(--white)' }}>25% Off.</span>
-            </p>
-
-            <form action="" className="input-wrapper">
-              <div className="icon-wrapper">
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  style={{
-                    position: 'absolute',
-                    left: '15px',
-                    color: 'var(--quick-silver)'
-                  }}
-                >
-                  <path
-                    d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <polyline
-                    points="22,6 12,13 2,6"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <input 
-                  type="email" 
-                  name="email_address" 
-                  placeholder="Your email" 
-                  autoComplete="off" 
-                  className="input-field"
-                />
-              </div>
-
-              <button 
-                type="submit" 
-                className="btn btn-secondary"
-              >
-                Subscribe
-              </button>
-            </form>
           </div>
 
           <ul className="footer-list">
@@ -125,11 +56,6 @@ const Footer = () => {
             <li>
               <Link href="/shop-with-sidebar" className="label-2 footer-link hover-underline">
                 Menu
-              </Link>
-            </li>
-            <li>
-              <Link href="/about" className="label-2 footer-link hover-underline">
-                About Us
               </Link>
             </li>
             <li>
