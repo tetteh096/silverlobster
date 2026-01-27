@@ -128,7 +128,7 @@ const PromoBanner = () => {
         </div>
 
         <div className="grid gap-7.5 grid-cols-1 lg:grid-cols-2">
-          {/* Grilled Specials Banner */}
+          {/* Traditional Specials Banner */}
           <div 
             className={`relative z-1 overflow-hidden rounded-lg py-8 xl:py-12 px-4 sm:px-7.5 xl:px-10 min-h-[200px] flex items-center transition-all duration-1000 delay-200 ${
               isVisible ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-10'
@@ -143,7 +143,7 @@ const PromoBanner = () => {
                 className="block text-base sm:text-lg mb-1.5 font-medium"
                 style={{ color: 'var(--gold-crayola)' }}
               >
-                Grilled Specials
+                Traditional Specials
               </span>
 
               <h2 
@@ -153,14 +153,14 @@ const PromoBanner = () => {
                   fontFamily: 'var(--fontFamily-forum)'
                 }}
               >
-                Fresh From The Grill
+                Authentic Flavors
               </h2>
 
               <p 
                 className="font-semibold text-sm sm:text-custom-1 mb-4"
                 style={{ color: 'var(--gold-crayola)' }}
               >
-                Perfectly Grilled
+                Made Fresh Daily
               </p>
 
               <Link
@@ -199,8 +199,8 @@ const PromoBanner = () => {
             >
               <div className="absolute inset-0 rounded-full overflow-hidden shadow-lg ring-4" style={{ borderColor: 'var(--gold-crayola)' }}>
                 <Image
-                  src="/images/categories/grilled.jpg"
-                  alt="Grilled Specials"
+                  src="/images/products/waakye.jpg"
+                  alt="Traditional Specials"
                   fill
                   className="object-cover"
                   sizes="(max-width: 640px) 96px, (max-width: 1024px) 112px, 128px"
@@ -210,7 +210,7 @@ const PromoBanner = () => {
             </div>
           </div>
 
-          {/* Chicken Delights Banner */}
+          {/* Signature Dishes Banner */}
           <div 
             className={`relative z-1 overflow-hidden rounded-lg py-10 xl:py-16 px-4 sm:px-7.5 xl:px-10 min-h-[200px] transition-all duration-1000 delay-300 ${
               isVisible ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-10'
@@ -226,8 +226,8 @@ const PromoBanner = () => {
               }`}
             >
               <Image
-                src="/images/categories/chicken.jpg"
-                alt="Chicken Delights"
+                src="/images/products/banku.webp"
+                alt="Signature Dishes"
                 fill
                 className="object-contain rounded-lg"
                 sizes="(max-width: 640px) 160px, (max-width: 1024px) 180px, 200px"
@@ -240,7 +240,7 @@ const PromoBanner = () => {
                 className="block text-lg mb-1.5"
                 style={{ color: 'var(--gold-crayola)' }}
               >
-                Chicken Delights
+                Signature Dishes
               </span>
 
               <h2 
@@ -250,14 +250,14 @@ const PromoBanner = () => {
                   fontFamily: 'var(--fontFamily-forum)'
                 }}
               >
-                Tender & <span style={{ color: 'var(--gold-crayola)' }}>Juicy</span>
+                Traditional & <span style={{ color: 'var(--gold-crayola)' }}>Delicious</span>
               </h2>
 
               <p 
                 className="max-w-[285px] text-custom-sm"
                 style={{ color: 'var(--quick-silver)' }}
               >
-                Our signature chicken dishes made with premium ingredients and authentic flavors.
+                Our signature dishes made with fresh ingredients and authentic Ghanaian flavors.
               </p>
 
               <Link

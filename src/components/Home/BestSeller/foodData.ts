@@ -1,55 +1,56 @@
 import { Product } from "@/types/product";
 
 // Food items for Customer's Choice - Default items shown when API data is not available
+// Unrated fallback products with specific images
 export const foodData: Product[] = [
   {
-    title: "Jollof",
-    reviews: 45,
-    price: 25.00,
-    discountedPrice: 25.00,
+    title: "BEANS",
+    reviews: 0,
+    price: 0.00,
+    discountedPrice: 0.00,
     id: 1,
     imgs: {
       thumbnails: [
-        "/images/categories/main course.jpg",
-        "/images/categories/main course.jpg",
+        "/images/products/beans.jpg",
+        "/images/products/beans.jpg",
       ],
       previews: [
-        "/images/categories/main course.jpg",
-        "/images/categories/main course.jpg",
+        "/images/products/beans.jpg",
+        "/images/products/beans.jpg",
       ],
     },
   },
   {
-    title: "Fufu",
-    reviews: 38,
-    price: 20.00,
-    discountedPrice: 20.00,
+    title: "BANKU",
+    reviews: 0,
+    price: 0.00,
+    discountedPrice: 0.00,
     id: 2,
     imgs: {
       thumbnails: [
-        "/images/categories/main course.jpg",
-        "/images/categories/main course.jpg",
+        "/images/products/banku.webp",
+        "/images/products/banku.webp",
       ],
       previews: [
-        "/images/categories/main course.jpg",
-        "/images/categories/main course.jpg",
+        "/images/products/banku.webp",
+        "/images/products/banku.webp",
       ],
     },
   },
   {
-    title: "Grilled Tilapia",
-    reviews: 42,
-    price: 30.00,
-    discountedPrice: 30.00,
+    title: "WAAKYE",
+    reviews: 0,
+    price: 0.00,
+    discountedPrice: 0.00,
     id: 3,
     imgs: {
       thumbnails: [
-        "/images/categories/grilled.jpg",
-        "/images/categories/grilled.jpg",
+        "/images/products/waakye.jpg",
+        "/images/products/waakye.jpg",
       ],
       previews: [
-        "/images/categories/grilled.jpg",
-        "/images/categories/grilled.jpg",
+        "/images/products/waakye.jpg",
+        "/images/products/waakye.jpg",
       ],
     },
   },

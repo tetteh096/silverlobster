@@ -108,7 +108,15 @@ const BestSeller = () => {
           
           // Transform to products and limit to 3
           const transformedProducts = transformMenuItemsToProducts(selectedItems.slice(0, 3));
-          setTopItems(transformedProducts);
+          
+          // If we have fewer than 3 products, fill with fallback unrated products
+          if (transformedProducts.length < 3) {
+            const fallbackNeeded = 3 - transformedProducts.length;
+            const fallbackProducts = foodData.slice(0, fallbackNeeded);
+            setTopItems([...transformedProducts, ...fallbackProducts]);
+          } else {
+            setTopItems(transformedProducts);
+          }
         } else {
           // Keep default items if API fails or no items
           setTopItems(foodData);

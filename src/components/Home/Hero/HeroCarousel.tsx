@@ -15,9 +15,9 @@ import Image from "next/image";
 const heroSlides = [
   {
     id: 1,
-    title: "Delicious Food Awaits You",
-    subtitle: "Taste the Difference",
-    description: "Experience our diverse selection of grilled specialties, savory stews, and traditional dishes made with passion",
+    title: "Delicious Food",
+    subtitle: "Traditional & Authentic",
+    description: "Experience the finest dining with our carefully crafted menu",
     image: "/images/hero/hero1.jpg",
     buttonText: "Order Now",
     buttonLink: "/shop-with-sidebar",
@@ -25,9 +25,9 @@ const heroSlides = [
   },
   {
     id: 2,
-    title: "Freshly Prepared, Served Hot",
+    title: "Amazing Taste",
     subtitle: "Made to Order",
-    description: "Watch our chefs create delicious stir-fried dishes with premium seafood and noodles, cooked to perfection",
+    description: "Enjoy fresh ingredients prepared with passion and expertise",
     image: "/images/hero/hero2.jpg",
     buttonText: "View Menu",
     buttonLink: "/shop-with-sidebar",
@@ -35,9 +35,9 @@ const heroSlides = [
   },
   {
     id: 3,
-    title: "Diverse Menu, Endless Choices",
-    subtitle: "Something for Everyone",
-    description: "From savory noodles to steamed dumplings, explore our wide variety of authentic dishes and flavors",
+    title: "Something for Everyone",
+    subtitle: "Quality & Flavor",
+    description: "Discover a wide variety of dishes to satisfy every palate",
     image: "/images/hero/hero3.jpg",
     buttonText: "Explore Menu",
     buttonLink: "/shop-with-sidebar",

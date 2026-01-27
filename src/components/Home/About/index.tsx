@@ -64,9 +64,9 @@ const About = () => {
           <figure className="about-banner">
             <div className="banner-main">
               <Image 
-                src="/images/categories/main course.jpg" 
+                src="/images/products/waakye.jpg" 
                 loading="lazy" 
-                alt="about banner"
+                alt="waakye with beans"
                 fill
                 className="banner-image"
                 sizes="(max-width: 768px) 100vw, 50vw"
@@ -77,9 +77,9 @@ const About = () => {
             <div className="abs-img abs-img-1">
               <div className="abs-img-wrapper">
                 <Image 
-                  src="/images/categories/grilled.jpg" 
+                  src="/images/products/beans.jpg" 
                   loading="lazy" 
-                  alt="grilled food"
+                  alt="beans and sides"
                   fill
                   className="abs-image"
                   sizes="180px"
@@ -90,9 +90,9 @@ const About = () => {
             <div className="abs-img abs-img-2">
               <div className="abs-img-wrapper">
                 <Image 
-                  src="/images/categories/chicken.jpg" 
+                  src="/images/products/banku.webp" 
                   loading="lazy" 
-                  alt="chicken dish"
+                  alt="banku dish"
                   fill
                   className="abs-image"
                   sizes="140px"
