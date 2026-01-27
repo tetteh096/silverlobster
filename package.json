@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:smartsale": "node test-smartsale-order.js"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.6.1",

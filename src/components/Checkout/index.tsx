@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Breadcrumb from "../Common/Breadcrumb";
 import Billing from "./Billing";
 import { useAppSelector, useAppDispatch } from "@/redux/store";
@@ -8,40 +8,227 @@ import { removeAllItemsFromCart } from "@/redux/features/cart-slice";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import { useBranch } from "@/app/context/BranchContext";
+
+interface FormData {
+  customerName: string;
+  phone: string;
+  email: string;
+  location: string;
+  orderType: 'delivery' | 'pickup' | 'dine-in';
+  deliveryNotes: string;
+  pickupTime?: string;
+  tableNumber?: string;
+}
 
 const Checkout = () => {
   const cartItems = useAppSelector((state) => state.cartReducer.items);
   const totalPrice = useAppSelector(selectTotalPrice);
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const { selectedBranch } = useBranch();
   const deliveryFee = 5.00; // Fixed delivery fee in GHC
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [formData, setFormData] = useState<FormData>({
+    customerName: '',
+    phone: '',
+    email: '',
+    location: '',
+    orderType: 'delivery',
+    deliveryNotes: '',
+  });
+  const paystackPopRef = useRef<any>(null);
+
+  // Initialize Paystack when component mounts
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.PaystackPop) {
+      paystackPopRef.current = new window.PaystackPop();
+    }
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Validate branch selection
+    if (!selectedBranch) {
+      setError('Please select a branch before checkout');
+      return;
+    }
+
+    // Get form data from the form
+    const form = e.currentTarget as HTMLFormElement;
+    const formDataObj = new FormData(form);
+    
+    const billingData: FormData = {
+      customerName: formDataObj.get('customerName') as string || '',
+      phone: formDataObj.get('phone') as string || '',
+      email: formDataObj.get('email') as string || '',
+      location: formDataObj.get('location') as string || '',
+      orderType: (formDataObj.get('orderType') as 'delivery' | 'pickup' | 'dine-in') || 'delivery',
+      deliveryNotes: formDataObj.get('deliveryNotes') as string || '',
+      pickupTime: formDataObj.get('pickupTime') as string || undefined,
+      tableNumber: formDataObj.get('tableNumber') as string || undefined,
+    };
+
+    // Validate required fields
+    if (!billingData.customerName || !billingData.phone || !billingData.email) {
+      setError('Please fill in all required fields');
+      return;
+    }
+
+    if (billingData.orderType === 'delivery' && !billingData.location) {
+      setError('Please provide your delivery location');
+      return;
+    }
+
+    setFormData(billingData);
+    setError('');
     setShowConfirmation(true);
   };
 
   const handleConfirmOrder = async () => {
     setIsSubmitting(true);
+    setError('');
     setShowConfirmation(false);
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    // Clear cart
-    dispatch(removeAllItemsFromCart());
-    
-    // Show success message
-    setShowSuccess(true);
-    setIsSubmitting(false);
-    
-    // Redirect to home after 3 seconds
-    setTimeout(() => {
-      router.push('/');
-    }, 3000);
+
+    try {
+      // Check if Paystack is loaded
+      if (!paystackPopRef.current) {
+        // Wait for Paystack script to load
+        let attempts = 0;
+        while (!window.PaystackPop && attempts < 10) {
+          await new Promise(resolve => setTimeout(resolve, 200));
+          attempts++;
+        }
+        
+        if (!window.PaystackPop) {
+          throw new Error('Paystack payment gateway is not loaded. Please refresh the page.');
+        }
+        paystackPopRef.current = new window.PaystackPop();
+      }
+
+      const publicKey = process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY;
+      if (!publicKey) {
+        throw new Error('Paystack public key is not configured');
+      }
+
+      // Use Paystack InlineJS newTransaction for inline payment
+      // This opens a popup modal without leaving the page
+      paystackPopRef.current.newTransaction({
+        key: publicKey,
+        email: formData.email,
+        amount: Math.round((totalPrice + deliveryFee) * 100), // Convert to pesewas
+        currency: 'GHS',
+        channels: ['card', 'bank', 'ussd', 'qr', 'mobile_money', 'bank_transfer'],
+        metadata: {
+          customerName: formData.customerName,
+          phone: formData.phone,
+          email: formData.email,
+          location: formData.location,
+          orderType: formData.orderType,
+          deliveryNotes: formData.deliveryNotes,
+          items: JSON.stringify(cartItems),
+          total: (totalPrice + deliveryFee).toString(),
+        },
+        onSuccess: async (transaction: any) => {
+          try {
+            // Verify payment on backend
+            const verifyResponse = await fetch(`/api/paystack/verify?reference=${transaction.reference}`);
+            const verifyData = await verifyResponse.json();
+
+            if (verifyData.success && verifyData.status === 'success') {
+              // Payment successful - now submit order to SmartSale
+              if (!selectedBranch) {
+                throw new Error('No branch selected. Please select a branch first.');
+              }
+
+              // Determine payment type from Paystack response
+              const paymentChannel = verifyData.metadata?.channel || 'card';
+              const paymentTypeMap: Record<string, string> = {
+                'card': 'CARD',
+                'mobile_money': 'MOBILE_MONEY',
+                'bank': 'BANK',
+                'bank_transfer': 'BANK',
+                'ussd': 'MOBILE_MONEY',
+                'qr': 'CARD',
+              };
+              const paymentType = paymentTypeMap[paymentChannel] || 'CARD';
+
+              // Get bin list from selected branch
+              const binCount = parseInt(selectedBranch.inventory?.binCount || '0');
+              const binList = selectedBranch.inventory?.binList || 
+                Array.from({ length: binCount }, (_, i) => `bin${i}`);
+
+              // Submit order to SmartSale
+              const orderResponse = await fetch('/api/smartsale/submit-order', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  cartItems: cartItems.map(item => ({
+                    id: item.id,
+                    title: item.title,
+                    price: item.price,
+                    discountedPrice: item.discountedPrice,
+                    quantity: item.quantity,
+                    selectedExtras: item.selectedExtras,
+                  })),
+                  formData: formData,
+                  storeID: selectedBranch.id,
+                  binList: binList,
+                  paymentReference: transaction.reference,
+                  paymentAmount: (totalPrice + deliveryFee),
+                  paymentType: paymentType,
+                }),
+              });
+
+              const orderData = await orderResponse.json();
+
+              if (!orderData.success) {
+                console.error('SmartSale order submission error:', orderData.error);
+                // Don't fail the payment if order submission fails - payment was successful
+                // Log error but continue with success flow
+              }
+
+              // Payment successful and order submitted
+              dispatch(removeAllItemsFromCart());
+              setIsSubmitting(false);
+              setShowSuccess(true);
+              
+              // Redirect to home after 3 seconds
+              setTimeout(() => {
+                router.push('/');
+              }, 3000);
+            } else {
+              throw new Error('Payment verification failed');
+            }
+          } catch (err: any) {
+            setIsSubmitting(false);
+            setError(err.message || 'Payment verification failed');
+          }
+        },
+        onLoad: (response: any) => {
+          console.log('Payment form loaded:', response);
+        },
+        onCancel: () => {
+          setIsSubmitting(false);
+          setError('Payment was cancelled');
+        },
+        onError: (error: any) => {
+          setIsSubmitting(false);
+          setError(error.message || 'An error occurred during payment');
+        },
+      });
+
+    } catch (err: any) {
+      console.error('Payment error:', err);
+      setIsSubmitting(false);
+      setError(err.message || 'Failed to process payment. Please try again.');
+    }
   };
 
   const handleCancelOrder = () => {
@@ -256,6 +443,11 @@ const Checkout = () => {
 
       <section className="overflow-hidden py-8 sm:py-12 lg:py-20 bg-gray-2">
         <div className="max-w-[1170px] w-full mx-auto px-3 sm:px-4 md:px-8 xl:px-0">
+          {error && (
+            <div className="mb-6 p-4 bg-red-50 border-2 border-red-200 rounded-xl">
+              <p className="text-red-600 font-medium">{error}</p>
+            </div>
+          )}
           <form onSubmit={handleSubmit}>
             <div className="flex flex-col lg:flex-row gap-5 sm:gap-7.5 xl:gap-11">
               {/* <!-- checkout left --> */}
@@ -369,9 +561,9 @@ const Checkout = () => {
                       />
                     </svg>
                     <div>
-                      <p className="font-semibold text-dark mb-1">Payment Before Delivery</p>
+                      <p className="font-semibold text-dark mb-1">Secure Payment</p>
                       <p className="text-sm text-dark-4">
-                        Payment is required to validate your order. Cash or mobile money accepted.
+                        Payment is processed securely. We accept cards, mobile money, bank transfers, and other payment methods.
                       </p>
                     </div>
                   </div>
