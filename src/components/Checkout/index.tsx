@@ -27,11 +27,11 @@ const Checkout = () => {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const { selectedBranch } = useBranch();
-  const deliveryFee = 5.00; // Fixed delivery fee in GHC
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [orderTotal, setOrderTotal] = useState<number>(0); // Store order total for success modal
   const [formData, setFormData] = useState<FormData>({
     customerName: '',
     phone: '',
@@ -120,7 +120,7 @@ const Checkout = () => {
       paystackPopRef.current.newTransaction({
         key: publicKey,
         email: formData.email,
-        amount: Math.round((totalPrice + deliveryFee) * 100), // Convert to pesewas
+        amount: Math.round(totalPrice * 100), // Convert to pesewas
         currency: 'GHS',
         channels: ['card', 'bank', 'ussd', 'qr', 'mobile_money', 'bank_transfer'],
         metadata: {
@@ -131,7 +131,7 @@ const Checkout = () => {
           orderType: formData.orderType,
           deliveryNotes: formData.deliveryNotes,
           items: JSON.stringify(cartItems),
-          total: (totalPrice + deliveryFee).toString(),
+          total: totalPrice.toString(),
         },
         onSuccess: async (transaction: any) => {
           try {
@@ -181,7 +181,7 @@ const Checkout = () => {
                   storeID: selectedBranch.id,
                   binList: binList,
                   paymentReference: transaction.reference,
-                  paymentAmount: (totalPrice + deliveryFee),
+                  paymentAmount: totalPrice,
                   paymentType: paymentType,
                 }),
               });
@@ -195,6 +195,8 @@ const Checkout = () => {
               }
 
               // Payment successful and order submitted
+              // Store order total before clearing cart
+              setOrderTotal(totalPrice);
               dispatch(removeAllItemsFromCart());
               setIsSubmitting(false);
               setShowSuccess(true);
@@ -242,7 +244,8 @@ const Checkout = () => {
     };
   }, [showConfirmation, showSuccess, isSubmitting]);
 
-  if (cartItems.length === 0) {
+  // Don't show empty cart message if success modal should be displayed
+  if (cartItems.length === 0 && !showSuccess) {
     return (
       <>
         <Breadcrumb title={"Checkout"} pages={["checkout"]} />
@@ -341,7 +344,7 @@ const Checkout = () => {
               }}>
                 <p className="text-sm text-dark-4 mb-2 font-medium">Order Total:</p>
                 <p className="text-3xl font-bold" style={{ color: 'var(--gold-crayola)' }}>
-                  GHC {(totalPrice + deliveryFee).toFixed(2)}
+                  GHC {totalPrice.toFixed(2)}
                 </p>
               </div>
             </div>
@@ -371,8 +374,17 @@ const Checkout = () => {
 
       {/* Success Message Modal */}
       {showSuccess && (
-        <div className="fixed inset-0 bg-black bg-opacity-60 z-[300] flex items-center justify-center p-4 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 sm:p-8 transform transition-all text-center animate-scaleIn border border-gray-100">
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-60 z-[300] flex items-center justify-center p-4 backdrop-blur-sm"
+          onClick={(e) => {
+            // Prevent closing modal by clicking outside - user must click "Okay"
+            e.stopPropagation();
+          }}
+        >
+          <div 
+            className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 sm:p-8 transform transition-all text-center animate-scaleIn border border-gray-100"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="w-24 h-24 mx-auto mb-6 bg-green-50 rounded-full flex items-center justify-center ring-4 ring-green-100">
               <svg
                 className="w-14 h-14 text-green-600"
@@ -403,7 +415,7 @@ const Checkout = () => {
             }}>
               <p className="text-sm text-dark-4 mb-2 font-medium">Order Total:</p>
               <p className="text-3xl font-bold" style={{ color: 'var(--gold-crayola)' }}>
-                GHC {(totalPrice + deliveryFee).toFixed(2)}
+                GHC {orderTotal.toFixed(2)}
               </p>
             </div>
             <button
@@ -484,7 +496,7 @@ const Checkout = () => {
 
                   <div className="pt-2.5 pb-8.5 px-4 sm:px-8.5">
                     {/* <!-- title --> */}
-                    <div className="flex items-center justify-between py-4 border-b border-gray-200 bg-gray-50 px-4 sm:px-0 -mx-4 sm:-mx-8.5">
+                    <div className="flex items-center justify-between py-4 border-b border-gray-200 bg-gray-50 px-4 sm:px-8.5">
                       <div>
                         <h4 className="font-semibold text-dark">Product</h4>
                       </div>
@@ -498,30 +510,18 @@ const Checkout = () => {
                     {/* <!-- product items from cart --> */}
                     <div className="max-h-[300px] overflow-y-auto">
                       {cartItems.map((item) => (
-                        <div key={item.id} className="flex items-center justify-between py-4 border-b border-gray-100 px-4 sm:px-0">
-                          <div className="flex-1">
+                        <div key={item.id} className="flex items-center justify-between py-4 border-b border-gray-100 px-4 sm:px-8.5">
+                          <div className="flex-1 pr-6">
                             <p className="text-dark font-medium">{item.title}</p>
                             <p className="text-sm text-dark-4">Qty: {item.quantity}</p>
                           </div>
-                          <div>
+                          <div className="flex-shrink-0 pl-4">
                             <p className="text-dark text-right font-semibold">
                               GHC {(item.discountedPrice * item.quantity).toFixed(2)}
                             </p>
                           </div>
                         </div>
                       ))}
-                    </div>
-
-                    {/* <!-- delivery fee --> */}
-                    <div className="flex items-center justify-between py-4 border-b border-gray-200">
-                      <div>
-                        <p className="text-dark font-medium">Delivery Fee</p>
-                      </div>
-                      <div>
-                        <p className="text-dark text-right font-semibold">
-                          GHC {deliveryFee.toFixed(2)}
-                        </p>
-                      </div>
                     </div>
 
                     {/* <!-- total --> */}
@@ -531,7 +531,7 @@ const Checkout = () => {
                       </div>
                       <div>
                         <p className="font-bold text-2xl sm:text-3xl text-right" style={{ color: 'var(--gold-crayola)' }}>
-                          GHC {(totalPrice + deliveryFee).toFixed(2)}
+                          GHC {totalPrice.toFixed(2)}
                         </p>
                       </div>
                     </div>

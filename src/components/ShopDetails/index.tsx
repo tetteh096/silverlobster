@@ -22,7 +22,7 @@ const ShopDetails = () => {
   const [apiProduct, setApiProduct] = useState<any>(null);
   const [menuItem, setMenuItem] = useState<MenuItem | null>(null); // Store full MenuItem with attributes
   const [selectedExtras, setSelectedExtras] = useState<SelectedExtra[]>([]); // Track selected extras
-  const [orderType, setOrderType] = useState<'pickup' | 'delivery' | 'dine-in'>('delivery'); // Order type selection
+  const [validationError, setValidationError] = useState<string>(''); // Track validation errors
   const dispatch = useAppDispatch();
 
   const [activeTab, setActiveTab] = useState("tabOne");
@@ -140,7 +140,7 @@ const ShopDetails = () => {
 
 
   // Handle extra selection
-  const handleExtraToggle = (extra: any, attributeIndex: number, optionIndex?: number) => {
+  const handleExtraToggle = (extra: any, attributeIndex: number, optionIndex?: number, isRadio: boolean = false) => {
     setSelectedExtras(prev => {
       // Check if this extra is already selected
       const existingIndex = prev.findIndex(
@@ -148,10 +148,16 @@ const ShopDetails = () => {
         (optionIndex !== undefined ? e.optionIndex === optionIndex : true)
       );
 
+      let newExtras;
       if (existingIndex >= 0) {
-        // Remove if already selected
-        return prev.filter((_, idx) => idx !== existingIndex);
+        // Remove if already selected (toggle off)
+        newExtras = prev.filter((_, idx) => idx !== existingIndex);
       } else {
+        // For radio buttons (single selection per attribute), remove any existing selection for this attribute first
+        const filteredPrev = isRadio 
+          ? prev.filter(e => e.attributeIndex !== attributeIndex)
+          : prev;
+
         // Add new extra
         const extraPrice = typeof extra === 'object' && extra.price !== undefined 
           ? parseFloat(extra.price) || 0 
@@ -160,13 +166,20 @@ const ShopDetails = () => {
           ? extra.name
           : typeof extra === 'string' ? extra : 'Extra';
 
-        return [...prev, {
+        newExtras = [...filteredPrev, {
           name: extraName,
           price: extraPrice,
           attributeIndex,
           optionIndex,
         }];
       }
+
+      // Clear validation error when user makes a selection
+      if (validationError) {
+        setValidationError('');
+      }
+
+      return newExtras;
     });
   };
 
@@ -178,9 +191,45 @@ const ShopDetails = () => {
     return (basePrice + extrasTotal) * quantity;
   };
 
+  // Check if all required options/extras are selected
+  const validateRequiredOptions = (): boolean => {
+    if (!menuItem?.attributes || menuItem.attributes.length === 0) {
+      return true; // No options required
+    }
+
+    // Check if all attributes have at least one option selected
+    for (let attributeIndex = 0; attributeIndex < menuItem.attributes.length; attributeIndex++) {
+      const hasSelection = selectedExtras.some(
+        extra => extra.attributeIndex === attributeIndex
+      );
+      
+      if (!hasSelection) {
+        return false; // This attribute has no selection
+      }
+    }
+
+    return true; // All attributes have selections
+  };
+
   // Handle add to cart
   const handleAddToCart = () => {
     if (!product) return;
+    
+    // Validate that all required options/extras are selected
+    if (!validateRequiredOptions()) {
+      setValidationError('Please select all required options before adding to cart.');
+      // Scroll to the options section
+      setTimeout(() => {
+        const optionsSection = document.querySelector('[data-options-section]');
+        if (optionsSection) {
+          optionsSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 100);
+      return;
+    }
+
+    // Clear any previous validation errors
+    setValidationError('');
     
     dispatch(
       addItemToCart({
@@ -191,12 +240,11 @@ const ShopDetails = () => {
         quantity: quantity,
         imgs: product.imgs,
         selectedExtras: selectedExtras.length > 0 ? selectedExtras : undefined,
-        orderType: orderType, // Include order type
       })
     );
     
     // Show success message or notification
-    alert(`Added ${quantity} ${product.title}${selectedExtras.length > 0 ? ' with extras' : ''} to cart! (${orderType})`);
+    alert(`Added ${quantity} ${product.title}${selectedExtras.length > 0 ? ' with extras' : ''} to cart!`);
   };
 
   // Show loading state
@@ -489,8 +537,22 @@ const ShopDetails = () => {
                   <form onSubmit={(e) => e.preventDefault()}>
                     {/* Product Options & Extras */}
                     {menuItem?.attributes && menuItem.attributes.length > 0 && (
-                      <div className="flex flex-col gap-4.5 border-y border-gray-3 mt-7.5 mb-9 py-9">
-                        <h3 className="font-medium text-lg text-dark mb-4">Product Options & Extras</h3>
+                      <div className="flex flex-col gap-4.5 border-y border-gray-3 mt-7.5 mb-9 py-9" data-options-section>
+                        <div className="flex items-center gap-2 mb-4">
+                          <h3 className="font-medium text-lg text-dark">Product Options & Extras</h3>
+                          <span className="text-red-600 font-semibold">*</span>
+                          <span className="text-sm text-dark-4">(Required)</span>
+                        </div>
+                        {validationError && (
+                          <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-4">
+                            <p className="text-red-600 text-sm font-medium flex items-center gap-2">
+                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                              </svg>
+                              {validationError}
+                            </p>
+                          </div>
+                        )}
                         
                         {menuItem.attributes.map((attribute: any, attributeIndex: number) => {
                           // Handle different attribute structures
@@ -513,10 +575,18 @@ const ShopDetails = () => {
                             options = [attribute];
                           }
                           
+                          // Check if this attribute has a selection
+                          const hasSelection = selectedExtras.some(
+                            e => e.attributeIndex === attributeIndex
+                          );
+                          
                           return (
                             <div key={attributeIndex} className="flex flex-col gap-3">
                               <div className="min-w-[120px]">
-                                <h4 className="font-medium text-dark">{attributeName}:</h4>
+                                <h4 className={`font-medium ${!hasSelection ? 'text-red-600' : 'text-dark'}`}>
+                                  {attributeName}:
+                                  {!hasSelection && <span className="text-red-600 ml-1">*</span>}
+                                </h4>
                               </div>
 
                               <div className="flex flex-wrap items-center gap-4">
@@ -528,10 +598,15 @@ const ShopDetails = () => {
                                     ? parseFloat(option.price) || 0
                                     : 0;
                                   const optionId = `attr-${attributeIndex}-opt-${optionIndex}`;
+                                  // For radio buttons, check if this specific option is selected
+                                  // For checkboxes, check if this specific option is selected
                                   const isSelected = selectedExtras.some(
                                     e => e.attributeIndex === attributeIndex && 
-                                    (options.length > 1 ? e.optionIndex === optionIndex : true)
+                                    (optionIndex !== undefined ? e.optionIndex === optionIndex : true)
                                   );
+                                  // Determine if this should be radio (single selection) or checkbox (multiple selection)
+                                  // For now, we'll use radio for single-selection behavior per attribute
+                                  const isRadio = true; // Always use radio behavior - one selection per attribute
 
                                   return (
                                     <label
@@ -541,12 +616,12 @@ const ShopDetails = () => {
                                     >
                                       <div className="relative">
                                         <input
-                                          type={options.length > 1 ? "checkbox" : "radio"}
+                                          type="radio"
                                           name={`attribute-${attributeIndex}`}
                                           id={optionId}
                                           className="sr-only"
                                           checked={isSelected}
-                                          onChange={() => handleExtraToggle(option, attributeIndex, options.length > 1 ? optionIndex : undefined)}
+                                          onChange={() => handleExtraToggle(option, attributeIndex, optionIndex, isRadio)}
                                         />
 
                                         <div
@@ -612,51 +687,6 @@ const ShopDetails = () => {
                       </div>
                     )}
 
-                    {/* Order Type Selection - Radio Buttons */}
-                    <div className="flex flex-col gap-4 border-y border-gray-3 mt-7.5 mb-9 py-9">
-                      <h3 className="font-medium text-lg text-dark mb-4">Order Type</h3>
-                      <div className="flex flex-wrap gap-4">
-                        <label className="flex items-center cursor-pointer">
-                          <input
-                            type="radio"
-                            name="orderType"
-                            value="delivery"
-                            checked={orderType === 'delivery'}
-                            onChange={(e) => setOrderType(e.target.value as 'delivery' | 'pickup' | 'dine-in')}
-                            className="w-5 h-5 text-yellow-500 border-gray-300 focus:ring-yellow-500 focus:ring-2 cursor-pointer"
-                            style={{ accentColor: '#eab308' }}
-                          />
-                          <span className="ml-3 text-base font-medium text-dark">Delivery</span>
-                        </label>
-
-                        <label className="flex items-center cursor-pointer">
-                          <input
-                            type="radio"
-                            name="orderType"
-                            value="pickup"
-                            checked={orderType === 'pickup'}
-                            onChange={(e) => setOrderType(e.target.value as 'delivery' | 'pickup' | 'dine-in')}
-                            className="w-5 h-5 text-yellow-500 border-gray-300 focus:ring-yellow-500 focus:ring-2 cursor-pointer"
-                            style={{ accentColor: '#eab308' }}
-                          />
-                          <span className="ml-3 text-base font-medium text-dark">Pickup</span>
-                        </label>
-
-                        <label className="flex items-center cursor-pointer">
-                          <input
-                            type="radio"
-                            name="orderType"
-                            value="dine-in"
-                            checked={orderType === 'dine-in'}
-                            onChange={(e) => setOrderType(e.target.value as 'delivery' | 'pickup' | 'dine-in')}
-                            className="w-5 h-5 text-yellow-500 border-gray-300 focus:ring-yellow-500 focus:ring-2 cursor-pointer"
-                            style={{ accentColor: '#eab308' }}
-                          />
-                          <span className="ml-3 text-base font-medium text-dark">Dine In</span>
-                        </label>
-                      </div>
-                    </div>
-
                     <div className="flex flex-wrap items-center gap-4.5">
                       <div className="flex items-center rounded-md border border-gray-3">
                         <button
@@ -713,7 +743,17 @@ const ShopDetails = () => {
                       <button
                         type="button"
                         onClick={handleAddToCart}
-                        className="inline-flex font-medium text-white bg-blue py-3 px-7 rounded-md ease-out duration-200 hover:bg-blue-dark"
+                        disabled={menuItem?.attributes && menuItem.attributes.length > 0 && !validateRequiredOptions()}
+                        className={`inline-flex font-medium text-white py-3 px-7 rounded-md ease-out duration-200 ${
+                          menuItem?.attributes && menuItem.attributes.length > 0 && !validateRequiredOptions()
+                            ? 'bg-gray-400 cursor-not-allowed'
+                            : 'bg-blue hover:bg-blue-dark'
+                        }`}
+                        title={
+                          menuItem?.attributes && menuItem.attributes.length > 0 && !validateRequiredOptions()
+                            ? 'Please select all required options'
+                            : 'Add to cart'
+                        }
                       >
                         Add to Cart
                       </button>
