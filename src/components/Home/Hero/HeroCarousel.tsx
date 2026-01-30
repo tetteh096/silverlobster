@@ -11,17 +11,18 @@ import "swiper/css/effect-fade";
 
 import Image from "next/image";
 
-// Hero slide data - Restaurant images
+// Hero slide data - textPosition: "left" | "center" | "right" places text in the image's copy space
 const heroSlides = [
   {
     id: 1,
     title: "Delicious Food",
     subtitle: "Traditional & Authentic",
     description: "Experience the finest dining with our carefully crafted menu",
-    image: "/images/hero/hero1.jpg",
+    image: "/images/top-view-vegetable-soup-with-meat-inside-plate-grey.jpg",
     buttonText: "Order Now",
     buttonLink: "/shop-with-sidebar",
     overlay: "rgba(0, 0, 0, 0.5)",
+    textPosition: "right" as const,
   },
   {
     id: 2,
@@ -32,22 +33,24 @@ const heroSlides = [
     buttonText: "View Menu",
     buttonLink: "/shop-with-sidebar",
     overlay: "rgba(0, 0, 0, 0.5)",
+    textPosition: "center" as const,
   },
   {
     id: 3,
-    title: "Something for Everyone",
+    title: "Delicious & Fresh",
     subtitle: "Quality & Flavor",
-    description: "Discover a wide variety of dishes to satisfy every palate",
-    image: "/images/hero/hero3.jpg",
+    description: "Discover a wide variety of dishes to satisfy every palate.",
+    image: "/images/delicious-brazilian-food-composition-with-copy-space.jpg",
     buttonText: "Explore Menu",
     buttonLink: "/shop-with-sidebar",
-    overlay: "rgba(0, 0, 0, 0.5)",
+    overlay: "rgba(0, 0, 0, 0.4)",
+    textPosition: "left" as const,
   },
 ];
 
 const HeroCarousel = () => {
   return (
-    <div className="relative w-full" style={{ height: "100vh", minHeight: "600px", marginTop: "0" }}>
+    <div className="relative w-full hero-slider-mobile" style={{ marginTop: "0" }}>
       <Swiper
         spaceBetween={0}
         centeredSlides={true}
@@ -72,28 +75,38 @@ const HeroCarousel = () => {
         {heroSlides.map((slide) => (
           <SwiperSlide key={slide.id}>
             <div className="relative w-full h-full">
-              {/* Background Image with Scale Animation */}
-              <div className="slider-bg absolute inset-0 w-full h-full">
+              {/* Background Image - object-contain on mobile (no crop), object-cover on desktop */}
+              <div className="slider-bg absolute inset-0 w-full h-full bg-gray-900">
                 <Image
                   src={slide.image}
                   alt={slide.title}
                   fill
-                  className="object-cover"
+                  className="object-cover hero-slide-image max-md:!object-contain max-md:!object-center"
                   priority={slide.id === 1}
                   sizes="100vw"
                 />
-                {/* Dark Overlay */}
+                {/* Dark Overlay - lighter on mobile so image is visible */}
                 <div
-                  className="absolute inset-0"
+                  className="absolute inset-0 hero-slide-overlay"
                   style={{ backgroundColor: slide.overlay }}
                 ></div>
               </div>
 
-              {/* Content - Centered with Grid */}
-              <div className="relative z-10 w-full h-full flex items-center justify-center text-center" style={{ paddingTop: '100px' }}>
-                <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0">
+              {/* Content - same position on mobile and desktop: first=right, second=center, third=left */}
+              <div
+                className={`relative z-10 w-full h-full flex items-center hero-content-mobile ${
+                  slide.textPosition === "right"
+                    ? "justify-end text-right"
+                    : slide.textPosition === "left"
+                    ? "justify-start text-left"
+                    : "justify-center text-center"
+                }`}
+              >
+                <div className={`max-w-[1170px] w-full px-4 sm:px-8 xl:px-0 max-md:px-5 ${
+                  slide.textPosition === "right" ? "ml-auto pl-4 md:pl-8 xl:pr-16" : slide.textPosition === "left" ? "mr-auto pr-4 md:pr-8 xl:pl-16" : "mx-auto"
+                }`}>
                   {/* Subtitle - Restaurant Style with Animation */}
-                  <p className="label-2 section-subtitle slider-reveal mb-4" style={{ 
+                  <p className="label-2 section-subtitle slider-reveal mb-2 sm:mb-4 text-xs sm:text-sm" style={{ 
                     color: 'var(--gold-crayola)', 
                     fontWeight: 'var(--weight-bold)',
                     textTransform: 'uppercase',
@@ -105,10 +118,10 @@ const HeroCarousel = () => {
                     {slide.subtitle}
                   </p>
 
-                  {/* Main Title - Elegant Display Font with Animation */}
-                  <h1 className="display-1 hero-title slider-reveal mb-6" style={{
-                    fontSize: 'calc(1.3rem + 6.7vw)',
-                    lineHeight: '1em',
+                  {/* Main Title - Responsive size for mobile */}
+                  <h1 className="display-1 hero-title slider-reveal mb-4 sm:mb-6" style={{
+                    fontSize: 'clamp(1.75rem, 5vw + 1rem, calc(1.3rem + 6.7vw))',
+                    lineHeight: '1.1em',
                     color: 'var(--white)',
                     fontFamily: 'var(--fontFamily-forum)',
                     fontWeight: 'var(--weight-regular)',
@@ -122,15 +135,15 @@ const HeroCarousel = () => {
                     ))}
                   </h1>
 
-                  {/* Description with Animation */}
-                  <p className="body-2 hero-text slider-reveal mb-10" style={{
-                    fontSize: '2rem',
+                  {/* Description - smaller on mobile */}
+                  <p className="body-2 hero-text slider-reveal mb-6 sm:mb-10" style={{
+                    fontSize: 'clamp(0.875rem, 2.5vw + 0.5rem, 2rem)',
                     lineHeight: '1.4em',
                     color: 'var(--white)',
                     fontFamily: 'var(--fontFamily-dm_sans)',
                     maxWidth: '100%',
-                    marginTop: '10px',
-                    marginBottom: '40px',
+                    marginTop: '6px',
+                    marginBottom: '24px',
                     animationDelay: '1.5s'
                   }}>
                     {slide.description}
@@ -174,14 +187,72 @@ const HeroCarousel = () => {
 
       {/* Custom Styles for Swiper - Restaurant Theme with Animations */}
       <style jsx global>{`
+        /* Mobile-first hero: fixed height so image isn't cut, no full viewport */
+        .hero-slider-mobile {
+          height: 65vh;
+          min-height: 320px;
+          max-height: 500px;
+        }
+        @media (min-width: 640px) {
+          .hero-slider-mobile {
+            height: 75vh;
+            min-height: 420px;
+            max-height: 700px;
+          }
+        }
+        @media (min-width: 1024px) {
+          .hero-slider-mobile {
+            height: 100vh;
+            min-height: 600px;
+            max-height: 900px;
+          }
+        }
+        .hero-content-mobile {
+          padding-top: 48px;
+          padding-bottom: 56px;
+        }
+        @media (min-width: 640px) {
+          .hero-content-mobile {
+            padding-top: 72px;
+            padding-bottom: 72px;
+          }
+        }
+        @media (min-width: 1024px) {
+          .hero-content-mobile {
+            padding-top: 100px;
+            padding-bottom: 80px;
+          }
+        }
         .hero-fullscreen-slider {
           height: 100%;
         }
         .hero-fullscreen-slider .swiper-slide {
           height: 100%;
         }
+        /* Mobile: image contained, no crop; desktop: cover */
+        @media (max-width: 767px) {
+          .hero-slide-image {
+            object-fit: contain !important;
+            object-position: center !important;
+          }
+          .hero-slide-overlay {
+            background-color: rgba(0, 0, 0, 0.35) !important;
+          }
+          .slider-bg {
+            transform: none !important;
+            background: var(--eerie-black-1) !important;
+          }
+          .hero-fullscreen-slider .swiper-slide-active .slider-bg {
+            animation: none !important;
+          }
+        }
         .hero-fullscreen-slider .swiper-pagination {
-          bottom: 30px !important;
+          bottom: 16px !important;
+        }
+        @media (min-width: 768px) {
+          .hero-fullscreen-slider .swiper-pagination {
+            bottom: 30px !important;
+          }
         }
         .hero-fullscreen-slider .swiper-pagination-bullet {
           width: 12px;

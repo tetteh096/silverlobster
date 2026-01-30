@@ -19,10 +19,14 @@ const Footer = () => {
       <div className="container">
         <div className="footer-top">
           <div className="footer-brand has-before has-after">
-            <Link href="/" className="logo">
-              <span className="text-3xl font-bold" style={{ color: 'var(--gold-crayola)' }}>
-                silverlobster
-              </span>
+            <Link href="/" className="logo" aria-label="Silver Lobster - Home">
+              <Image
+                src="/images/Logo-Silver-Lobster-150x150.png"
+                alt="Silver Lobster"
+                width={120}
+                height={120}
+                className="h-20 w-auto"
+              />
             </Link>
 
             <a 

@@ -1,6 +1,8 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { usePathname, useRouter } from "next/navigation";
 import { menuData } from "./menuData";
 import Dropdown from "./Dropdown";
 import { useAppSelector } from "@/redux/store";
@@ -79,6 +81,8 @@ const MobileDropdown = ({ menuItem, onClose }) => {
 };
 
 const Header = () => {
+  const pathname = usePathname();
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [navigationOpen, setNavigationOpen] = useState(false);
   const [stickyMenu, setStickyMenu] = useState(false);
@@ -91,6 +95,17 @@ const Header = () => {
 
   const handleOpenCartModal = () => {
     openCartModal();
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    setSearchOpen(false);
+    if (q) {
+      router.push(`/shop-with-sidebar?q=${encodeURIComponent(q)}`);
+    } else {
+      router.push("/shop-with-sidebar");
+    }
   };
 
   // Sticky menu
@@ -161,10 +176,15 @@ const Header = () => {
         >
           {/* <!-- Mobile Header: Logo, Cart, Menu --> */}
           <div className="xl:hidden flex w-full items-center justify-between py-2">
-            <Link className="flex-shrink-0" href="/">
-              <span className="text-2xl font-bold" style={{ color: 'var(--gold-crayola)' }}>
-                silverlobster
-              </span>
+            <Link className="flex-shrink-0" href="/" aria-label="Silver Lobster - Home">
+              <Image
+                src="/images/Logo-Silver-Lobster-150x150.png"
+                alt="Silver Lobster"
+                width={120}
+                height={120}
+                className="h-14 w-auto sm:h-16"
+                priority
+              />
             </Link>
 
             <div className="flex items-center gap-2 sm:gap-3">
@@ -258,14 +278,19 @@ const Header = () => {
 
           {/* <!-- Desktop Header Top Left --> */}
           <div className="hidden xl:flex xl:w-auto flex-col sm:flex-row w-full sm:justify-between sm:items-center gap-5 sm:gap-10">
-            <Link className="flex-shrink-0" href="/">
-              <span className="text-2xl xl:text-3xl font-bold" style={{ color: 'var(--gold-crayola)' }}>
-                silverlobster
-              </span>
+            <Link className="flex-shrink-0" href="/" aria-label="Silver Lobster - Home">
+              <Image
+                src="/images/Logo-Silver-Lobster-150x150.png"
+                alt="Silver Lobster"
+                width={150}
+                height={150}
+                className="h-14 w-auto xl:h-20"
+                priority
+              />
             </Link>
 
             <div className="max-w-[475px] w-full">
-              <form>
+              <form onSubmit={handleSearchSubmit}>
                 <div className="flex items-center">
                   <div className="relative w-full">
                     <input
@@ -284,6 +309,7 @@ const Header = () => {
                     />
 
                     <button
+                      type="submit"
                       id="search-btn"
                       aria-label="Search"
                       className="flex items-center justify-center absolute right-4 top-1/2 -translate-y-1/2 ease-in duration-200 hover:opacity-70"
@@ -312,7 +338,7 @@ const Header = () => {
           {/* <!-- Mobile Search Bar (Expandable) --> */}
           {searchOpen && (
             <div className="xl:hidden w-full animate-slideDown search-container">
-              <form className="w-full">
+              <form className="w-full" onSubmit={handleSearchSubmit}>
                 <div className="relative">
                   <input
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -329,6 +355,7 @@ const Header = () => {
                     }}
                   />
                     <button
+                      type="button"
                       onClick={() => setSearchOpen(false)}
                       aria-label="Close search"
                       className="absolute right-4 top-1/2 -translate-y-1/2 p-1.5 rounded-full hover:bg-gray-2 transition-colors"
@@ -493,10 +520,14 @@ const Header = () => {
         <div className="flex flex-col h-full" style={{ backgroundColor: '#FFFFFF' }}>
           {/* Mobile Menu Header */}
           <div className="flex items-center justify-between p-5 border-b border-gray-3" style={{ backgroundColor: '#FFFFFF' }}>
-            <Link href="/" onClick={() => setNavigationOpen(false)}>
-              <span className="text-2xl font-bold" style={{ color: 'var(--gold-crayola)' }}>
-                silverlobster
-              </span>
+            <Link href="/" onClick={() => setNavigationOpen(false)} aria-label="Silver Lobster - Home">
+              <Image
+                src="/images/Logo-Silver-Lobster-150x150.png"
+                alt="Silver Lobster"
+                width={120}
+                height={120}
+                className="h-14 w-auto"
+              />
             </Link>
             <button
               onClick={() => setNavigationOpen(false)}
@@ -524,158 +555,90 @@ const Header = () => {
           </div>
 
           {/* Mobile Menu Content */}
-          <nav className="flex-1 overflow-y-auto" style={{ backgroundColor: '#FFFFFF' }}>
+          <nav className="flex-1 overflow-y-auto bg-white">
             <ul className="flex flex-col list-none m-0 p-0">
-              {menuData && menuData.length > 0 ? (
-                menuData.map((menuItem, i) =>
-                  menuItem.submenu ? (
-                    <MobileDropdown
-                      key={i}
-                      menuItem={menuItem}
-                      onClose={() => setNavigationOpen(false)}
-                    />
-                  ) : (
-                    <li key={i} className="list-none m-0">
-                      <Link
-                        href={menuItem.path}
-                        onClick={() => setNavigationOpen(false)}
-                        className="block px-5 py-4 text-base font-medium transition-colors hover:bg-gray-100"
-                        style={{ 
-                          color: '#000000',
-                          minHeight: '48px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          textDecoration: 'none',
-                          borderBottom: '1px solid #e5e7eb'
-                        }}
-                      >
-                        {menuItem.title}
-                      </Link>
-                    </li>
-                  )
+              {menuData?.map((menuItem, i) =>
+                menuItem.submenu ? (
+                  <MobileDropdown key={i} menuItem={menuItem} onClose={() => setNavigationOpen(false)} />
+                ) : (
+                  <li key={i} className="list-none m-0 border-b border-gray-200">
+                    <Link
+                      href={menuItem.path}
+                      onClick={() => setNavigationOpen(false)}
+                      className={`flex items-center px-5 py-4 text-base font-medium transition-colors min-h-[48px] no-underline ${
+                        pathname === menuItem.path || (menuItem.path === "/shop-with-sidebar" && pathname?.startsWith("/shop")) ? "text-[var(--gold-crayola)] bg-amber-50/50" : "text-dark hover:bg-gray-100 hover:text-[var(--gold-crayola)]"
+                      }`}
+                    >
+                      {menuItem.title}
+                    </Link>
+                  </li>
                 )
-              ) : null}
-              
-              {/* Wishlist Link in Main Menu */}
-              <li className="list-none m-0">
+              )}
+              <li className="list-none m-0 border-b border-gray-200">
                 <Link
                   href="/wishlist"
                   onClick={() => setNavigationOpen(false)}
-                  className="flex items-center gap-2 px-5 py-4 text-base font-medium transition-colors hover:bg-gray-100"
-                  style={{ 
-                    color: '#000000',
-                    minHeight: '48px',
-                    textDecoration: 'none',
-                    borderBottom: '1px solid #e5e7eb'
-                  }}
+                  className="flex items-center gap-2 px-5 py-4 text-base font-medium text-dark min-h-[48px] no-underline hover:bg-gray-100 hover:text-[var(--gold-crayola)] transition-colors"
                 >
-                  <svg
-                    className="fill-current"
-                    width="20"
-                    height="20"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                    style={{ color: '#000000' }}
-                  >
-                    <path
-                      d="M5.97441 12.6073L6.43872 12.0183L5.97441 12.6073ZM7.99992 3.66709L7.45955 4.18719C7.60094 4.33408 7.79604 4.41709 7.99992 4.41709C8.2038 4.41709 8.3989 4.33408 8.54028 4.18719L7.99992 3.66709ZM10.0254 12.6073L10.4897 13.1962L10.0254 12.6073ZM6.43872 12.0183C5.41345 11.21 4.33627 10.4524 3.47904 9.48717C2.64752 8.55085 2.08325 7.47831 2.08325 6.0914H0.583252C0.583252 7.94644 1.3588 9.35867 2.35747 10.4832C3.33043 11.5788 4.57383 12.4582 5.51009 13.1962L6.43872 12.0183ZM2.08325 6.0914C2.08325 4.75102 2.84027 3.63995 3.85342 3.17683C4.81929 2.73533 6.15155 2.82823 7.45955 4.18719L8.54028 3.14699C6.84839 1.38917 4.84732 1.07324 3.22983 1.8126C1.65962 2.53035 0.583252 4.18982 0.583252 6.0914H2.08325ZM5.51009 13.1962C5.84928 13.4636 6.22932 13.7618 6.61834 13.9891C7.00711 14.2163 7.47619 14.4167 7.99992 14.4167V12.9167C7.85698 12.9167 7.65939 12.8601 7.37512 12.694C7.0911 12.5281 6.79171 12.2965 6.43872 12.0183L5.51009 13.1962ZM10.4897 13.1962C11.426 12.4582 12.6694 11.5788 13.6424 10.4832C14.641 9.35867 15.4166 7.94644 15.4166 6.0914H13.9166C13.9166 7.47831 13.3523 8.55085 12.5208 9.48717C11.6636 10.4524 10.5864 11.21 9.56112 12.0183L10.4897 13.1962ZM15.4166 6.0914C15.4166 4.18982 14.3402 2.53035 12.77 1.8126C11.1525 1.07324 9.15145 1.38917 7.45955 3.14699L8.54028 4.18719C9.84828 2.82823 11.1805 2.73533 12.1464 3.17683C13.1596 3.63995 13.9166 4.75102 13.9166 6.0914H15.4166ZM9.56112 12.0183C9.20813 12.2965 8.90874 12.5281 8.62471 12.694C8.34044 12.8601 8.14285 12.9167 7.99992 12.9167V14.4167C8.52365 14.4167 8.99273 14.2163 9.3815 13.9891C9.77052 13.7618 10.1506 13.4636 10.4897 13.1962L9.56112 12.0183Z"
-                      fill="currentColor"
-                    />
-                  </svg>
+                  <svg className="fill-current shrink-0" width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M5.97441 12.6073L6.43872 12.0183L5.97441 12.6073ZM7.99992 3.66709L7.45955 4.18719C7.60094 4.33408 7.79604 4.41709 7.99992 4.41709C8.2038 4.41709 8.3989 4.33408 8.54028 4.18719L7.99992 3.66709ZM10.0254 12.6073L10.4897 13.1962L10.0254 12.6073ZM6.43872 12.0183C5.41345 11.21 4.33627 10.4524 3.47904 9.48717C2.64752 8.55085 2.08325 7.47831 2.08325 6.0914H0.583252C0.583252 7.94644 1.3588 9.35867 2.35747 10.4832C3.33043 11.5788 4.57383 12.4582 5.51009 13.1962L6.43872 12.0183ZM2.08325 6.0914C2.08325 4.75102 2.84027 3.63995 3.85342 3.17683C4.81929 2.73533 6.15155 2.82823 7.45955 4.18719L8.54028 3.14699C6.84839 1.38917 4.84732 1.07324 3.22983 1.8126C1.65962 2.53035 0.583252 4.18982 0.583252 6.0914H2.08325ZM5.51009 13.1962C5.84928 13.4636 6.22932 13.7618 6.61834 13.9891C7.00711 14.2163 7.47619 14.4167 7.99992 14.4167V12.9167C7.85698 12.9167 7.65939 12.8601 7.37512 12.694C7.0911 12.5281 6.79171 12.2965 6.43872 12.0183L5.51009 13.1962ZM10.4897 13.1962C11.426 12.4582 12.6694 11.5788 13.6424 10.4832C14.641 9.35867 15.4166 7.94644 15.4166 6.0914H13.9166C13.9166 7.47831 13.3523 8.55085 12.5208 9.48717C11.6636 10.4524 10.5864 11.21 9.56112 12.0183L10.4897 13.1962ZM15.4166 6.0914C15.4166 4.18982 14.3402 2.53035 12.77 1.8126C11.1525 1.07324 9.15145 1.38917 7.45955 3.14699L8.54028 4.18719C9.84828 2.82823 11.1805 2.73533 12.1464 3.17683C13.1596 3.63995 13.9166 4.75102 13.9166 6.0914H15.4166ZM9.56112 12.0183C9.20813 12.2965 8.90874 12.5281 8.62471 12.694C8.34044 12.8601 8.14285 12.9167 7.99992 12.9167V14.4167C8.52365 14.4167 8.99273 14.2163 9.3815 13.9891C9.77052 13.7618 10.1506 13.4636 10.4897 13.1962L9.56112 12.0183Z" fill="currentColor" /></svg>
                   Wishlist
                 </Link>
               </li>
             </ul>
+            {/* Order now CTA at bottom of nav */}
+            <div className="p-5 border-t border-gray-200">
+              <Link
+                href="/shop-with-sidebar"
+                onClick={() => setNavigationOpen(false)}
+                className="block w-full text-center py-3.5 px-5 rounded-xl font-semibold text-white text-base transition-all hover:opacity-90"
+                style={{ backgroundColor: "var(--gold-crayola)" }}
+              >
+                Order now
+              </Link>
+            </div>
           </nav>
         </div>
       </div>
 
-      <div className="border-t border-gray-3 hidden xl:block">
+      {/* Desktop nav bar: links + Order CTA + Wishlist */}
+      <div className="border-t border-gray-200 hidden xl:block bg-white/50">
         <div className="max-w-[1170px] mx-auto px-4 sm:px-7.5 xl:px-0">
-          <div className="flex items-center justify-between">
-            {/* <!--=== Desktop Main Nav Start ===--> */}
-            <div className="xl:static xl:w-auto xl:h-auto xl:visible xl:flex items-center justify-between flex-1">
-              {/* <!-- Main Nav Start --> */}
-              <nav className="flex-1">
-                <ul className="flex xl:items-center flex-col xl:flex-row gap-6 xl:gap-8 list-none m-0 p-0">
-                  {menuData && menuData.length > 0 ? (
-                    menuData.map((menuItem, i) =>
-                      menuItem.submenu ? (
-                        <Dropdown
-                          key={i}
-                          menuItem={menuItem}
-                          stickyMenu={stickyMenu}
-                        />
-                      ) : (
-                        <li
-                          key={i}
-                          className="group relative list-none"
-                        >
-                          <Link
-                            href={menuItem.path}
-                            className={`text-base font-semibold flex items-center ${
-                              stickyMenu ? "xl:py-4" : "xl:py-6"
-                            } transition-colors duration-200`}
-                            style={{ 
-                              color: '#000000',
-                              textDecoration: 'none',
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.color = '#eab308';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.color = '#000000';
-                            }}
-                          >
-                            {menuItem.title}
-                          </Link>
-                        </li>
-                      )
-                    )
-                  ) : null}
-                </ul>
-              </nav>
-              {/* //   <!-- Main Nav End --> */}
-            </div>
-            {/* // <!--=== Main Nav End ===--> */}
-
-            {/* // <!--=== Nav Right Start ===--> */}
-            <div className="hidden xl:block">
-              <ul className="flex items-center gap-6">
-                <li className="py-4">
+          <div className="flex items-center justify-between gap-6">
+            <nav className="flex items-center gap-8 py-4">
+              {menuData?.map((menuItem, i) =>
+                menuItem.submenu ? (
+                  <Dropdown key={i} menuItem={menuItem} stickyMenu={stickyMenu} />
+                ) : (
                   <Link
-                    href="/wishlist"
-                    className="flex items-center gap-2 font-medium text-base text-dark transition-colors duration-200 hover:text-gold-crayola"
-                    style={{ 
-                      color: 'var(--black)',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.color = 'var(--gold-crayola)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.color = 'var(--black)';
-                    }}
+                    key={i}
+                    href={menuItem.path}
+                    className={`relative text-base font-semibold text-dark transition-colors duration-200 py-1 after:absolute after:left-0 after:bottom-0 after:h-0.5 after:w-0 after:bg-[var(--gold-crayola)] after:transition-all after:duration-200 hover:after:w-full ${
+                      pathname === menuItem.path || (menuItem.path === "/shop-with-sidebar" && pathname?.startsWith("/shop")) ? "after:w-full text-[var(--gold-crayola)]" : "hover:text-[var(--gold-crayola)]"
+                    }`}
                   >
-                    <svg
-                      className="fill-current"
-                      width="20"
-                      height="20"
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        d="M5.97441 12.6073L6.43872 12.0183L5.97441 12.6073ZM7.99992 3.66709L7.45955 4.18719C7.60094 4.33408 7.79604 4.41709 7.99992 4.41709C8.2038 4.41709 8.3989 4.33408 8.54028 4.18719L7.99992 3.66709ZM10.0254 12.6073L10.4897 13.1962L10.0254 12.6073ZM6.43872 12.0183C5.41345 11.21 4.33627 10.4524 3.47904 9.48717C2.64752 8.55085 2.08325 7.47831 2.08325 6.0914H0.583252C0.583252 7.94644 1.3588 9.35867 2.35747 10.4832C3.33043 11.5788 4.57383 12.4582 5.51009 13.1962L6.43872 12.0183ZM2.08325 6.0914C2.08325 4.75102 2.84027 3.63995 3.85342 3.17683C4.81929 2.73533 6.15155 2.82823 7.45955 4.18719L8.54028 3.14699C6.84839 1.38917 4.84732 1.07324 3.22983 1.8126C1.65962 2.53035 0.583252 4.18982 0.583252 6.0914H2.08325ZM5.51009 13.1962C5.84928 13.4636 6.22932 13.7618 6.61834 13.9891C7.00711 14.2163 7.47619 14.4167 7.99992 14.4167V12.9167C7.85698 12.9167 7.65939 12.8601 7.37512 12.694C7.0911 12.5281 6.79171 12.2965 6.43872 12.0183L5.51009 13.1962ZM10.4897 13.1962C11.426 12.4582 12.6694 11.5788 13.6424 10.4832C14.641 9.35867 15.4166 7.94644 15.4166 6.0914H13.9166C13.9166 7.47831 13.3523 8.55085 12.5208 9.48717C11.6636 10.4524 10.5864 11.21 9.56112 12.0183L10.4897 13.1962ZM15.4166 6.0914C15.4166 4.18982 14.3402 2.53035 12.77 1.8126C11.1525 1.07324 9.15145 1.38917 7.45955 3.14699L8.54028 4.18719C9.84828 2.82823 11.1805 2.73533 12.1464 3.17683C13.1596 3.63995 13.9166 4.75102 13.9166 6.0914H15.4166ZM9.56112 12.0183C9.20813 12.2965 8.90874 12.5281 8.62471 12.694C8.34044 12.8601 8.14285 12.9167 7.99992 12.9167V14.4167C8.52365 14.4167 8.99273 14.2163 9.3815 13.9891C9.77052 13.7618 10.1506 13.4636 10.4897 13.1962L9.56112 12.0183Z"
-                        fill="currentColor"
-                      />
-                    </svg>
-                    Wishlist
+                    {menuItem.title}
                   </Link>
-                </li>
-              </ul>
+                )
+              )}
+            </nav>
+            <div className="flex items-center gap-4">
+              <Link
+                href="/shop-with-sidebar"
+                className="px-5 py-2.5 rounded-lg font-semibold text-sm text-white transition-all duration-200 hover:opacity-90 hover:shadow-md"
+                style={{ backgroundColor: "var(--gold-crayola)" }}
+              >
+                Order now
+              </Link>
+              <Link
+                href="/wishlist"
+                className="flex items-center gap-2 font-medium text-base text-dark transition-colors duration-200 hover:text-[var(--gold-crayola)]"
+              >
+                <svg className="fill-current shrink-0" width="20" height="20" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M5.97441 12.6073L6.43872 12.0183L5.97441 12.6073ZM7.99992 3.66709L7.45955 4.18719C7.60094 4.33408 7.79604 4.41709 7.99992 4.41709C8.2038 4.41709 8.3989 4.33408 8.54028 4.18719L7.99992 3.66709ZM10.0254 12.6073L10.4897 13.1962L10.0254 12.6073ZM6.43872 12.0183C5.41345 11.21 4.33627 10.4524 3.47904 9.48717C2.64752 8.55085 2.08325 7.47831 2.08325 6.0914H0.583252C0.583252 7.94644 1.3588 9.35867 2.35747 10.4832C3.33043 11.5788 4.57383 12.4582 5.51009 13.1962L6.43872 12.0183ZM2.08325 6.0914C2.08325 4.75102 2.84027 3.63995 3.85342 3.17683C4.81929 2.73533 6.15155 2.82823 7.45955 4.18719L8.54028 3.14699C6.84839 1.38917 4.84732 1.07324 3.22983 1.8126C1.65962 2.53035 0.583252 4.18982 0.583252 6.0914H2.08325ZM5.51009 13.1962C5.84928 13.4636 6.22932 13.7618 6.61834 13.9891C7.00711 14.2163 7.47619 14.4167 7.99992 14.4167V12.9167C7.85698 12.9167 7.65939 12.8601 7.37512 12.694C7.0911 12.5281 6.79171 12.2965 6.43872 12.0183L5.51009 13.1962ZM10.4897 13.1962C11.426 12.4582 12.6694 11.5788 13.6424 10.4832C14.641 9.35867 15.4166 7.94644 15.4166 6.0914H13.9166C13.9166 7.47831 13.3523 8.55085 12.5208 9.48717C11.6636 10.4524 10.5864 11.21 9.56112 12.0183L10.4897 13.1962ZM15.4166 6.0914C15.4166 4.18982 14.3402 2.53035 12.77 1.8126C11.1525 1.07324 9.15145 1.38917 7.45955 3.14699L8.54028 4.18719C9.84828 2.82823 11.1805 2.73533 12.1464 3.17683C13.1596 3.63995 13.9166 4.75102 13.9166 6.0914H15.4166ZM9.56112 12.0183C9.20813 12.2965 8.90874 12.5281 8.62471 12.694C8.34044 12.8601 8.14285 12.9167 7.99992 12.9167V14.4167C8.52365 14.4167 8.99273 14.2163 9.3815 13.9891C9.77052 13.7618 10.1506 13.4636 10.4897 13.1962L9.56112 12.0183Z" fill="currentColor" />
+                </svg>
+                Wishlist
+              </Link>
             </div>
-            {/* <!--=== Nav Right End ===--> */}
           </div>
         </div>
       </div>

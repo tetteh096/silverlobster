@@ -17,6 +17,7 @@ import BranchModalWrapper from "@/components/BranchSelector/BranchModalWrapper";
 
 import ScrollToTop from "@/components/Common/ScrollToTop";
 import PreLoader from "@/components/Common/PreLoader";
+import WhatsAppChat from "@/components/Common/WhatsAppChat";
 
 export default function RootLayout({
   children,
@@ -32,6 +33,8 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning={true}>
       <head>
+        <title>Silver Lobster | Ghana Food Delivered</title>
+        <link rel="icon" type="image/png" href="/images/Logo-Silver-Lobster-150x150.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700&family=Forum&display=swap" rel="stylesheet" />
@@ -63,6 +66,7 @@ export default function RootLayout({
             </ReduxProvider>
             <ScrollToTop />
             <Footer />
+            <WhatsAppChat />
           </>
         )}
       </body>

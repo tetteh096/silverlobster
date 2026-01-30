@@ -1,35 +1,11 @@
 "use client";
 import React from "react";
 import { Product } from "@/types/product";
-import { useDispatch } from "react-redux";
-import { AppDispatch } from "@/redux/store";
-import { addItemToCart } from "@/redux/features/cart-slice";
 import Image from "next/image";
 import Link from "next/link";
-import { addItemToWishlist } from "@/redux/features/wishlist-slice";
 
 const SingleItem = ({ item }: { item: Product }) => {
-  const dispatch = useDispatch<AppDispatch>();
-
-  // add to cart
-  const handleAddToCart = () => {
-    dispatch(
-      addItemToCart({
-        ...item,
-        quantity: 1,
-      })
-    );
-  };
-
-  const handleItemToWishList = () => {
-    dispatch(
-      addItemToWishlist({
-        ...item,
-        status: "available",
-        quantity: 1,
-      })
-    );
-  };
+  const productUrl = `/shop-details?id=${item.id}`;
 
   return (
     <div className="group">
@@ -66,7 +42,7 @@ const SingleItem = ({ item }: { item: Product }) => {
 
             <h3 className="font-medium ease-out duration-200 mb-1.5" style={{ color: 'var(--white)' }}>
               <Link 
-                href="/shop-details" 
+                href={productUrl}
                 style={{ color: 'var(--white)' }}
                 onMouseEnter={(e) => e.currentTarget.style.color = 'var(--gold-crayola)'}
                 onMouseLeave={(e) => e.currentTarget.style.color = 'var(--white)'}
@@ -82,9 +58,9 @@ const SingleItem = ({ item }: { item: Product }) => {
         </div>
 
         <div className="absolute right-0 bottom-0 translate-x-full u-w-full flex flex-col gap-2 p-5.5 ease-linear duration-300 group-hover:translate-x-0">
-          <button
-            onClick={() => handleAddToCart()}
-            aria-label="button for add to cart"
+          <Link
+            href={productUrl}
+            aria-label="Add to cart — go to product page"
             id="addCartOne"
             className="flex items-center justify-center w-9 h-9 rounded-[5px] shadow-1 ease-out duration-200 hover:text-white"
             style={{ color: 'var(--white)', backgroundColor: 'hsla(210, 4%, 11%, 1)', border: '1px solid rgba(255, 255, 255, 0.1)' }}
@@ -124,13 +100,11 @@ const SingleItem = ({ item }: { item: Product }) => {
                 fill=""
               />
             </svg>
-          </button>
+          </Link>
 
-          <button
-            onClick={() => {
-              handleItemToWishList();
-            }}
-            aria-label="button for add to fav"
+          <Link
+            href={productUrl}
+            aria-label="Wishlist — go to product page"
             id="addFavOne"
             className="flex items-center justify-center w-9 h-9 rounded-[5px] shadow-1 ease-out duration-200 hover:text-white"
             style={{ color: 'var(--white)', backgroundColor: 'hsla(210, 4%, 11%, 1)', border: '1px solid rgba(255, 255, 255, 0.1)' }}
@@ -158,7 +132,7 @@ const SingleItem = ({ item }: { item: Product }) => {
                 fill=""
               />
             </svg>
-          </button>
+          </Link>
         </div>
       </div>
     </div>

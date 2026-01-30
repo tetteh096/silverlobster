@@ -17,14 +17,14 @@ const featureData = [
 const HeroFeature = () => {
   return (
     <div className="max-w-[1060px] w-full mx-auto px-4 sm:px-8 xl:px-0" style={{ backgroundColor: 'var(--eerie-black-1)' }}>
-      <div className="flex flex-wrap items-center justify-center gap-7.5 xl:gap-12.5 py-10">
+      {/* One line: Payment Before Delivery + Fast Response Time side by side on all screens */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-6 md:gap-8 xl:gap-12.5 py-6 sm:py-8 md:py-10">
         {featureData.map((item, key) => (
-          <div className="flex items-center gap-4" key={key}>
-            <Image src={item.img} alt="icons" width={40} height={41} style={{ filter: 'brightness(0) saturate(100%) invert(75%) sepia(25%) saturate(500%) hue-rotate(15deg) brightness(105%) contrast(95%)' }} />
-
-            <div>
-              <h3 className="font-medium text-lg" style={{ color: 'var(--black)' }}>{item.title}</h3>
-              <p className="text-sm" style={{ color: 'var(--davys-grey)' }}>{item.description}</p>
+          <div className="flex items-center gap-2 sm:gap-4 w-full min-w-0" key={key}>
+            <Image src={item.img} alt="" width={40} height={41} className="w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0" style={{ filter: 'brightness(0) saturate(100%) invert(75%) sepia(25%) saturate(500%) hue-rotate(15deg) brightness(105%) contrast(95%)' }} />
+            <div className="min-w-0">
+              <h3 className="font-medium text-sm sm:text-base md:text-lg leading-tight" style={{ color: 'var(--black)' }}>{item.title}</h3>
+              <p className="text-xs sm:text-sm leading-snug" style={{ color: 'var(--davys-grey)' }}>{item.description}</p>
             </div>
           </div>
         ))}
