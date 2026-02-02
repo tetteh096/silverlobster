@@ -193,7 +193,7 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
 
         <div className="mb-5 sm:mb-6">
           <label htmlFor="preparationTime" className="block mb-2 sm:mb-3 font-semibold text-dark text-sm sm:text-base">
-            Estimated Time of Arrival (ETA)
+            When should your order be ready?
           </label>
 
           <select
@@ -219,26 +219,6 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
           </p>
           <input type="hidden" name="eta" value={eta} />
         </div>
-
-        {orderType === 'dine-in' && (
-          <div className="mb-5 sm:mb-6">
-            <label htmlFor="tableNumber" className="block mb-2 sm:mb-3 font-semibold text-dark text-sm sm:text-base">
-              Table Number (Optional)
-            </label>
-            <input
-              type="text"
-              name="tableNumber"
-              id="tableNumber"
-              placeholder="Enter table number if you have one"
-              className="rounded-xl border-2 border-gray-300 bg-white placeholder:text-dark-5 w-full py-3 sm:py-3.5 px-4 sm:px-5 outline-none duration-200 focus:border-gold-crayola focus:shadow-lg text-sm sm:text-base"
-              onFocus={(e) => e.currentTarget.style.borderColor = 'var(--gold-crayola)'}
-              onBlur={(e) => e.currentTarget.style.borderColor = '#d1d5db'}
-            />
-            <p className="text-xs sm:text-sm text-dark-4 mt-2">
-              If you're already seated, let us know your table number
-            </p>
-          </div>
-        )}
 
         <div className="mb-5 sm:mb-6">
           <label htmlFor="deliveryNotes" className="block mb-2 sm:mb-3 font-semibold text-dark text-sm sm:text-base">

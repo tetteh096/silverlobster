@@ -34,6 +34,9 @@ const Checkout = () => {
   const [error, setError] = useState('');
   const [orderTotal, setOrderTotal] = useState<number>(0); // Store order total for success modal
   const [voucherDiscount, setVoucherDiscount] = useState<number>(0); // Store applied voucher discount
+  const [voucherLoading, setVoucherLoading] = useState(false);
+  const [voucherError, setVoucherError] = useState('');
+  const [appliedPromoCode, setAppliedPromoCode] = useState('');
   const [formData, setFormData] = useState<FormData>({
     customerName: '',
     phone: '',
@@ -50,6 +53,71 @@ const Checkout = () => {
       paystackPopRef.current = new window.PaystackPop();
     }
   }, []);
+
+  const handleValidateVoucher = async (promoCode: string) => {
+    if (!promoCode.trim()) {
+      setVoucherError('Please enter a promo code');
+      return;
+    }
+
+    if (!selectedBranch) {
+      setVoucherError('Please select a branch first');
+      return;
+    }
+
+    setVoucherLoading(true);
+    setVoucherError('');
+
+    try {
+      const payload = {
+        promoCode: promoCode,
+        saleValue: totalPrice,
+        storeID: selectedBranch.id,
+        userEmail: 'guest@example.com',
+      };
+
+      console.log('Validating promo code:', payload);
+
+      const response = await fetch('/api/smartsale/validate-promo', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json();
+      console.log('Promo validation response:', data);
+
+      if (data.success && data.data) {
+        // Apply the discount
+        setVoucherDiscount(data.data.discount);
+        setAppliedPromoCode(promoCode);
+        setVoucherError('');
+        
+        // Clear input
+        const codeInput = document.getElementById('checkoutVoucherCode') as HTMLInputElement;
+        if (codeInput) codeInput.value = '';
+      } else {
+        setVoucherError(data.message || data.error || 'Invalid promo code');
+        setVoucherDiscount(0);
+        setAppliedPromoCode('');
+      }
+    } catch (error: any) {
+      console.error('Voucher validation error:', error);
+      setVoucherError('Failed to validate promo code. Please try again.');
+      setVoucherDiscount(0);
+      setAppliedPromoCode('');
+    } finally {
+      setVoucherLoading(false);
+    }
+  };
+
+  const handleRemoveVoucher = () => {
+    setVoucherDiscount(0);
+    setAppliedPromoCode('');
+    setVoucherError('');
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -534,48 +602,46 @@ const Checkout = () => {
                             </svg>
                             <div className="flex-1 min-w-0">
                               <p className="font-semibold text-green-800 text-xs">Applied!</p>
-                              <p className="text-xs text-green-700 truncate">Save GHS {voucherDiscount.toFixed(2)}</p>
+                              <p className="text-xs text-green-700 truncate">{appliedPromoCode} - Save GHS {voucherDiscount.toFixed(2)}</p>
                             </div>
                           </div>
                           <button
                             type="button"
-                            onClick={() => setVoucherDiscount(0)}
+                            onClick={handleRemoveVoucher}
                             className="text-red-600 hover:text-red-800 font-bold text-xs ml-2 flex-shrink-0"
                           >
                             ✕
                           </button>
                         </div>
                       ) : (
-                        <div className="flex gap-1.5">
-                          <input
-                            type="text"
-                            placeholder="Code"
-                            id="checkoutVoucherCode"
-                            className="flex-1 rounded-lg border-2 border-gray-300 bg-white placeholder:text-dark-5 py-2 px-3 outline-none duration-200 focus:border-gold-crayola text-xs sm:text-sm"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const codeInput = document.getElementById('checkoutVoucherCode') as HTMLInputElement;
-                              const code = codeInput?.value.toUpperCase();
-                              const VALID_VOUCHERS: Record<string, { discount: number }> = {
-                                'SAVE10': { discount: 10 },
-                                'SAVE20': { discount: 20 },
-                                'FLAT50': { discount: 50 },
-                                'FLAT100': { discount: 100 },
-                                'WELCOME': { discount: 15 },
-                              };
-                              if (code && VALID_VOUCHERS[code]) {
-                                setVoucherDiscount(VALID_VOUCHERS[code].discount);
-                                if (codeInput) codeInput.value = '';
-                              }
-                            }}
-                            style={{ backgroundColor: 'var(--gold-crayola)' }}
-                            className="px-3 py-2 rounded-lg font-semibold text-dark hover:shadow-lg transition-all duration-200 text-xs flex-shrink-0"
-                          >
-                            Apply
-                          </button>
-                        </div>
+                        <>
+                          <div className="flex gap-1.5">
+                            <input
+                              type="text"
+                              placeholder="Enter code"
+                              id="checkoutVoucherCode"
+                              disabled={voucherLoading}
+                              className="flex-1 rounded-lg border-2 border-gray-300 bg-white placeholder:text-dark-5 py-2 px-3 outline-none duration-200 focus:border-gold-crayola text-xs sm:text-sm disabled:opacity-50"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const codeInput = document.getElementById('checkoutVoucherCode') as HTMLInputElement;
+                                if (codeInput?.value) {
+                                  handleValidateVoucher(codeInput.value.toUpperCase());
+                                }
+                              }}
+                              disabled={voucherLoading}
+                              style={{ backgroundColor: voucherLoading ? '#ccc' : 'var(--gold-crayola)' }}
+                              className="px-3 py-2 rounded-lg font-semibold text-dark hover:shadow-lg transition-all duration-200 text-xs flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              {voucherLoading ? '...' : 'Apply'}
+                            </button>
+                          </div>
+                          {voucherError && (
+                            <p className="text-red-600 text-xs mt-2">{voucherError}</p>
+                          )}
+                        </>
                       )}
                     </div>
 

@@ -1,10 +1,51 @@
 import React from "react";
 import Breadcrumb from "../Common/Breadcrumb";
+import Image from "next/image";
 
 const Contact = () => {
   return (
     <>
-      <Breadcrumb title={"Contact"} pages={["contact"]} />
+      {/* Hero Section with Image */}
+      <div className="relative w-full h-[200px] sm:h-[300px] md:h-[400px] lg:h-[450px] overflow-hidden">
+        {/* Background Image */}
+        <div className="absolute inset-0 w-full h-full">
+          <Image
+            src="/images/top-view-vegetable-soup-with-meat-inside-plate-grey.jpg"
+            alt="Contact Us"
+            fill
+            className="object-cover"
+            priority
+            sizes="100vw"
+          />
+          {/* Gradient Overlay */}
+          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/40 to-black/60"></div>
+        </div>
+
+        {/* Content Overlay */}
+        <div className="relative z-10 h-full flex items-center justify-end pt-20 sm:pt-24">
+          <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0 text-right">
+            <h1 className="font-bold text-white text-4xl sm:text-5xl md:text-6xl lg:text-7xl mb-4 sm:mb-5 drop-shadow-2xl" style={{ fontFamily: 'var(--fontFamily-forum)' }}>
+              Contact Us
+            </h1>
+            <p className="text-white text-lg sm:text-xl md:text-2xl mb-5 sm:mb-6 drop-shadow-lg max-w-2xl ml-auto font-light">
+              Get in touch with us for any inquiries
+            </p>
+            
+            {/* Breadcrumb */}
+            <div className="flex items-center justify-end gap-2 text-sm sm:text-base">
+              <a 
+                href="/" 
+                className="text-white/90 hover:text-gold-crayola transition-colors duration-200"
+                style={{ color: 'var(--white)' }}
+              >
+                Home
+              </a>
+              <span className="text-white/70">/</span>
+              <span className="text-white/90">Contact</span>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <section className="overflow-hidden py-20 bg-gray-2">
         <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0">
