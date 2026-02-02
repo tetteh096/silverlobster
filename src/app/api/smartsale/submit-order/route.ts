@@ -40,6 +40,8 @@ interface SmartSalePayload {
       eta: string;
       phone: string;
       pickup_option: string;
+      promoCode?: string;
+      promoName?: string;
     };
     basket: Array<{
       bin: string;
@@ -75,6 +77,7 @@ interface SmartSalePayload {
     saleValue: string;
     sendToBackOffice: string;
     totalPromoDiscount: number;
+    promoCode?: string;
   };
 }
 
