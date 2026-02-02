@@ -111,7 +111,12 @@ export async function POST(request: NextRequest) {
       binList,
       paymentReference,
       paymentAmount,
+      originalAmount,
+      voucherDiscount,
       paymentType = 'CARD', // CARD, MOBILE_MONEY, etc.
+      promoCode,
+      promoName,
+      discountPercent,
     } = body;
 
     if (!cartItems || !formData || !storeID) {
@@ -201,13 +206,15 @@ export async function POST(request: NextRequest) {
           eta: formData.eta || '12:30', // Use calculated ETA from form, fallback to default
           phone: formData.phone || '',
           pickup_option: pickupOptionMap[formData.orderType] || 'For Delivery',
+          promoCode: promoCode || '',
+          promoName: promoName || '',
         },
         basket: basketItems,
         clientName: formData.customerName || 'Walk-In Customer',
         clientNo: '',
         corporateNo: '',
-        discountPercent: 0,
-        discountValue: 0,
+        discountPercent: discountPercent || 0,
+        discountValue: voucherDiscount || 0,
         payments: [
           {
             amountRcvd: paymentAmount.toFixed(2),
@@ -225,7 +232,8 @@ export async function POST(request: NextRequest) {
         remarks: formData.deliveryNotes || '',
         saleValue: totalSaleValue.toFixed(2),
         sendToBackOffice: 'Yes',
-        totalPromoDiscount: 0,
+        totalPromoDiscount: voucherDiscount || 0,
+        promoCode: promoCode || '',
       },
     };
 

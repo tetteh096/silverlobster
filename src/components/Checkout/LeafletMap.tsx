@@ -49,10 +49,22 @@ const LeafletMap = ({ onLocationSelect }: LeafletMapProps) => {
   useEffect(() => {
     if (!userLocation || !mapContainer.current) return;
 
+    // Check if map already exists
+    if (mapInstance.current) {
+      console.log("Map already initialized, skipping...");
+      return;
+    }
+
     // Dynamically import Leaflet to avoid SSR issues
     Promise.all([
       import("leaflet"),
     ]).then(([L]) => {
+      // Double-check map doesn't already exist
+      if (mapInstance.current) {
+        console.log("Map initialized during promise, skipping...");
+        return;
+      }
+
       // Initialize map
       const map = L.map(mapContainer.current).setView(
         [userLocation.lat, userLocation.lng],
@@ -94,12 +106,18 @@ const LeafletMap = ({ onLocationSelect }: LeafletMapProps) => {
         // Trigger callback
         onLocationSelect(lat, lng);
       });
-
-      // Cleanup on unmount
-      return () => {
-        map.remove();
-      };
+    }).catch((error) => {
+      console.error("Error loading Leaflet:", error);
     });
+
+    // Cleanup function
+    return () => {
+      if (mapInstance.current) {
+        mapInstance.current.remove();
+        mapInstance.current = null;
+        markerRef.current = null;
+      }
+    };
   }, [userLocation, onLocationSelect]);
 
   return (

@@ -37,6 +37,9 @@ const Checkout = () => {
   const [voucherLoading, setVoucherLoading] = useState(false);
   const [voucherError, setVoucherError] = useState('');
   const [appliedPromoCode, setAppliedPromoCode] = useState('');
+  const [promoName, setPromoName] = useState('');
+  const [discountPercent, setDiscountPercent] = useState<number>(0);
+  const [showPromoCode, setShowPromoCode] = useState(false);
   const [formData, setFormData] = useState<FormData>({
     customerName: '',
     phone: '',
@@ -52,6 +55,20 @@ const Checkout = () => {
     if (typeof window !== 'undefined' && window.PaystackPop) {
       paystackPopRef.current = new window.PaystackPop();
     }
+    
+    // Clear voucher input field on mount - aggressive clearing
+    const clearVoucherField = () => {
+      const voucherInput = document.getElementById('checkoutVoucherCode') as HTMLInputElement;
+      if (voucherInput) {
+        voucherInput.value = '';
+        voucherInput.textContent = '';
+        voucherInput.setAttribute('value', '');
+      }
+    };
+    
+    clearVoucherField();
+    setTimeout(clearVoucherField, 100);
+    setTimeout(clearVoucherField, 500);
   }, []);
 
   const handleValidateVoucher = async (promoCode: string) => {
@@ -93,6 +110,8 @@ const Checkout = () => {
         // Apply the discount
         setVoucherDiscount(data.data.discount);
         setAppliedPromoCode(promoCode);
+        setPromoName(data.data.promoName || '');
+        setDiscountPercent(data.data.discountPercent || 0);
         setVoucherError('');
         
         // Clear input
@@ -102,6 +121,8 @@ const Checkout = () => {
         setVoucherError(data.message || data.error || 'Invalid promo code');
         setVoucherDiscount(0);
         setAppliedPromoCode('');
+        setPromoName('');
+        setDiscountPercent(0);
       }
     } catch (error: any) {
       console.error('Voucher validation error:', error);
@@ -116,6 +137,8 @@ const Checkout = () => {
   const handleRemoveVoucher = () => {
     setVoucherDiscount(0);
     setAppliedPromoCode('');
+    setPromoName('');
+    setDiscountPercent(0);
     setVoucherError('');
   };
 
@@ -264,6 +287,9 @@ const Checkout = () => {
                   paymentAmount: finalAmount,
                   originalAmount: totalPrice,
                   voucherDiscount: voucherDiscount,
+                  promoCode: appliedPromoCode,
+                  promoName: promoName,
+                  discountPercent: discountPercent,
                   paymentType: paymentType,
                 }),
               });
@@ -424,9 +450,21 @@ const Checkout = () => {
                 background: 'linear-gradient(135deg, var(--eerie-black-1) 0%, var(--eerie-black-2) 100%)',
                 borderColor: 'var(--gold-crayola)'
               }}>
+                {voucherDiscount > 0 && (
+                  <>
+                    <p className="text-sm text-dark-4 mb-1 font-medium">Subtotal:</p>
+                    <p className="text-lg font-semibold text-dark-4 mb-3">
+                      GHC {totalPrice.toFixed(2)}
+                    </p>
+                    <p className="text-sm text-green-600 mb-1 font-medium">Discount ({appliedPromoCode}):</p>
+                    <p className="text-lg font-semibold text-green-600 mb-3">
+                      - GHC {voucherDiscount.toFixed(2)}
+                    </p>
+                  </>
+                )}
                 <p className="text-sm text-dark-4 mb-2 font-medium">Order Total:</p>
                 <p className="text-3xl font-bold" style={{ color: 'var(--gold-crayola)' }}>
-                  GHC {totalPrice.toFixed(2)}
+                  GHC {(totalPrice - voucherDiscount).toFixed(2)}
                 </p>
               </div>
             </div>
@@ -537,7 +575,7 @@ const Checkout = () => {
               <p className="text-red-600 font-medium">{error}</p>
             </div>
           )}
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} autoComplete="off">
             <div className="flex flex-col lg:flex-row gap-5 sm:gap-7.5 xl:gap-11">
               {/* <!-- checkout left --> */}
               <div className="lg:max-w-[670px] w-full">
@@ -616,13 +654,36 @@ const Checkout = () => {
                       ) : (
                         <>
                           <div className="flex gap-1.5">
-                            <input
-                              type="text"
-                              placeholder="Enter code"
-                              id="checkoutVoucherCode"
-                              disabled={voucherLoading}
-                              className="flex-1 rounded-lg border-2 border-gray-300 bg-white placeholder:text-dark-5 py-2 px-3 outline-none duration-200 focus:border-gold-crayola text-xs sm:text-sm disabled:opacity-50"
-                            />
+                            <div className="flex-1 relative">
+                              <input
+                                type={showPromoCode ? "text" : "password"}
+                                placeholder="Enter code"
+                                id="checkoutVoucherCode"
+                                defaultValue=""
+                                value={undefined}
+                                autoComplete="off"
+                                data-lpignore="true"
+                                data-form-type="other"
+                                disabled={voucherLoading}
+                                className="w-full rounded-lg border-2 border-gray-300 bg-white placeholder:text-dark-5 py-2 px-3 pr-10 outline-none duration-200 focus:border-gold-crayola text-xs sm:text-sm disabled:opacity-50"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setShowPromoCode(!showPromoCode)}
+                                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                              >
+                                {showPromoCode ? (
+                                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                    <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
+                                    <path fillRule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clipRule="evenodd" />
+                                  </svg>
+                                ) : (
+                                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fillRule="evenodd" d="M3.707 2.293a1 1 0 00-1.414 1.414l14 14a1 1 0 001.414-1.414l-14-14zM19.542 10.903C18.268 5.943 14.478 3 10 3a9.958 9.958 0 00-1.469.147l2.414 2.414A4 4 0 0015.586 14l2.414 2.414c.238-.155.476-.318.707-.486.52-.372.996-.797 1.425-1.268zM3 10a4 4 0 007.586 2.414l-7-7A3.986 3.986 0 003 10z" clipRule="evenodd" />
+                                  </svg>
+                                )}
+                              </button>
+                            </div>
                             <button
                               type="button"
                               onClick={() => {
