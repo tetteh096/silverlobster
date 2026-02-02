@@ -19,6 +19,7 @@ interface FormData {
   deliveryNotes: string;
   pickupTime?: string;
   tableNumber?: string;
+  eta?: string;
 }
 
 const Checkout = () => {
@@ -32,6 +33,7 @@ const Checkout = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [orderTotal, setOrderTotal] = useState<number>(0); // Store order total for success modal
+  const [voucherDiscount, setVoucherDiscount] = useState<number>(0); // Store applied voucher discount
   const [formData, setFormData] = useState<FormData>({
     customerName: '',
     phone: '',
@@ -71,6 +73,7 @@ const Checkout = () => {
       deliveryNotes: formDataObj.get('deliveryNotes') as string || '',
       pickupTime: formDataObj.get('pickupTime') as string || undefined,
       tableNumber: formDataObj.get('tableNumber') as string || undefined,
+      eta: formDataObj.get('eta') as string || undefined,
     };
 
     // Validate required fields
@@ -83,6 +86,10 @@ const Checkout = () => {
       setError('Please provide your delivery location');
       return;
     }
+
+    // Extract voucher discount
+    const discount = parseFloat(formDataObj.get('voucherDiscount') as string) || 0;
+    setVoucherDiscount(discount);
 
     setFormData(billingData);
     setError('');
@@ -115,12 +122,15 @@ const Checkout = () => {
         throw new Error('Paystack public key is not configured');
       }
 
+      // Calculate final amount after voucher discount
+      const finalAmount = Math.max(0, totalPrice - voucherDiscount);
+
       // Use Paystack InlineJS newTransaction for inline payment
       // This opens a popup modal without leaving the page
       paystackPopRef.current.newTransaction({
         key: publicKey,
         email: formData.email,
-        amount: Math.round(totalPrice * 100), // Convert to pesewas
+        amount: Math.round(finalAmount * 100), // Convert to pesewas
         currency: 'GHS',
         channels: ['card', 'bank', 'ussd', 'qr', 'mobile_money', 'bank_transfer'],
         metadata: {
@@ -132,6 +142,8 @@ const Checkout = () => {
           deliveryNotes: formData.deliveryNotes,
           items: JSON.stringify(cartItems),
           total: totalPrice.toString(),
+          voucherDiscount: voucherDiscount.toString(),
+          finalAmount: finalAmount.toString(),
         },
         onSuccess: async (transaction: any) => {
           try {
@@ -181,7 +193,9 @@ const Checkout = () => {
                   storeID: selectedBranch.id,
                   binList: binList,
                   paymentReference: transaction.reference,
-                  paymentAmount: totalPrice,
+                  paymentAmount: finalAmount,
+                  originalAmount: totalPrice,
+                  voucherDiscount: voucherDiscount,
                   paymentType: paymentType,
                 }),
               });
@@ -196,7 +210,7 @@ const Checkout = () => {
 
               // Payment successful and order submitted
               // Store order total before clearing cart
-              setOrderTotal(totalPrice);
+              setOrderTotal(finalAmount);
               dispatch(removeAllItemsFromCart());
               setIsSubmitting(false);
               setShowSuccess(true);
@@ -275,7 +289,7 @@ const Checkout = () => {
         {/* Background Image */}
         <div className="absolute inset-0 w-full h-full">
           <Image
-            src="/images/hero/hero3.jpg"
+            src="/images/top-view-vegetable-soup-with-meat-inside-plate-grey.jpg"
             alt="Checkout"
             fill
             className="object-cover"
@@ -287,12 +301,12 @@ const Checkout = () => {
         </div>
 
         {/* Content Overlay */}
-        <div className="relative z-10 h-full flex items-center justify-center pt-20 sm:pt-24">
-          <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0 text-center">
+        <div className="relative z-10 h-full flex items-center justify-end pt-20 sm:pt-24">
+          <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0 text-right">
             <h1 className="font-bold text-white text-4xl sm:text-5xl md:text-6xl lg:text-7xl mb-4 sm:mb-5 drop-shadow-2xl" style={{ fontFamily: 'var(--fontFamily-forum)' }}>
               Checkout
             </h1>
-            <p className="text-white text-lg sm:text-xl md:text-2xl mb-5 sm:mb-6 drop-shadow-lg max-w-2xl mx-auto font-light">
+            <p className="text-white text-lg sm:text-xl md:text-2xl mb-5 sm:mb-6 drop-shadow-lg max-w-2xl ml-auto font-light">
               Complete your order and we'll prepare it for you
             </p>
             
@@ -460,26 +474,8 @@ const Checkout = () => {
               {/* <!-- checkout left --> */}
               <div className="lg:max-w-[670px] w-full">
                 {/* <!-- billing details --> */}
-                <Billing />
+                <Billing onVoucherApplied={setVoucherDiscount} />
 
-                {/* <!-- delivery notes --> */}
-                <div className="bg-white shadow-xl rounded-2xl p-5 sm:p-6 lg:p-8.5 mt-5 sm:mt-7.5 border border-gray-100">
-                  <div>
-                    <label htmlFor="notes" className="block mb-3 font-medium text-dark">
-                      Delivery Notes (optional)
-                    </label>
-
-                    <textarea
-                      name="notes"
-                      id="notes"
-                      rows={5}
-                      placeholder="Any special instructions for delivery, e.g., call before arrival, leave at gate, etc."
-                      className="rounded-xl border-2 border-gray-300 bg-white placeholder:text-dark-5 w-full p-4 sm:p-5 outline-none duration-200 focus:border-gold-crayola focus:shadow-lg resize-none text-sm sm:text-base"
-                      onFocus={(e) => e.currentTarget.style.borderColor = 'var(--gold-crayola)'}
-                      onBlur={(e) => e.currentTarget.style.borderColor = '#d1d5db'}
-                    ></textarea>
-                  </div>
-                </div>
               </div>
 
               {/* <!-- checkout right --> */}
@@ -524,15 +520,102 @@ const Checkout = () => {
                       ))}
                     </div>
 
+                    {/* Voucher Section */}
+                    <div className="bg-gradient-to-r from-gold-crayola/10 to-gold-crayola/5 border-2 border-gold-crayola/30 rounded-2xl p-4 mt-4">
+                      <label className="block mb-2 font-semibold text-dark text-xs sm:text-sm">
+                        Have a Voucher Code?
+                      </label>
+                      
+                      {voucherDiscount > 0 ? (
+                        <div className="bg-green-100 border-2 border-green-500 rounded-lg p-3 flex items-center justify-between">
+                          <div className="flex items-center gap-2 flex-1">
+                            <svg className="w-4 h-4 text-green-600 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                            </svg>
+                            <div className="flex-1 min-w-0">
+                              <p className="font-semibold text-green-800 text-xs">Applied!</p>
+                              <p className="text-xs text-green-700 truncate">Save GHS {voucherDiscount.toFixed(2)}</p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setVoucherDiscount(0)}
+                            className="text-red-600 hover:text-red-800 font-bold text-xs ml-2 flex-shrink-0"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex gap-1.5">
+                          <input
+                            type="text"
+                            placeholder="Code"
+                            id="checkoutVoucherCode"
+                            className="flex-1 rounded-lg border-2 border-gray-300 bg-white placeholder:text-dark-5 py-2 px-3 outline-none duration-200 focus:border-gold-crayola text-xs sm:text-sm"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const codeInput = document.getElementById('checkoutVoucherCode') as HTMLInputElement;
+                              const code = codeInput?.value.toUpperCase();
+                              const VALID_VOUCHERS: Record<string, { discount: number }> = {
+                                'SAVE10': { discount: 10 },
+                                'SAVE20': { discount: 20 },
+                                'FLAT50': { discount: 50 },
+                                'FLAT100': { discount: 100 },
+                                'WELCOME': { discount: 15 },
+                              };
+                              if (code && VALID_VOUCHERS[code]) {
+                                setVoucherDiscount(VALID_VOUCHERS[code].discount);
+                                if (codeInput) codeInput.value = '';
+                              }
+                            }}
+                            style={{ backgroundColor: 'var(--gold-crayola)' }}
+                            className="px-3 py-2 rounded-lg font-semibold text-dark hover:shadow-lg transition-all duration-200 text-xs flex-shrink-0"
+                          >
+                            Apply
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
                     {/* <!-- total --> */}
-                    <div className="flex items-center justify-between pt-6 pb-4 border-t-2 border-gray-300 mt-4 bg-gray-50 -mx-4 sm:-mx-8.5 px-4 sm:px-8.5 rounded-b-xl">
-                      <div>
-                        <p className="font-bold text-xl sm:text-2xl text-dark">Total</p>
-                      </div>
-                      <div>
-                        <p className="font-bold text-2xl sm:text-3xl text-right" style={{ color: 'var(--gold-crayola)' }}>
-                          GHC {totalPrice.toFixed(2)}
-                        </p>
+                    <div className="pt-6 pb-4 border-t-2 border-gray-300 mt-4 bg-gray-50 -mx-4 sm:-mx-8.5 px-4 sm:px-8.5 rounded-b-xl">
+                      {voucherDiscount > 0 && (
+                        <div className="flex items-center justify-between mb-3 pb-3 border-b border-gray-300">
+                          <div>
+                            <p className="font-semibold text-dark">Subtotal</p>
+                          </div>
+                          <div>
+                            <p className="font-semibold text-right text-dark">
+                              GHC {totalPrice.toFixed(2)}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                      
+                      {voucherDiscount > 0 && (
+                        <div className="flex items-center justify-between mb-3 pb-3 border-b border-green-300 bg-green-50 -mx-4 sm:-mx-8.5 px-4 sm:px-8.5 py-3">
+                          <div>
+                            <p className="font-semibold text-green-700">Voucher Discount</p>
+                          </div>
+                          <div>
+                            <p className="font-bold text-right text-green-700">
+                              - GHC {voucherDiscount.toFixed(2)}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                      
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-bold text-xl sm:text-2xl text-dark">Total</p>
+                        </div>
+                        <div>
+                          <p className="font-bold text-2xl sm:text-3xl text-right" style={{ color: 'var(--gold-crayola)' }}>
+                            GHC {(totalPrice - voucherDiscount).toFixed(2)}
+                          </p>
+                        </div>
                       </div>
                     </div>
                   </div>

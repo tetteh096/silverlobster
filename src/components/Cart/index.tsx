@@ -35,7 +35,7 @@ const Cart = () => {
         {/* Background Image */}
         <div className="absolute inset-0 w-full h-full">
           <Image
-            src="/images/hero/hero2.jpg"
+            src="/images/top-view-vegetable-soup-with-meat-inside-plate-grey.jpg"
             alt="Shopping Cart"
             fill
             className="object-cover"

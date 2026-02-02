@@ -3,8 +3,8 @@
 import React, { useState } from "react";
 import Image from "next/image";
 
-// Ghana: 0208206982 → 233208206982 (drop leading 0, add country code, no + in URL)
-const WHATSAPP_NUMBER = "233208206982";
+// Ghana: 0594556984 → 233594556984 (drop leading 0, add country code, no + in URL)
+const WHATSAPP_NUMBER = "233594556984";
 const DEFAULT_MESSAGE = "Hi! I'd like to order or ask about your menu.";
 
 export default function WhatsAppChat() {

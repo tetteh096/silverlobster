@@ -64,19 +64,7 @@ const HowItWorks = () => {
         <div className="text-center mt-10">
           <Link
             href="/shop-with-sidebar"
-            className="inline-flex font-medium text-lg py-3.5 px-10 rounded-lg ease-out duration-200 hover:shadow-lg"
-            style={{
-              backgroundColor: "var(--gold-crayola)",
-              color: "var(--black)",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = "var(--gold-crayola)";
-              e.currentTarget.style.filter = "brightness(1.1)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = "var(--gold-crayola)";
-              e.currentTarget.style.filter = "none";
-            }}
+            className="inline-flex font-medium text-lg text-white py-3.5 px-10 rounded-lg ease-out duration-200 hover:shadow-lg bg-blue hover:bg-blue-dark"
           >
             Start ordering
           </Link>

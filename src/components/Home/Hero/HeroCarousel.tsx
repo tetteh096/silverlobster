@@ -29,7 +29,7 @@ const heroSlides = [
     title: "Amazing Taste",
     subtitle: "Made to Order",
     description: "Enjoy fresh ingredients prepared with passion and expertise",
-    image: "/images/hero/hero2.jpg",
+    image: "/010bc9e0ebcdebfa3dfb2a7ff0ea4615.jpg",
     buttonText: "View Menu",
     buttonLink: "/shop-with-sidebar",
     overlay: "rgba(0, 0, 0, 0.5)",

@@ -237,7 +237,7 @@ const ShopWithSidebar = () => {
         {/* Background Image */}
         <div className="absolute inset-0 w-full h-full">
           <Image
-            src="/images/hero/hero1.jpg"
+            src="/images/top-view-vegetable-soup-with-meat-inside-plate-grey.jpg"
             alt="Browse Menu"
             fill
             className="object-cover"
@@ -249,8 +249,8 @@ const ShopWithSidebar = () => {
         </div>
 
         {/* Content Overlay */}
-        <div className="relative z-10 h-full flex items-center justify-center pt-20 sm:pt-24">
-          <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0 text-center">
+        <div className="relative z-10 h-full flex items-center justify-end pt-20 sm:pt-24">
+          <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0 text-right">
             <h1 className="font-bold text-white text-4xl sm:text-5xl md:text-6xl lg:text-7xl mb-4 sm:mb-5 drop-shadow-2xl" style={{ fontFamily: 'var(--fontFamily-forum)' }}>
               Browse Menu
             </h1>
@@ -259,7 +259,7 @@ const ShopWithSidebar = () => {
                 {selectedBranch.name}
               </p>
             )}
-            <p className="text-white text-lg sm:text-xl md:text-2xl mb-5 sm:mb-6 drop-shadow-lg max-w-2xl mx-auto font-light">
+            <p className="text-white text-lg sm:text-xl md:text-2xl mb-5 sm:mb-6 drop-shadow-lg max-w-2xl ml-auto font-light">
               Discover our delicious selection of dishes, freshly prepared with passion
             </p>
             

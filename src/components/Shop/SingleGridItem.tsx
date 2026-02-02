@@ -102,76 +102,73 @@ const SingleGridItem = ({ item }: { item: Product }) => {
   const rating = (item as any).rating || 4.5; // Default rating if not available
 
   return (
-    <div className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow duration-300 p-4">
-      {/* Circular Image Container with Animated Dashed Border */}
-      <div className="flex justify-center mb-4">
-        <Link 
-          href={`/shop-details?id=${item.id}`} 
-          onClick={handleProductClick}
-          className="relative w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center"
-        >
-          {/* Animated dashed border SVG - dashes move sequentially */}
-          <svg 
-            className="absolute inset-0 w-full h-full" 
-            viewBox="0 0 144 144"
-            xmlns="http://www.w3.org/2000/svg"
-            style={{
-              transform: 'rotate(-90deg)', // Start from top
-            }}
-          >
-            <circle
-              cx="72"
-              cy="72"
-              r="70"
-              fill="none"
-              stroke="#000000"
-              strokeWidth="2"
-              strokeDasharray="10 10"
-              strokeLinecap="round"
+    <Link 
+      href={`/shop-details?id=${item.id}`} 
+      onClick={handleProductClick}
+      className="block"
+    >
+      <div className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow duration-300 p-4 h-full cursor-pointer">
+        {/* Circular Image Container with Animated Dashed Border */}
+        <div className="flex justify-center mb-4">
+          <div className="relative w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center">
+            {/* Animated dashed border SVG - dashes move sequentially */}
+            <svg 
+              className="absolute inset-0 w-full h-full" 
+              viewBox="0 0 144 144"
+              xmlns="http://www.w3.org/2000/svg"
               style={{
-                strokeDashoffset: 0,
-                animation: 'dash-move 1.5s linear infinite',
+                transform: 'rotate(-90deg)', // Start from top
               }}
-            />
-          </svg>
-          
-          {/* Inner container with image */}
-          <div className="relative w-[calc(100%-8px)] h-[calc(100%-8px)] rounded-full overflow-hidden bg-gray-50 z-10">
-            {hasImage ? (
-              <Image 
-                src={item.imgs.previews[0]} 
-                alt={item.title} 
-                fill
-                className="object-cover"
-                sizes="144px"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
+            >
+              <circle
+                cx="72"
+                cy="72"
+                r="70"
+                fill="none"
+                stroke="#000000"
+                strokeWidth="2"
+                strokeDasharray="10 10"
+                strokeLinecap="round"
+                style={{
+                  strokeDashoffset: 0,
+                  animation: 'dash-move 1.5s linear infinite',
                 }}
               />
-            ) : (
-              <div className="w-full h-full rounded-full bg-gray-100 flex items-center justify-center">
-                <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-              </div>
-            )}
+            </svg>
+            
+            {/* Inner container with image */}
+            <div className="relative w-[calc(100%-8px)] h-[calc(100%-8px)] rounded-full overflow-hidden bg-gray-50 z-10">
+              {hasImage ? (
+                <Image 
+                  src={item.imgs.previews[0]} 
+                  alt={item.title} 
+                  fill
+                  className="object-cover"
+                  sizes="144px"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                />
+              ) : (
+                <div className="w-full h-full rounded-full bg-gray-100 flex items-center justify-center">
+                  <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </div>
+              )}
+            </div>
+            
+            {/* Optional orange dot indicator */}
+            <div className="absolute top-2 right-2 w-3 h-3 bg-orange-500 rounded-full border-2 border-white z-20"></div>
           </div>
-          
-          {/* Optional orange dot indicator */}
-          <div className="absolute top-2 right-2 w-3 h-3 bg-orange-500 rounded-full border-2 border-white z-20"></div>
-        </Link>
-      </div>
+        </div>
 
-      {/* Product Name */}
-      <Link 
-        href={`/shop-details?id=${item.id}`} 
-        onClick={handleProductClick}
-        className="block text-center mb-2"
-      >
-        <h3 className="font-bold text-base sm:text-lg text-dark mb-2 hover:text-red-600 transition-colors">
-          {item.title}
-        </h3>
-      </Link>
+        {/* Product Name */}
+        <div className="text-center mb-2">
+          <h3 className="font-bold text-base sm:text-lg text-dark mb-2 hover:text-red-600 transition-colors">
+            {item.title}
+          </h3>
+        </div>
 
       {/* Star Rating */}
       <div className="flex items-center justify-center gap-1 mb-2">
@@ -187,10 +184,13 @@ const SingleGridItem = ({ item }: { item: Product }) => {
         </div>
       </div>
 
-      {/* ORDER NOW Button */}
-      <button
-        onClick={handleAddToCart}
-        className="w-full bg-pink-500 hover:bg-pink-600 text-white font-semibold py-2.5 px-4 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2 uppercase text-sm"
+      {/* ORDER NOW Button - navigate to product details */}
+      <div
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        className="w-full bg-pink-500 hover:bg-pink-600 text-white font-semibold py-2.5 px-4 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2 uppercase text-sm cursor-pointer"
       >
         <svg
           className="w-4 h-4"
@@ -206,8 +206,9 @@ const SingleGridItem = ({ item }: { item: Product }) => {
           />
         </svg>
         Order Now
-      </button>
-    </div>
+      </div>
+      </div>
+    </Link>
   );
 };
 

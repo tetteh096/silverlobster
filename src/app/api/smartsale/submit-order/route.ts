@@ -23,6 +23,7 @@ interface FormData {
   location: string;
   orderType: 'delivery' | 'pickup' | 'dine-in';
   deliveryNotes: string;
+  eta?: string;
 }
 
 interface SmartSalePayload {
@@ -197,7 +198,7 @@ export async function POST(request: NextRequest) {
         backOfficeRemarks: {
           address: formData.location || '',
           email: formData.email || '',
-          eta: '12:30', // Default ETA, can be made dynamic
+          eta: formData.eta || '12:30', // Use calculated ETA from form, fallback to default
           phone: formData.phone || '',
           pickup_option: pickupOptionMap[formData.orderType] || 'For Delivery',
         },
