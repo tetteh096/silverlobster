@@ -178,9 +178,8 @@ const Checkout = () => {
       return;
     }
 
-    // Extract voucher discount
-    const discount = parseFloat(formDataObj.get('voucherDiscount') as string) || 0;
-    setVoucherDiscount(discount);
+    // Don't reset voucherDiscount - it's already in state from validation
+    // Keep the existing voucher discount that was set when the promo was validated
 
     setFormData(billingData);
     setError('');
@@ -193,6 +192,14 @@ const Checkout = () => {
     setShowConfirmation(false);
 
     try {
+      console.log('Starting payment with:', {
+        totalPrice,
+        voucherDiscount,
+        finalAmount: totalPrice - voucherDiscount,
+        appliedPromoCode,
+        promoName,
+        discountPercent
+      });
       // Check if Paystack is loaded
       if (!paystackPopRef.current) {
         // Wait for Paystack script to load
@@ -456,7 +463,7 @@ const Checkout = () => {
                     <p className="text-lg font-semibold text-dark-4 mb-3">
                       GHC {totalPrice.toFixed(2)}
                     </p>
-                    <p className="text-sm text-green-600 mb-1 font-medium">Discount ({appliedPromoCode}):</p>
+                    <p className="text-sm text-green-600 mb-1 font-medium">Discount:</p>
                     <p className="text-lg font-semibold text-green-600 mb-3">
                       - GHC {voucherDiscount.toFixed(2)}
                     </p>
@@ -804,7 +811,7 @@ const Checkout = () => {
                           d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
                         />
                       </svg>
-                      Place Order
+                      Confirm and Pay
                     </>
                   )}
                 </button>
