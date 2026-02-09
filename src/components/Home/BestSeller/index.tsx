@@ -7,7 +7,7 @@ import { foodData } from "./foodData";
 import AnimatedWrapper from "@/components/Common/AnimatedWrapper";
 import { useBranch } from "@/app/context/BranchContext";
 import { MenuItem } from "@/types/smartsale";
-import { transformMenuItemsToProducts } from "@/utils/productTransform";
+import { transformMenuItemsToProducts, sortProductsByStock } from "@/utils/productTransform";
 import { Product } from "@/types/product";
 
 const BestSeller = () => {
@@ -108,14 +108,16 @@ const BestSeller = () => {
           
           // Transform to products and limit to 3
           const transformedProducts = transformMenuItemsToProducts(selectedItems.slice(0, 3));
+          // Sort by stock: in-stock items prioritized
+          const sortedProducts = sortProductsByStock(transformedProducts);
           
           // If we have fewer than 3 products, fill with fallback unrated products
-          if (transformedProducts.length < 3) {
-            const fallbackNeeded = 3 - transformedProducts.length;
+          if (sortedProducts.length < 3) {
+            const fallbackNeeded = 3 - sortedProducts.length;
             const fallbackProducts = foodData.slice(0, fallbackNeeded);
-            setTopItems([...transformedProducts, ...fallbackProducts]);
+            setTopItems([...sortedProducts, ...fallbackProducts]);
           } else {
-            setTopItems(transformedProducts);
+            setTopItems(sortedProducts);
           }
         } else {
           // Keep default items if API fails or no items

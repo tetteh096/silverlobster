@@ -48,3 +48,18 @@ export function transformMenuItemToProduct(menuItem: MenuItem, index: number): P
 export function transformMenuItemsToProducts(menuItems: MenuItem[]): Product[] {
   return menuItems.map((item, index) => transformMenuItemToProduct(item, index));
 }
+
+/**
+ * Sort products - In Stock first, then Out of Stock
+ * This improves UX by showing available items first
+ */
+export function sortProductsByStock(products: Product[]): Product[] {
+  return products.sort((a, b) => {
+    // Get stock status (in stock = qty > 0, out of stock = qty <= 0)
+    const aInStock = (a.quantityAvailable !== undefined && a.quantityAvailable > 0) ? 1 : 0;
+    const bInStock = (b.quantityAvailable !== undefined && b.quantityAvailable > 0) ? 1 : 0;
+    
+    // Sort: in stock items (1) first, then out of stock (0)
+    return bInStock - aInStock;
+  });
+}

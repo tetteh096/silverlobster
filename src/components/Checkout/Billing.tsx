@@ -169,6 +169,11 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
             Address <span className="text-red-600">*</span>
           </label>
 
+          {/* Map Location Picker */}
+          <div className="mb-3">
+            <MapLocationPicker onLocationSelect={handleLocationSelect} initialAddress={addressValue} />
+          </div>
+
           <input
             type="text"
             name="location"
@@ -184,11 +189,6 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
           <p className="text-xs sm:text-sm text-dark-4 mt-2">
             Please provide your complete address including area, landmark, or directions
           </p>
-
-          {/* Map Location Picker */}
-          <div className="mt-3">
-            <MapLocationPicker onLocationSelect={handleLocationSelect} initialAddress={addressValue} />
-          </div>
         </div>
 
         <div className="mb-5 sm:mb-6">

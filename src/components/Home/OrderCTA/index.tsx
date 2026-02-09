@@ -8,8 +8,8 @@ const OrderCTA = () => {
       <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0">
         <div className="relative rounded-2xl overflow-hidden">
           <Image
-            src="/images/We-Deliver-within-minutes.png"
-            alt="We Deliver Within Minutes - Order online, free delivery within KNUST"
+            src="/mobile.jpg"
+            alt="Get up to 20% Off On our App Today - Download the App"
             width={1170}
             height={400}
             className="w-full h-auto object-cover object-center"

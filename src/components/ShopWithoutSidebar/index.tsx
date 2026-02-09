@@ -9,7 +9,7 @@ import CustomSelect from "../ShopWithSidebar/CustomSelect";
 import shopData from "../Shop/shopData";
 import { useBranch } from "@/app/context/BranchContext";
 import { Product } from "@/types/product";
-import { transformMenuItemsToProducts } from "@/utils/productTransform";
+import { transformMenuItemsToProducts, sortProductsByStock } from "@/utils/productTransform";
 
 const ShopWithoutSidebar = () => {
   const [productStyle, setProductStyle] = useState("grid");
@@ -35,7 +35,9 @@ const ShopWithoutSidebar = () => {
         if (data.success && data.menu) {
           console.log('✅ Menu loaded:', data.menu.length, 'items from', selectedBranch.name);
           const transformedProducts = transformMenuItemsToProducts(data.menu);
-          setProducts(transformedProducts);
+          // Sort products: in-stock first, then out-of-stock
+          const sortedProducts = sortProductsByStock(transformedProducts);
+          setProducts(sortedProducts);
         } else {
           console.error('❌ Failed to load menu:', data);
           setError('Failed to load menu');

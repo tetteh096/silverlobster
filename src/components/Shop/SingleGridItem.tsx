@@ -71,6 +71,9 @@ const StarRating = ({ rating = 4.5 }: { rating?: number }) => {
 const SingleGridItem = ({ item }: { item: Product }) => {
   const dispatch = useDispatch<AppDispatch>();
 
+  // Check if item is out of stock
+  const isOutOfStock = item.quantityAvailable !== undefined && item.quantityAvailable <= 0;
+
   const handleProductClick = () => {
     dispatch(updateproductDetails({ ...item }));
   };
@@ -78,6 +81,12 @@ const SingleGridItem = ({ item }: { item: Product }) => {
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    
+    if (isOutOfStock) {
+      alert('This item is currently out of stock');
+      return;
+    }
+
     dispatch(
       addItemToCart({
         ...item,
@@ -107,9 +116,9 @@ const SingleGridItem = ({ item }: { item: Product }) => {
       onClick={handleProductClick}
       className="block"
     >
-      <div className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow duration-300 p-4 h-full cursor-pointer">
+      <div className={`bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow duration-300 p-4 h-full cursor-pointer ${isOutOfStock ? 'opacity-60' : ''}`}>
         {/* Circular Image Container with Animated Dashed Border */}
-        <div className="flex justify-center mb-4">
+        <div className="flex justify-center mb-4 relative">
           <div className="relative w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center">
             {/* Animated dashed border SVG - dashes move sequentially */}
             <svg 
@@ -158,14 +167,25 @@ const SingleGridItem = ({ item }: { item: Product }) => {
               )}
             </div>
             
+            {/* Out of Stock Badge */}
+            {isOutOfStock && (
+              <div className="absolute inset-0 rounded-full bg-black/40 flex items-center justify-center z-20">
+                <span className="bg-red-600 text-white px-3 py-1 rounded-full font-bold text-sm">
+                  Out of Stock
+                </span>
+              </div>
+            )}
+            
             {/* Optional orange dot indicator */}
-            <div className="absolute top-2 right-2 w-3 h-3 bg-orange-500 rounded-full border-2 border-white z-20"></div>
+            {!isOutOfStock && (
+              <div className="absolute top-2 right-2 w-3 h-3 bg-orange-500 rounded-full border-2 border-white z-20"></div>
+            )}
           </div>
         </div>
 
         {/* Product Name */}
         <div className="text-center mb-2">
-          <h3 className="font-bold text-base sm:text-lg text-dark mb-2 hover:text-red-600 transition-colors">
+          <h3 className={`font-bold text-base sm:text-lg mb-2 hover:text-red-600 transition-colors ${isOutOfStock ? 'text-gray-400' : 'text-dark'}`}>
             {item.title}
           </h3>
         </div>
@@ -177,20 +197,22 @@ const SingleGridItem = ({ item }: { item: Product }) => {
 
       {/* Price with Red Text */}
       <div className="text-center mb-4">
-        <div className="inline-block bg-white border-2 border-red-600 px-4 py-2.5 rounded-lg shadow-md">
-          <span className="text-xl sm:text-2xl font-bold text-red-600">
+        <div className={`inline-block border-2 px-4 py-2.5 rounded-lg shadow-md ${isOutOfStock ? 'bg-gray-100 border-gray-300' : 'bg-white border-red-600'}`}>
+          <span className={`text-xl sm:text-2xl font-bold ${isOutOfStock ? 'text-gray-400' : 'text-red-600'}`}>
             GHC {item.discountedPrice}
           </span>
         </div>
       </div>
 
-      {/* ORDER NOW Button - navigate to product details */}
-      <div
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-        }}
-        className="w-full bg-pink-500 hover:bg-pink-600 text-white font-semibold py-2.5 px-4 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2 uppercase text-sm cursor-pointer"
+      {/* ORDER NOW Button - navigate to product details or show out of stock */}
+      <button
+        onClick={handleAddToCart}
+        disabled={isOutOfStock}
+        className={`w-full font-semibold py-2.5 px-4 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2 uppercase text-sm ${
+          isOutOfStock 
+            ? 'bg-gray-300 text-gray-600 cursor-not-allowed' 
+            : 'bg-pink-500 hover:bg-pink-600 text-white cursor-pointer'
+        }`}
       >
         <svg
           className="w-4 h-4"
@@ -205,8 +227,8 @@ const SingleGridItem = ({ item }: { item: Product }) => {
             d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
           />
         </svg>
-        Order Now
-      </div>
+        {isOutOfStock ? 'Out of Stock' : 'Order Now'}
+      </button>
       </div>
     </Link>
   );

@@ -15,11 +15,18 @@ export async function GET(request: NextRequest) {
     const paystackSecretKey = process.env.PAYSTACK_SECRET_KEY;
 
     if (!paystackSecretKey) {
+      console.error('PAYSTACK_SECRET_KEY not configured in environment variables');
       return NextResponse.json(
         { success: false, error: 'Paystack secret key not configured' },
         { status: 500 }
       );
     }
+
+    console.log('Verifying Paystack transaction:', {
+      reference,
+      secretKeyLength: paystackSecretKey.length,
+      secretKeyPrefix: paystackSecretKey.substring(0, 10)
+    });
 
     // Verify Paystack transaction
     const response = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
@@ -32,7 +39,11 @@ export async function GET(request: NextRequest) {
 
     if (!response.ok) {
       const error = await response.json();
-      console.error('Paystack verification error:', error);
+      console.error('Paystack verification error:', {
+        status: response.status,
+        statusText: response.statusText,
+        error: error
+      });
       return NextResponse.json(
         { success: false, error: error.message || 'Failed to verify payment' },
         { status: response.status }

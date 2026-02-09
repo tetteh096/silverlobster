@@ -55,7 +55,7 @@ const Checkout = () => {
     if (typeof window !== 'undefined' && window.PaystackPop) {
       paystackPopRef.current = new window.PaystackPop();
     }
-    
+
     // Clear voucher input field on mount - aggressive clearing
     const clearVoucherField = () => {
       const voucherInput = document.getElementById('checkoutVoucherCode') as HTMLInputElement;
@@ -65,7 +65,7 @@ const Checkout = () => {
         voucherInput.setAttribute('value', '');
       }
     };
-    
+
     clearVoucherField();
     setTimeout(clearVoucherField, 100);
     setTimeout(clearVoucherField, 500);
@@ -113,7 +113,7 @@ const Checkout = () => {
         setPromoName(data.data.promoName || '');
         setDiscountPercent(data.data.discountPercent || 0);
         setVoucherError('');
-        
+
         // Clear input
         const codeInput = document.getElementById('checkoutVoucherCode') as HTMLInputElement;
         if (codeInput) codeInput.value = '';
@@ -142,9 +142,9 @@ const Checkout = () => {
     setVoucherError('');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     // Validate branch selection
     if (!selectedBranch) {
       setError('Please select a branch before checkout');
@@ -154,7 +154,7 @@ const Checkout = () => {
     // Get form data from the form
     const form = e.currentTarget as HTMLFormElement;
     const formDataObj = new FormData(form);
-    
+
     const billingData: FormData = {
       customerName: formDataObj.get('customerName') as string || '',
       phone: formDataObj.get('phone') as string || '',
@@ -175,6 +175,43 @@ const Checkout = () => {
 
     if (billingData.orderType === 'delivery' && !billingData.location) {
       setError('Please provide your delivery location');
+      return;
+    }
+
+    // Check inventory availability before proceeding
+    try {
+      const menuResponse = await fetch(`/api/menu?storeID=${selectedBranch.id}`);
+      const menuData = await menuResponse.json();
+
+      if (menuData.success && menuData.menu) {
+        // Create a map of available quantities
+        const availableItems: Record<string, number> = {};
+        menuData.menu.forEach((item: any) => {
+          availableItems[item.id.toString()] = item.quantityAvailable || 0;
+        });
+
+        // Check each cart item against available inventory
+        const unavailableItems: string[] = [];
+        cartItems.forEach(cartItem => {
+          const itemId = cartItem.id.toString();
+          const availableQty = availableItems[itemId];
+
+          if (availableQty === undefined || availableQty < cartItem.quantity) {
+            const available = availableQty || 0;
+            unavailableItems.push(
+              `${cartItem.title} (requested: ${cartItem.quantity}, available: ${available})`
+            );
+          }
+        });
+
+        if (unavailableItems.length > 0) {
+          setError(`The following items are no longer available in the requested quantity:\n\n${unavailableItems.join('\n')}\n\nPlease update your cart and try again.`);
+          return;
+        }
+      }
+    } catch (err) {
+      console.error('Failed to verify inventory:', err);
+      setError('Failed to verify item availability. Please try again.');
       return;
     }
 
@@ -208,7 +245,7 @@ const Checkout = () => {
           await new Promise(resolve => setTimeout(resolve, 200));
           attempts++;
         }
-        
+
         if (!window.PaystackPop) {
           throw new Error('Paystack payment gateway is not loaded. Please refresh the page.');
         }
@@ -269,7 +306,7 @@ const Checkout = () => {
 
               // Get bin list from selected branch
               const binCount = parseInt(selectedBranch.inventory?.binCount || '0');
-              const binList = selectedBranch.inventory?.binList || 
+              const binList = selectedBranch.inventory?.binList ||
                 Array.from({ length: binCount }, (_, i) => `bin${i}`);
 
               // Submit order to SmartSale
@@ -410,11 +447,11 @@ const Checkout = () => {
             <p className="text-white text-lg sm:text-xl md:text-2xl mb-5 sm:mb-6 drop-shadow-lg max-w-2xl ml-auto font-light">
               Complete your order and we'll prepare it for you
             </p>
-            
+
             {/* Breadcrumb */}
             <div className="flex items-center justify-center gap-2 text-sm sm:text-base">
-              <Link 
-                href="/" 
+              <Link
+                href="/"
                 className="text-white/90 hover:text-gold-crayola transition-colors duration-200"
                 style={{ color: 'var(--white)' }}
               >
@@ -426,7 +463,7 @@ const Checkout = () => {
           </div>
         </div>
       </div>
-      
+
       {/* Confirmation Modal */}
       {showConfirmation && (
         <div className="fixed inset-0 bg-black bg-opacity-60 z-[300] flex items-center justify-center p-4 backdrop-blur-sm">
@@ -453,7 +490,7 @@ const Checkout = () => {
               <p className="text-base text-dark-4 mb-5">
                 Are you sure you want to place this order?
               </p>
-              <div className="bg-gradient-to-r rounded-xl p-5 mb-5 text-left border-2" style={{ 
+              <div className="bg-gradient-to-r rounded-xl p-5 mb-5 text-left border-2" style={{
                 background: 'linear-gradient(135deg, var(--eerie-black-1) 0%, var(--eerie-black-2) 100%)',
                 borderColor: 'var(--gold-crayola)'
               }}>
@@ -486,7 +523,7 @@ const Checkout = () => {
               <button
                 onClick={handleConfirmOrder}
                 className="flex-1 py-3.5 px-4 rounded-xl font-semibold text-black hover:shadow-xl transform hover:-translate-y-1 transition-all duration-200"
-                style={{ 
+                style={{
                   backgroundColor: 'var(--gold-crayola)',
                   minHeight: '44px',
                   boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
@@ -501,14 +538,14 @@ const Checkout = () => {
 
       {/* Success Message Modal */}
       {showSuccess && (
-        <div 
+        <div
           className="fixed inset-0 bg-black bg-opacity-60 z-[300] flex items-center justify-center p-4 backdrop-blur-sm"
           onClick={(e) => {
             // Prevent closing modal by clicking outside - user must click "Okay"
             e.stopPropagation();
           }}
         >
-          <div 
+          <div
             className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 sm:p-8 transform transition-all text-center animate-scaleIn border border-gray-100"
             onClick={(e) => e.stopPropagation()}
           >
@@ -536,7 +573,7 @@ const Checkout = () => {
             <p className="text-sm text-dark-4 mb-6">
               Your order has been placed successfully. We will contact you when your order is ready.
             </p>
-            <div className="bg-gradient-to-r rounded-xl p-5 mb-6 border-2" style={{ 
+            <div className="bg-gradient-to-r rounded-xl p-5 mb-6 border-2" style={{
               background: 'linear-gradient(135deg, var(--eerie-black-1) 0%, var(--eerie-black-2) 100%)',
               borderColor: 'var(--gold-crayola)'
             }}>
@@ -551,7 +588,7 @@ const Checkout = () => {
                 router.push('/');
               }}
               className="w-full py-3.5 px-6 rounded-xl font-semibold text-black hover:shadow-xl transform hover:-translate-y-1 transition-all duration-200"
-              style={{ 
+              style={{
                 backgroundColor: 'var(--gold-crayola)',
                 boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
               }}
@@ -566,7 +603,7 @@ const Checkout = () => {
       {isSubmitting && (
         <div className="fixed inset-0 bg-black bg-opacity-50 z-[250] flex items-center justify-center">
           <div className="bg-white rounded-2xl shadow-2xl p-8 text-center">
-            <div className="w-16 h-16 border-4 border-gold-crayola border-t-transparent rounded-full animate-spin mx-auto mb-4" style={{ 
+            <div className="w-16 h-16 border-4 border-gold-crayola border-t-transparent rounded-full animate-spin mx-auto mb-4" style={{
               borderColor: 'var(--gold-crayola)',
               borderTopColor: 'transparent'
             }}></div>
@@ -585,17 +622,11 @@ const Checkout = () => {
           <form onSubmit={handleSubmit} autoComplete="off">
             <div className="flex flex-col lg:flex-row gap-5 sm:gap-7.5 xl:gap-11">
               {/* <!-- checkout left --> */}
-              <div className="lg:max-w-[670px] w-full">
-                {/* <!-- billing details --> */}
-                <Billing onVoucherApplied={setVoucherDiscount} />
-
-              </div>
-
-              {/* <!-- checkout right --> */}
+              {/* <!-- checkout left --> */}
               <div className="lg:max-w-[455px] w-full">
                 {/* <!-- order list box --> */}
                 <div className="bg-white shadow-xl rounded-2xl overflow-hidden border border-gray-100 sticky top-4">
-                  <div className="border-b border-gray-200 py-5 sm:py-6 px-4 sm:px-8.5 bg-gradient-to-r" style={{ 
+                  <div className="border-b border-gray-200 py-5 sm:py-6 px-4 sm:px-8.5 bg-gradient-to-r" style={{
                     background: 'linear-gradient(135deg, var(--eerie-black-1) 0%, var(--eerie-black-2) 100%)',
                   }}>
                     <h3 className="font-bold text-lg sm:text-xl text-dark" style={{ fontFamily: 'var(--fontFamily-forum)' }}>
@@ -638,7 +669,7 @@ const Checkout = () => {
                       <label className="block mb-2 font-semibold text-dark text-xs sm:text-sm">
                         Have a Voucher Code?
                       </label>
-                      
+
                       {voucherDiscount > 0 ? (
                         <div className="bg-green-100 border-2 border-green-500 rounded-lg p-3 flex items-center justify-between">
                           <div className="flex items-center gap-2 flex-1">
@@ -727,7 +758,7 @@ const Checkout = () => {
                           </div>
                         </div>
                       )}
-                      
+
                       {voucherDiscount > 0 && (
                         <div className="flex items-center justify-between mb-3 pb-3 border-b border-green-300 bg-green-50 -mx-4 sm:-mx-8.5 px-4 sm:px-8.5 py-3">
                           <div>
@@ -740,7 +771,7 @@ const Checkout = () => {
                           </div>
                         </div>
                       )}
-                      
+
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="font-bold text-xl sm:text-2xl text-dark">Total</p>
@@ -754,6 +785,12 @@ const Checkout = () => {
                     </div>
                   </div>
                 </div>
+              </div>
+
+              {/* <!-- checkout right --> */}
+              <div className="lg:max-w-[670px] w-full">
+                {/* <!-- billing details --> */}
+                <Billing onVoucherApplied={setVoucherDiscount} />
 
                 {/* <!-- payment info --> */}
                 <div className="bg-white shadow-xl rounded-2xl p-5 sm:p-6 mt-5 sm:mt-7.5 border border-gray-100">
@@ -786,7 +823,7 @@ const Checkout = () => {
                   type="submit"
                   disabled={isSubmitting || showConfirmation || showSuccess}
                   className="w-full flex justify-center items-center gap-2 font-semibold text-black py-4 px-6 rounded-xl ease-out duration-200 hover:shadow-xl transform hover:-translate-y-1 transition-all mt-7.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
-                  style={{ 
+                  style={{
                     backgroundColor: 'var(--gold-crayola)',
                     boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
                   }}

@@ -13,6 +13,9 @@ import Image from "next/image";
 const SingleListItem = ({ item }: { item: Product }) => {
   const dispatch = useDispatch<AppDispatch>();
 
+  // Check if item is out of stock
+  const isOutOfStock = item.quantityAvailable !== undefined && item.quantityAvailable <= 0;
+
   const handleProductClick = () => {
     // Store full product data in Redux for product details page
     dispatch(updateproductDetails({ ...item }));
@@ -22,6 +25,12 @@ const SingleListItem = ({ item }: { item: Product }) => {
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    
+    if (isOutOfStock) {
+      alert('This item is currently out of stock');
+      return;
+    }
+
     dispatch(
       addItemToCart({
         ...item,
@@ -43,7 +52,7 @@ const SingleListItem = ({ item }: { item: Product }) => {
   };
 
   return (
-    <div className="group rounded-lg bg-white shadow-1">
+    <div className={`group rounded-lg bg-white shadow-1 ${isOutOfStock ? 'opacity-60' : ''}`}>
       <Link 
         href={`/shop-details?id=${item.id}`} 
         onClick={handleProductClick}
@@ -72,13 +81,27 @@ const SingleListItem = ({ item }: { item: Product }) => {
             </div>
           )}
 
+          {/* Out of Stock Badge */}
+          {isOutOfStock && (
+            <div className="absolute inset-0 bg-black/40 flex items-center justify-center z-20">
+              <span className="bg-red-600 text-white px-3 py-1 rounded-full font-bold text-sm">
+                Out of Stock
+              </span>
+            </div>
+          )}
+
           {/* Add to Cart and Favorite buttons - only visible on hover */}
           <div className="absolute left-0 bottom-0 translate-y-full w-full flex items-center justify-center gap-2.5 pb-5 ease-linear duration-200 group-hover:translate-y-0 z-10">
             <button
               onClick={handleAddToCart}
-              className="inline-flex font-medium text-custom-sm py-[7px] px-5 rounded-[5px] bg-blue text-white ease-out duration-200 hover:bg-blue-dark"
+              disabled={isOutOfStock}
+              className={`inline-flex font-medium text-custom-sm py-[7px] px-5 rounded-[5px] ease-out duration-200 ${
+                isOutOfStock 
+                  ? 'bg-gray-300 text-gray-600 cursor-not-allowed' 
+                  : 'bg-blue text-white hover:bg-blue-dark'
+              }`}
             >
-              Add to cart
+              {isOutOfStock ? 'Out of Stock' : 'Add to cart'}
             </button>
 
             <button

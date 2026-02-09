@@ -14,7 +14,7 @@ import { useSearchParams } from "next/navigation";
 import { useBranch } from "@/app/context/BranchContext";
 import { Product } from "@/types/product";
 import { MenuItem } from "@/types/smartsale";
-import { transformMenuItemsToProducts } from "@/utils/productTransform";
+import { transformMenuItemsToProducts, sortProductsByStock } from "@/utils/productTransform";
 
 const ShopWithSidebar = () => {
   const searchParams = useSearchParams();
@@ -74,8 +74,10 @@ const ShopWithSidebar = () => {
         if (data.success && data.menu) {
           console.log('✅ Menu loaded:', data.menu.length, 'items from', selectedBranch.name);
           const transformedProducts = transformMenuItemsToProducts(data.menu);
-          setProducts(transformedProducts);
-          setFilteredProducts(transformedProducts);
+          // Sort products: in-stock first, then out-of-stock
+          const sortedProducts = sortProductsByStock(transformedProducts);
+          setProducts(sortedProducts);
+          setFilteredProducts(sortedProducts);
         } else {
           console.error('❌ Failed to load menu:', data);
           setError('Failed to load menu');

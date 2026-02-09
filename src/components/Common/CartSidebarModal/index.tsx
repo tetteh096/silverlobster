@@ -37,9 +37,8 @@ const CartSidebarModal = () => {
 
   return (
     <div
-      className={`fixed top-0 left-0 z-99999 overflow-y-auto no-scrollbar w-full h-screen bg-dark/70 ease-linear duration-300 ${
-        isCartModalOpen ? "translate-x-0" : "translate-x-full"
-      }`}
+      className={`fixed top-0 left-0 z-99999 overflow-y-auto no-scrollbar w-full h-screen bg-dark/70 ease-linear duration-300 ${isCartModalOpen ? "translate-x-0" : "translate-x-full"
+        }`}
     >
       <div className="flex items-center justify-end">
         <div className="w-full max-w-[500px] shadow-1 px-4 sm:px-7.5 lg:px-11 relative modal-content" style={{ backgroundColor: 'var(--eerie-black-1)' }}>
@@ -103,7 +102,7 @@ const CartSidebarModal = () => {
                 onClick={() => closeCartModal()}
                 href="/cart"
                 className="w-full flex justify-center font-medium py-[13px] px-6 rounded-md ease-out duration-200"
-                style={{ 
+                style={{
                   backgroundColor: 'var(--eerie-black-2)',
                   color: 'var(--black)',
                   border: '1px solid var(--black-alpha-15)'
@@ -115,14 +114,14 @@ const CartSidebarModal = () => {
                   e.currentTarget.style.backgroundColor = 'var(--eerie-black-2)';
                 }}
               >
-                View Cart
+                Browse Cart
               </Link>
 
               <Link
                 onClick={() => closeCartModal()}
                 href="/checkout"
                 className="w-full flex justify-center font-medium py-[13px] px-6 rounded-md ease-out duration-200"
-                style={{ 
+                style={{
                   backgroundColor: 'var(--black)',
                   color: 'var(--white)'
                 }}

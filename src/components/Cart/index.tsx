@@ -1,7 +1,5 @@
 "use client";
 import React from "react";
-import Discount from "./Discount";
-import DeliveryOption from "./DeliveryOption";
 import OrderSummary from "./OrderSummary";
 import { useAppSelector, useAppDispatch } from "@/redux/store";
 import { removeAllItemsFromCart, removeItemFromCart, updateCartItemQuantity } from "@/redux/features/cart-slice";
@@ -55,11 +53,11 @@ const Cart = () => {
             <p className="text-white text-lg sm:text-xl md:text-2xl mb-5 sm:mb-6 drop-shadow-lg max-w-2xl mx-auto font-light">
               Review your order and proceed to checkout
             </p>
-            
+
             {/* Breadcrumb */}
             <div className="flex items-center justify-center gap-2 text-sm sm:text-base">
-              <Link 
-                href="/" 
+              <Link
+                href="/"
                 className="text-white/90 hover:text-gold-crayola transition-colors duration-200"
                 style={{ color: 'var(--white)' }}
               >
@@ -84,9 +82,9 @@ const Cart = () => {
                   {cartItems.length} {cartItems.length === 1 ? 'item' : 'items'} in your cart
                 </p>
               </div>
-              <button 
+              <button
                 onClick={handleClearCart}
-                className="font-semibold text-sm sm:text-base transition-all duration-200 hover:opacity-80 px-4 py-2.5 rounded-lg border-2 border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:border-red-300 shadow-sm hover:shadow-md" 
+                className="font-semibold text-sm sm:text-base transition-all duration-200 hover:opacity-80 px-4 py-2.5 rounded-lg border-2 border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:border-red-300 shadow-sm hover:shadow-md"
               >
                 Clear Cart
               </button>
@@ -97,7 +95,7 @@ const Cart = () => {
               <div className="w-full overflow-x-auto">
                 <div className="min-w-[1170px]">
                   {/* <!-- table header --> */}
-                  <div className="flex items-center py-6 px-7.5 bg-gradient-to-r border-b-2 border-gray-200" style={{ 
+                  <div className="flex items-center py-6 px-7.5 bg-gradient-to-r border-b-2 border-gray-200" style={{
                     background: 'linear-gradient(135deg, var(--eerie-black-1) 0%, var(--eerie-black-2) 100%)',
                   }}>
                     <div className="min-w-[400px]">
@@ -137,9 +135,9 @@ const Cart = () => {
                   <div key={key} className="bg-white rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-300 p-4 border border-gray-100">
                     <div className="flex gap-4 mb-4">
                       <div className="relative flex-shrink-0 w-20 h-20 sm:w-24 sm:h-24 rounded-xl bg-gray-2 overflow-hidden shadow-md ring-1 ring-gray-200">
-                        <Image 
+                        <Image
                           fill
-                          src={item.imgs?.thumbnails[0]} 
+                          src={item.imgs?.thumbnails[0]}
                           alt={item.title}
                           className="object-cover"
                           sizes="96px"
@@ -163,7 +161,7 @@ const Cart = () => {
                         </svg>
                       </button>
                     </div>
-                    
+
                     <div className="flex items-center justify-between pt-4 border-t-2 border-gray-200">
                       <div className="flex items-center rounded-xl border-2 border-gray-300 shadow-sm hover:shadow-md transition-shadow">
                         <button
@@ -205,12 +203,8 @@ const Cart = () => {
             </div>
 
             <div className="flex flex-col gap-5 sm:gap-7.5 mt-6 sm:mt-9">
-              {/* Delivery Option Section */}
-              <DeliveryOption />
-
-              {/* Discount and Order Summary */}
-              <div className="flex flex-col lg:flex-row gap-5 sm:gap-7.5 xl:gap-11">
-                <Discount />
+              {/* Order Summary */}
+              <div className="flex flex-col lg:flex-row justify-end gap-5 sm:gap-7.5 xl:gap-11">
                 <OrderSummary />
               </div>
             </div>

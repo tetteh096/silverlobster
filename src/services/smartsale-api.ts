@@ -165,9 +165,16 @@ export function transformProduct(
   const mappedCategory = categoryMap[apiCategory] || categoryMap[product.dept] || 'main';
 
   const price = parseFloat(product.price) || 0;
-  const quantity = parseInt(product.qty) || 0;
+  // Parse raw quantity from Firebase
+  const rawQuantity = parseInt(product.qty) || 0;
   
-  // Handle negative quantities (might indicate unlimited or special handling)
+  // Handle inventory logic:
+  // - Positive qty (> 0): IN STOCK with that quantity limit
+  // - Zero qty (= 0): OUT OF STOCK (no data)
+  // - Negative qty (< 0): OUT OF STOCK (was oversold)
+  const quantity = rawQuantity;
+  
+  // Item is out of stock if qty <= 0
   const isOutOfStock = quantity <= 0;
   
   // Use original description, don't auto-generate "STOCK item" etc.
