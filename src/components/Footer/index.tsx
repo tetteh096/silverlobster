@@ -37,13 +37,17 @@ const Footer = () => {
               info@silverlobster.com
             </a>
 
-            <a 
-              href="tel:0208206982" 
-              className="body-4 contact-link"
-              style={{ marginBlock: '6px' }}
-            >
-              Order Now : 0208206982 / 0244256552
-            </a>
+            <div className="flex flex-col items-center justify-center" style={{ marginBlock: '6px' }}>
+              <p className="body-4" style={{ marginBottom: '4px' }}>
+                Order Now: 0241175180 / 0241175835 / 0241175927
+              </p>
+              <a 
+                href="tel:0241175180" 
+                className="body-4 contact-link"
+              >
+                WhatsApp: 0241175180
+              </a>
+            </div>
 
             <p className="body-4" style={{ marginBlockStart: '6px' }}>
               Open : 08:00 am - 10:00 pm

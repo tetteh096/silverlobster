@@ -413,7 +413,7 @@ const Header = () => {
                   24/7 SUPPORT
                 </span>
                 <p className="font-medium text-custom-sm text-dark">
-                  0208206982 / 0244256552
+                  0241175180 / 0241175835 / 0241175927
                 </p>
               </div>
             </div>

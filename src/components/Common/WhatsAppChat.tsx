@@ -7,30 +7,30 @@ import Image from "next/image";
 const AGENTS = [
   {
     id: 1,
-    name: "Bible",
-    role: "Customer Happiness Navigator",
-    number: "233543331145",
+    name: "Support Agent 1",
+    role: "Customer Support",
+    number: "233241175180",
     image: "/whatsapp/bible-png-1751970960.webp",
     status: "Online",
-    message: "Hi Bible, I need help with my order."
+    message: "Hi, I need help with my order."
   },
   {
     id: 2,
-    name: "Dr. Nana Esi",
-    role: "MD, Silver Lobster Food Service",
-    number: "233208205982",
+    name: "Support Agent 2",
+    role: "Customer Support",
+    number: "233241175835",
     image: "/whatsapp/dr-nana-esi-png-1751970724.webp",
     status: "Online",
-    message: "Hi Dr. Nana Esi, I have a question."
+    message: "Hi, I have a question about my order."
   },
   {
     id: 3,
-    name: "Ewurama",
-    role: "Customer Happiness Navigator",
-    number: "233594556984",
+    name: "Support Agent 3",
+    role: "Customer Support",
+    number: "233241175927",
     image: "/whatsapp/ewurama-profile-picture-png-1751881582.webp",
     status: "Online",
-    message: "Hi Ewurama, I'd like to place an order."
+    message: "Hi, I'd like to place an order."
   }
 ];
 
