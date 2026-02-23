@@ -144,27 +144,37 @@ const ShopDetails = () => {
     setSelectedExtras(prev => {
       // Check if this extra is already selected
       const existingIndex = prev.findIndex(
-        e => e.attributeIndex === attributeIndex && 
-        (optionIndex !== undefined ? e.optionIndex === optionIndex : true)
+        e => e.attributeIndex === attributeIndex && e.optionIndex === optionIndex
       );
+
+      // Compute price and name (needed for "included vs priced" logic)
+      const extraPrice = typeof extra === 'object'
+        ? (extra.priceChange !== undefined && extra.priceChange !== null ? Number(extra.priceChange) : (parseFloat(extra.price) || 0))
+        : 0;
+      const extraName = typeof extra === 'object'
+        ? (extra.value ?? extra.name ?? extra.title ?? extra.label ?? 'Option')
+        : typeof extra === 'string' ? extra : 'Extra';
 
       let newExtras;
       if (existingIndex >= 0) {
         // Remove if already selected (toggle off)
         newExtras = prev.filter((_, idx) => idx !== existingIndex);
       } else {
-        // For radio buttons (single selection per attribute), remove any existing selection for this attribute first
-        const filteredPrev = isRadio 
-          ? prev.filter(e => e.attributeIndex !== attributeIndex)
-          : prev;
-
-        // Add new extra
-        const extraPrice = typeof extra === 'object' && extra.price !== undefined 
-          ? parseFloat(extra.price) || 0 
-          : 0;
-        const extraName = typeof extra === 'object' && extra.name !== undefined
-          ? extra.name
-          : typeof extra === 'string' ? extra : 'Extra';
+        // When adding a new selection:
+        let filteredPrev: typeof prev;
+        if (isRadio) {
+          // All options free (e.g. Plate/Pack): only one choice per attribute
+          filteredPrev = prev.filter(e => e.attributeIndex !== attributeIndex);
+        } else {
+          // Attribute has priced options (e.g. Protein): only ONE included allowed, MULTIPLE priced allowed
+          if (extraPrice === 0) {
+            // New selection is "included" — remove any other included selection in this attribute
+            filteredPrev = prev.filter(e => !(e.attributeIndex === attributeIndex && e.price === 0));
+          } else {
+            // New selection is priced — allow multiple, don't remove others
+            filteredPrev = prev;
+          }
+        }
 
         newExtras = [...filteredPrev, {
           name: extraName,
@@ -527,7 +537,7 @@ const ShopDetails = () => {
                     <span className="text-sm sm:text-base text-dark">
                       Base Price: GHC {product.price.toFixed(2)}
                     </span>
-                    {selectedExtras.length > 0 && (
+                    {menuItem?.attributes && menuItem.attributes.length > 0 && (
                       <div className="mt-2">
                         <span className="text-sm text-dark">
                           Extras: GHC {selectedExtras.reduce((sum, e) => sum + e.price, 0).toFixed(2)}
@@ -609,6 +619,12 @@ const ShopDetails = () => {
                           const hasSelection = selectedExtras.some(
                             e => e.attributeIndex === attributeIndex
                           );
+                          // Single select (radio) when all options are free; multi select (checkbox) when any option has a price
+                          const getOptPrice = (o: any) => typeof o === 'object'
+                            ? (o.priceChange !== undefined && o.priceChange !== null ? Number(o.priceChange) : (parseFloat(o.price) || 0))
+                            : 0;
+                          const hasPricedOption = options.some((o: any) => getOptPrice(o) > 0);
+                          const isRadio = !hasPricedOption;
                           
                           return (
                             <div key={attributeIndex} className="flex flex-col gap-3">
@@ -621,22 +637,15 @@ const ShopDetails = () => {
 
                               <div className="flex flex-wrap items-center gap-4">
                                 {options.map((option: any, optionIndex: number) => {
-                                  const optionName = typeof option === 'object' 
-                                    ? (option.name || option.title || option.label || 'Option')
+                                  // API shape: { value, priceChange }; legacy: { name, price }
+                                  const optionName = typeof option === 'object'
+                                    ? (option.value ?? option.name ?? option.title ?? option.label ?? 'Option')
                                     : String(option);
-                                  const optionPrice = typeof option === 'object' && option.price !== undefined
-                                    ? parseFloat(option.price) || 0
-                                    : 0;
+                                  const optionPrice = getOptPrice(option);
                                   const optionId = `attr-${attributeIndex}-opt-${optionIndex}`;
-                                  // For radio buttons, check if this specific option is selected
-                                  // For checkboxes, check if this specific option is selected
                                   const isSelected = selectedExtras.some(
-                                    e => e.attributeIndex === attributeIndex && 
-                                    (optionIndex !== undefined ? e.optionIndex === optionIndex : true)
+                                    e => e.attributeIndex === attributeIndex && e.optionIndex === optionIndex
                                   );
-                                  // Determine if this should be radio (single selection) or checkbox (multiple selection)
-                                  // For now, we'll use radio for single-selection behavior per attribute
-                                  const isRadio = true; // Always use radio behavior - one selection per attribute
 
                                   return (
                                     <label
@@ -646,8 +655,8 @@ const ShopDetails = () => {
                                     >
                                       <div className="relative">
                                         <input
-                                          type="radio"
-                                          name={`attribute-${attributeIndex}`}
+                                          type={isRadio ? "radio" : "checkbox"}
+                                          name={isRadio ? `attribute-${attributeIndex}` : undefined}
                                           id={optionId}
                                           className="sr-only"
                                           checked={isSelected}
@@ -689,9 +698,11 @@ const ShopDetails = () => {
                                       </div>
                                       <span className="text-dark">
                                         {optionName}
-                                        {optionPrice > 0 && (
+                                        {optionPrice > 0 ? (
                                           <span className="text-blue ml-1">(+GHC {optionPrice.toFixed(2)})</span>
-                                        )}
+                                        ) : hasPricedOption ? (
+                                          <span className="text-dark-4 ml-1">(Included)</span>
+                                        ) : null}
                                       </span>
                                     </label>
                                   );

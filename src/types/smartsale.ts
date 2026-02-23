@@ -1,4 +1,19 @@
 // SmartSale API Types
+
+/** Option within a product attribute (e.g. Protein: Chicken, Meat). priceChange is added to base price. */
+export interface AttributeOption {
+  value: string;        // Display name (e.g. "Chicken", "Plate")
+  priceChange: number;  // Amount to add to base price (e.g. 5 for +GHC 5)
+  stockQty?: number;
+  stockSKU?: string;
+}
+
+/** Product attribute group (e.g. Protein, Plate/Pack) with an array of options */
+export interface ProductAttribute {
+  name: string;
+  options: AttributeOption[];
+}
+
 export interface Store {
   id: string;
   name: string;
@@ -15,7 +30,7 @@ export interface Store {
 }
 
 export interface SmartSaleProduct {
-  attributes?: Array<any>;
+  attributes?: ProductAttribute[];
   barcodes?: string;
   bin?: string;
   category: string;
@@ -69,7 +84,7 @@ export interface MenuItem {
   type?: string;
   originalCategory?: string; // Store original category from API
   originalDept?: string; // Store original dept from API
-  attributes?: Array<any>; // Product variants/options
+  attributes?: ProductAttribute[];
   otherPrices?: {
     cost?: number;
     wholesale?: number;
