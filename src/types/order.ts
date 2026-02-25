@@ -1,0 +1,47 @@
+/**
+ * Order/Transaction document stored in MongoDB (transactions collection).
+ * Used for audit and for "hanging" orders (paid but not posted to Firebase).
+ */
+export interface OrderCartItem {
+  id: number;
+  title: string;
+  price: number;
+  discountedPrice: number;
+  quantity: number;
+  selectedExtras?: Array<{ name: string; price: number }>;
+}
+
+export interface OrderFormData {
+  customerName: string;
+  phone: string;
+  email: string;
+  location: string;
+  orderType: 'delivery' | 'pickup' | 'dine-in';
+  deliveryNotes: string;
+  eta?: string;
+}
+
+export interface TransactionDocument {
+  _id?: string;
+  paymentReference: string;
+  storeID: string;
+  status: 'pending_payment' | 'paid' | 'cancelled';
+  firebase_posted: boolean;
+  firebase_posted_at?: string; // ISO date
+  paymentAmount: number;
+  originalAmount: number;
+  voucherDiscount: number;
+  paymentType: string;
+  promoCode?: string;
+  promoName?: string;
+  discountPercent?: number;
+  cartItems: OrderCartItem[];
+  formData: OrderFormData;
+  binList?: string[];
+  createdAt: string; // ISO
+  updatedAt: string; // ISO
+  /** Set when we attempt Firebase post (for manual retry) */
+  smartSalePayload?: unknown;
+  /** Last error from Firebase post, if any */
+  firebase_error?: string;
+}

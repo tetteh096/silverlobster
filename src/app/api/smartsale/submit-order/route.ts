@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchInventoryBin } from '@/services/smartsale-api';
+import { saveTransaction, updateTransactionFirebaseStatus, updateTransactionPayload } from '@/lib/orders-db';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SMARTSALE_BASE_URL || 'https://sserp-webservices-staging-default-rtdb.firebaseio.com';
 const ORGANIZATION_UUID = process.env.NEXT_PUBLIC_ORGANIZATION_UUID || '6c963bf1-86b8-45bf-b416-db5efaa465fe';
@@ -129,6 +130,31 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Save order to MongoDB (paid, firebase not yet posted) so we have a record even if Firebase fails
+    if (paymentReference && process.env.MONGODB_URI) {
+      try {
+        await saveTransaction({
+          paymentReference,
+          storeID,
+          status: 'paid',
+          firebase_posted: false,
+          paymentAmount: paymentAmount ?? 0,
+          originalAmount: originalAmount ?? 0,
+          voucherDiscount: voucherDiscount ?? 0,
+          paymentType: paymentType ?? 'CARD',
+          promoCode,
+          promoName,
+          discountPercent,
+          cartItems,
+          formData,
+          binList: binList ?? [],
+        });
+      } catch (mongoErr) {
+        console.error('MongoDB save order (pre-Firebase) failed:', mongoErr);
+        // Continue to Firebase post
+      }
+    }
+
     // Generate timestamp
     const timestamp = new Date().toISOString().replace(/\.\d{3}Z$/, '');
 
@@ -240,6 +266,13 @@ export async function POST(request: NextRequest) {
       },
     };
 
+    // Store payload in Mongo so manual "Post to Firebase" can retry without rebuilding
+    if (paymentReference && process.env.MONGODB_URI) {
+      try {
+        await updateTransactionPayload(paymentReference, payload);
+      } catch (_) {}
+    }
+
     // Submit to SmartSale API
     // Post order to server_requests endpoint
     const smartSaleUrl = `${BASE_URL}/${ORGANIZATION_UUID}/onlinestores/${storeID}/server_requests.json`;
@@ -264,7 +297,15 @@ export async function POST(request: NextRequest) {
         statusText: response.statusText,
         error: errorText,
       });
-      
+      if (paymentReference && process.env.MONGODB_URI) {
+        try {
+          await updateTransactionFirebaseStatus(
+            paymentReference,
+            false,
+            `SmartSale API ${response.status}: ${errorText.slice(0, 200)}`
+          );
+        } catch (_) {}
+      }
       // If endpoint doesn't exist (404), log error
       if (response.status === 404) {
         console.error('SmartSale server_requests endpoint not found. Please verify the endpoint URL and storeID.');
@@ -292,6 +333,12 @@ export async function POST(request: NextRequest) {
     } catch (e) {
       // If response is not JSON, treat as success (Firebase might return empty response)
       responseData = { status: 'success' };
+    }
+
+    if (paymentReference && process.env.MONGODB_URI) {
+      try {
+        await updateTransactionFirebaseStatus(paymentReference, true);
+      } catch (_) {}
     }
 
     return NextResponse.json({
