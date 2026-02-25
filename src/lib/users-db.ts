@@ -53,3 +53,48 @@ export async function verifyPassword(
 ): Promise<boolean> {
   return bcrypt.compare(plainPassword, hashedPassword);
 }
+
+/**
+ * Update a user's password by email. Returns true if updated.
+ */
+export async function updatePasswordByEmail(
+  email: string,
+  newPassword: string
+): Promise<boolean> {
+  const db = await getDb();
+  const col = db.collection<UserInsert>(COLLECTION);
+  const hashed = await bcrypt.hash(newPassword, 10);
+  const result = await col.updateOne(
+    { email: email.toLowerCase() },
+    { $set: { password: hashed } }
+  );
+  return result.modifiedCount > 0;
+}
+
+/** User without password for listing */
+export interface UserSummary {
+  _id: string;
+  email: string;
+  name: string;
+  role: string;
+  createdAt: Date;
+}
+
+/**
+ * List all users (no password). Newest first.
+ */
+export async function listUsers(): Promise<UserSummary[]> {
+  const db = await getDb();
+  const col = db.collection<User>(COLLECTION);
+  const list = await col
+    .find({}, { projection: { password: 0 } })
+    .sort({ createdAt: -1 })
+    .toArray();
+  return list.map((u) => ({
+    _id: (u as any)._id?.toString?.() ?? String((u as any)._id),
+    email: u.email,
+    name: u.name,
+    role: u.role ?? "user",
+    createdAt: u.createdAt,
+  })) as UserSummary[];
+}

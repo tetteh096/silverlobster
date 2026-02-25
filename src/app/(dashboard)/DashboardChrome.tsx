@@ -2,13 +2,22 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
+
+const navLinks = [
+  { href: "/dashboard", label: "Transactions" },
+  { href: "/dashboard/users", label: "Users" },
+  { href: "/dashboard/account", label: "Account" },
+];
 
 export default function DashboardChrome({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+
   return (
     <div className="min-h-screen bg-gray-100">
       <header
@@ -20,7 +29,7 @@ export default function DashboardChrome({
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-6">
               <Link href="/" className="flex items-center gap-3">
                 <Image
                   src="/images/Logo-Silver-Lobster-150x150.png"
@@ -36,7 +45,22 @@ export default function DashboardChrome({
                   Silver Lobster
                 </span>
               </Link>
-              <span className="text-white/60 font-medium">Orders Dashboard</span>
+              <span className="text-white/60 font-medium hidden sm:inline">Orders Dashboard</span>
+              <nav className="flex items-center gap-1">
+                {navLinks.map(({ href, label }) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                      pathname === href
+                        ? "bg-white/10 text-white"
+                        : "text-white/70 hover:text-white hover:bg-white/5"
+                    }`}
+                  >
+                    {label}
+                  </Link>
+                ))}
+              </nav>
             </div>
             <div className="flex items-center gap-3">
               <Link

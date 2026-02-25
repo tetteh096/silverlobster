@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from "react";
 import type { TransactionDocument } from "@/types/order";
 
+const PAGE_SIZE_OPTIONS = [10, 20, 50];
+
 export default function DashboardPage() {
   const [transactions, setTransactions] = useState<TransactionDocument[]>([]);
   const [hangingOnly, setHangingOnly] = useState(false);
@@ -11,6 +13,11 @@ export default function DashboardPage() {
   const [posting, setPosting] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [searchRef, setSearchRef] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const fetchTransactions = async () => {
     setLoading(true);
@@ -89,19 +96,96 @@ export default function DashboardPage() {
     return `${part} +${items.length - 1} more`;
   };
 
+  const getTxId = (tx: TransactionDocument) =>
+    tx._id?.toString?.() ?? (tx as { _id?: string })._id ?? tx.paymentReference;
+
+  // Filter: by reference (ID or Paystack ref), and by date range
+  const filtered = transactions.filter((tx) => {
+    const ref = (getTxId(tx) + " " + tx.paymentReference).toLowerCase();
+    if (searchRef.trim() && !ref.includes(searchRef.trim().toLowerCase())) return false;
+    if (dateFrom || dateTo) {
+      const t = new Date(tx.createdAt).getTime();
+      if (dateFrom) {
+        const from = new Date(dateFrom);
+        from.setHours(0, 0, 0, 0);
+        if (t < from.getTime()) return false;
+      }
+      if (dateTo) {
+        const to = new Date(dateTo);
+        to.setHours(23, 59, 59, 999);
+        if (t > to.getTime()) return false;
+      }
+    }
+    return true;
+  });
+
+  const totalFiltered = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(totalFiltered / pageSize));
+  const currentPage = Math.min(Math.max(1, page), totalPages);
+  const start = (currentPage - 1) * pageSize;
+  const paginated = filtered.slice(start, start + pageSize);
+
+  const goToPage = (p: number) => setPage(Math.max(1, Math.min(p, totalPages)));
+
   return (
     <>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-semibold text-dark">Transactions</h1>
-        <label className="flex items-center gap-2 text-sm text-dark-4 cursor-pointer">
+      <div className="mb-6">
+        <h1 className="text-2xl font-semibold text-gray-800">Transactions</h1>
+        <p className="text-gray-500 text-sm mt-1">Search and filter orders, then use pagination to browse.</p>
+      </div>
+
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
+        <div className="flex-1 min-w-[200px]">
+          <label className="block text-xs font-medium text-gray-500 mb-1">Search by reference</label>
           <input
-            type="checkbox"
-            checked={hangingOnly}
-            onChange={(e) => setHangingOnly(e.target.checked)}
-            className="rounded border-gray-400 text-gold-crayola focus:ring-gold-crayola"
+            type="text"
+            value={searchRef}
+            onChange={(e) => { setSearchRef(e.target.value); setPage(1); }}
+            placeholder="Transaction ID or Paystack ref..."
+            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
           />
-          Failed to post only
-        </label>
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-gray-500 mb-1">From date</label>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
+            className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-gray-500 mb-1">To date</label>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
+            className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+          />
+        </div>
+        <div className="flex items-center gap-4">
+          <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={hangingOnly}
+              onChange={(e) => setHangingOnly(e.target.checked)}
+              className="rounded border-gray-400 text-amber-600 focus:ring-amber-500"
+            />
+            Failed to post only
+          </label>
+          <div className="flex items-center gap-2">
+            <label className="text-sm text-gray-600">Per page</label>
+            <select
+              value={pageSize}
+              onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+              className="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+            >
+              {PAGE_SIZE_OPTIONS.map((n) => (
+                <option key={n} value={n}>{n}</option>
+              ))}
+            </select>
+          </div>
+        </div>
       </div>
 
       {error && (
@@ -122,16 +206,27 @@ export default function DashboardPage() {
         </div>
       ) : transactions.length === 0 ? (
         <div className="rounded-2xl border border-gray-200 bg-white p-12 text-center shadow-sm">
-          <p className="text-dark-4 text-lg">No transactions found.</p>
+          <p className="text-gray-500 text-lg">No transactions found.</p>
           {hangingOnly && (
             <button
               type="button"
               onClick={() => setHangingOnly(false)}
-              className="mt-4 text-blue-600 hover:underline"
+              className="mt-4 text-amber-600 hover:underline font-medium"
             >
               Show all transactions
             </button>
           )}
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-2xl border border-gray-200 bg-white p-12 text-center shadow-sm">
+          <p className="text-gray-500 text-lg">No transactions match your filters.</p>
+          <button
+            type="button"
+            onClick={() => { setSearchRef(""); setDateFrom(""); setDateTo(""); setPage(1); }}
+            className="mt-4 text-amber-600 hover:underline font-medium"
+          >
+            Clear filters
+          </button>
         </div>
       ) : (
         <div className="rounded-2xl border border-gray-200 bg-white shadow-sm">
@@ -139,6 +234,7 @@ export default function DashboardPage() {
             <table className="w-full min-w-[900px]" style={{ tableLayout: "auto" }}>
               <thead>
                 <tr className="border-b border-gray-200 bg-gray-50/80">
+                  <th className="text-left py-4 px-5 font-semibold text-gray-700 w-12">#</th>
                   <th className="text-left py-4 px-5 font-semibold text-gray-700">Transaction ID</th>
                   <th className="text-left py-4 px-5 font-semibold text-gray-700">Date</th>
                   <th className="text-left py-4 px-5 font-semibold text-gray-700 min-w-[220px]">Order</th>
@@ -149,8 +245,9 @@ export default function DashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {transactions.map((tx) => {
-                  const txId = tx._id?.toString?.() ?? (tx as { _id?: string })._id ?? tx.paymentReference;
+                {paginated.map((tx, idx) => {
+                  const txId = getTxId(tx);
+                  const rowNum = start + idx + 1;
                   const isPosted = !!tx.firebase_posted;
                   const isPending = tx.status === "pending_payment";
                   return (
@@ -158,6 +255,7 @@ export default function DashboardPage() {
                       key={tx.paymentReference}
                       className="border-b border-gray-100 hover:bg-gray-50/70 transition-colors"
                     >
+                      <td className="py-4 px-5 text-gray-500 font-medium tabular-nums">{rowNum}</td>
                       <td className="py-4 px-5 font-mono text-sm text-gray-600 break-all">
                         {txId}
                       </td>
@@ -219,6 +317,51 @@ export default function DashboardPage() {
                 })}
               </tbody>
             </table>
+          </div>
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-4 border-t border-gray-100 bg-gray-50/50">
+            <p className="text-sm text-gray-600">
+              Showing <span className="font-medium text-gray-800">{totalFiltered === 0 ? 0 : start + 1}</span>
+              –<span className="font-medium text-gray-800">{Math.min(start + pageSize, totalFiltered)}</span>
+              {" "}of <span className="font-medium text-gray-800">{totalFiltered}</span>
+              {totalFiltered !== transactions.length && ` (filtered from ${transactions.length})`}
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => goToPage(1)}
+                disabled={currentPage <= 1}
+                className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+              >
+                First
+              </button>
+              <button
+                type="button"
+                onClick={() => goToPage(currentPage - 1)}
+                disabled={currentPage <= 1}
+                className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+              >
+                Previous
+              </button>
+              <span className="px-2 text-sm text-gray-600">
+                Page <span className="font-medium text-gray-800">{currentPage}</span> of <span className="font-medium text-gray-800">{totalPages}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => goToPage(currentPage + 1)}
+                disabled={currentPage >= totalPages}
+                className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+              >
+                Next
+              </button>
+              <button
+                type="button"
+                onClick={() => goToPage(totalPages)}
+                disabled={currentPage >= totalPages}
+                className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+              >
+                Last
+              </button>
+            </div>
           </div>
         </div>
       )}
