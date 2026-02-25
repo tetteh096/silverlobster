@@ -99,9 +99,18 @@ export default function DashboardPage() {
   const getTxId = (tx: TransactionDocument) =>
     tx._id?.toString?.() ?? (tx as { _id?: string })._id ?? tx.paymentReference;
 
-  // Filter: by reference (ID or Paystack ref), and by date range
+  /** Friendly branch name from storeID (e.g. sserp_silverlobster2_kccr → Silverlobster2 Kccr) */
+  const formatBranchName = (storeID: string): string => {
+    if (!storeID) return "—";
+    return storeID
+      .replace(/sserp_/i, "")
+      .replace(/_/g, " ")
+      .replace(/\b\w/g, (l) => l.toUpperCase());
+  };
+
+  // Filter: by reference (ID or Paystack ref or branch), and by date range
   const filtered = transactions.filter((tx) => {
-    const ref = (getTxId(tx) + " " + tx.paymentReference).toLowerCase();
+    const ref = (getTxId(tx) + " " + tx.paymentReference + " " + formatBranchName(tx.storeID || "")).toLowerCase();
     if (searchRef.trim() && !ref.includes(searchRef.trim().toLowerCase())) return false;
     if (dateFrom || dateTo) {
       const t = new Date(tx.createdAt).getTime();
@@ -136,12 +145,12 @@ export default function DashboardPage() {
 
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
         <div className="flex-1 min-w-[200px]">
-          <label className="block text-xs font-medium text-gray-500 mb-1">Search by reference</label>
+          <label className="block text-xs font-medium text-gray-500 mb-1">Search by reference or branch</label>
           <input
             type="text"
             value={searchRef}
             onChange={(e) => { setSearchRef(e.target.value); setPage(1); }}
-            placeholder="Transaction ID or Paystack ref..."
+            placeholder="Ref, Paystack ref, or branch name..."
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
           />
         </div>
@@ -235,7 +244,7 @@ export default function DashboardPage() {
               <thead>
                 <tr className="border-b border-gray-200 bg-gray-50/80">
                   <th className="text-left py-4 px-5 font-semibold text-gray-700 w-12">#</th>
-                  <th className="text-left py-4 px-5 font-semibold text-gray-700">Transaction ID</th>
+                  <th className="text-left py-4 px-5 font-semibold text-gray-700">Branch</th>
                   <th className="text-left py-4 px-5 font-semibold text-gray-700">Date</th>
                   <th className="text-left py-4 px-5 font-semibold text-gray-700 min-w-[220px]">Order</th>
                   <th className="text-left py-4 px-5 font-semibold text-gray-700">Customer</th>
@@ -256,8 +265,8 @@ export default function DashboardPage() {
                       className="border-b border-gray-100 hover:bg-gray-50/70 transition-colors"
                     >
                       <td className="py-4 px-5 text-gray-500 font-medium tabular-nums">{rowNum}</td>
-                      <td className="py-4 px-5 font-mono text-sm text-gray-600 break-all">
-                        {txId}
+                      <td className="py-4 px-5 text-gray-800 font-medium" title={`Ref: ${txId}`}>
+                        {formatBranchName(tx.storeID || "")}
                       </td>
                       <td className="py-4 px-5 text-gray-800 whitespace-nowrap">{formatDate(tx.createdAt)}</td>
                       <td className="py-4 px-5 text-gray-800 text-sm min-w-[220px] max-w-[320px]" title={getOrderName(tx)}>
@@ -368,7 +377,7 @@ export default function DashboardPage() {
 
       {selected && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
           onClick={() => setSelected(null)}
           role="dialog"
           aria-modal="true"
