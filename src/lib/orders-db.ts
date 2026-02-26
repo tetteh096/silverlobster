@@ -56,6 +56,65 @@ export async function updateTransactionFirebaseStatus(
 }
 
 /**
+ * Create a pending transaction (before Paystack). Call when user clicks Pay.
+ * Returns Mongo _id so frontend can pass it back when payment succeeds.
+ */
+export async function savePendingTransaction(doc: Omit<TransactionDocument, 'createdAt' | 'updatedAt' | 'paymentReference'>): Promise<string | null> {
+  try {
+    const db = await getDb();
+    const col = db.collection<TransactionDocument>(TRANSACTIONS_COLLECTION);
+    const now = new Date().toISOString();
+    const fullDoc: TransactionDocument = {
+      ...doc,
+      paymentReference: 'PENDING', // replaced when payment succeeds
+      status: 'pending_payment',
+      createdAt: now,
+      updatedAt: now,
+    } as TransactionDocument;
+    const result = await col.insertOne(fullDoc);
+    return result.insertedId?.toString() ?? null;
+  } catch (err) {
+    console.error('MongoDB savePendingTransaction error:', err);
+    return null;
+  }
+}
+
+/**
+ * Find transaction by Mongo _id.
+ */
+export async function getTransactionById(id: string): Promise<TransactionDocument | null> {
+  try {
+    const { ObjectId } = await import('mongodb');
+    const db = await getDb();
+    const col = db.collection<TransactionDocument>(TRANSACTIONS_COLLECTION);
+    const doc = await col.findOne({ _id: new ObjectId(id) } as unknown as import('mongodb').Filter<TransactionDocument>);
+    return doc;
+  } catch (err) {
+    console.error('MongoDB getTransactionById error:', err);
+    return null;
+  }
+}
+
+/**
+ * Update a pending transaction to paid and set real payment reference.
+ */
+export async function updateTransactionToPaid(orderId: string, paymentReference: string): Promise<boolean> {
+  try {
+    const { ObjectId } = await import('mongodb');
+    const db = await getDb();
+    const col = db.collection<TransactionDocument>(TRANSACTIONS_COLLECTION);
+    const result = await col.updateOne(
+      { _id: new ObjectId(orderId) } as unknown as import('mongodb').Filter<TransactionDocument>,
+      { $set: { paymentReference, status: 'paid', updatedAt: new Date().toISOString() } }
+    );
+    return result.matchedCount > 0;
+  } catch (err) {
+    console.error('MongoDB updateTransactionToPaid error:', err);
+    return false;
+  }
+}
+
+/**
  * Find transaction by Paystack payment reference.
  */
 export async function getTransactionByPaymentReference(paymentReference: string): Promise<TransactionDocument | null> {

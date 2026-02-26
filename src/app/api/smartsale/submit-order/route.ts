@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchInventoryBin } from '@/services/smartsale-api';
-import { saveTransaction, updateTransactionFirebaseStatus, updateTransactionPayload } from '@/lib/orders-db';
+import {
+  getTransactionById,
+  getTransactionByPaymentReference,
+  saveTransaction,
+  updateTransactionFirebaseStatus,
+  updateTransactionPayload,
+  updateTransactionToPaid,
+} from '@/lib/orders-db';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SMARTSALE_BASE_URL || 'https://sserp-webservices-staging-default-rtdb.firebaseio.com';
 const ORGANIZATION_UUID = process.env.NEXT_PUBLIC_ORGANIZATION_UUID || '6c963bf1-86b8-45bf-b416-db5efaa465fe';
@@ -114,6 +121,7 @@ export async function POST(request: NextRequest) {
       storeID,
       binList,
       paymentReference,
+      pendingOrderId,
       paymentAmount,
       originalAmount,
       voucherDiscount,
@@ -130,28 +138,66 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Save order to MongoDB (paid, firebase not yet posted) so we have a record even if Firebase fails
-    if (paymentReference && process.env.MONGODB_URI) {
+    if (!paymentReference) {
+      return NextResponse.json(
+        { success: false, error: 'paymentReference is required (from Paystack onSuccess)' },
+        { status: 400 }
+      );
+    }
+
+    // If we have a pending order (created when user clicked Pay), update it to paid. Otherwise create a new doc.
+    if (pendingOrderId && process.env.MONGODB_URI) {
       try {
-        await saveTransaction({
-          paymentReference,
-          storeID,
-          status: 'paid',
-          firebase_posted: false,
-          paymentAmount: paymentAmount ?? 0,
-          originalAmount: originalAmount ?? 0,
-          voucherDiscount: voucherDiscount ?? 0,
-          paymentType: paymentType ?? 'CARD',
-          promoCode,
-          promoName,
-          discountPercent,
-          cartItems,
-          formData,
-          binList: binList ?? [],
-        });
+        const updated = await updateTransactionToPaid(pendingOrderId, paymentReference);
+        if (!updated) {
+          console.error('Failed to update pending order to paid:', pendingOrderId);
+          // Continue anyway: we can still save a new transaction below for backwards compat
+        }
+        // Idempotency: if this order was already posted to Firebase (e.g. double submit or webhook already ran), skip posting again
+        const docAfterUpdate = await getTransactionById(pendingOrderId);
+        if (docAfterUpdate?.firebase_posted) {
+          return NextResponse.json({
+            success: true,
+            data: { status: 'already_posted' },
+            message: 'Order already posted to Firebase',
+          });
+        }
       } catch (mongoErr) {
-        console.error('MongoDB save order (pre-Firebase) failed:', mongoErr);
-        // Continue to Firebase post
+        console.error('MongoDB update pending to paid failed:', mongoErr);
+      }
+    }
+
+    // If no pending order (e.g. old client or pending API failed), ensure we have a doc: create only if none exists for this reference
+    if (!pendingOrderId && process.env.MONGODB_URI) {
+      const existingByRef = await getTransactionByPaymentReference(paymentReference);
+      if (existingByRef?.firebase_posted) {
+        return NextResponse.json({
+          success: true,
+          data: { status: 'already_posted' },
+          message: 'Order already posted to Firebase',
+        });
+      }
+      if (!existingByRef) {
+        try {
+          await saveTransaction({
+            paymentReference,
+            storeID,
+            status: 'paid',
+            firebase_posted: false,
+            paymentAmount: paymentAmount ?? 0,
+            originalAmount: originalAmount ?? 0,
+            voucherDiscount: voucherDiscount ?? 0,
+            paymentType: paymentType ?? 'CARD',
+            promoCode,
+            promoName,
+            discountPercent,
+            cartItems,
+            formData,
+            binList: binList ?? [],
+          });
+        } catch (mongoErr) {
+          console.error('MongoDB save order (pre-Firebase) failed:', mongoErr);
+        }
       }
     }
 
@@ -335,10 +381,18 @@ export async function POST(request: NextRequest) {
       responseData = { status: 'success' };
     }
 
+    // Mark as posted in MongoDB; retry a few times so we don't leave firebase_posted false when we actually posted (avoids duplicate retries / double-post)
     if (paymentReference && process.env.MONGODB_URI) {
-      try {
-        await updateTransactionFirebaseStatus(paymentReference, true);
-      } catch (_) {}
+      const maxAttempts = 3;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+          const ok = await updateTransactionFirebaseStatus(paymentReference, true);
+          if (ok) break;
+        } catch (_) {}
+        if (attempt < maxAttempts) {
+          await new Promise((r) => setTimeout(r, 300 * attempt));
+        }
+      }
     }
 
     return NextResponse.json({

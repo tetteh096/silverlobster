@@ -108,10 +108,23 @@ export default function DashboardPage() {
       .replace(/\b\w/g, (l) => l.toUpperCase());
   };
 
-  // Filter: by reference (ID or Paystack ref or branch), and by date range
+  // Filter: by reference, branch, customer name, and date range
   const filtered = transactions.filter((tx) => {
-    const ref = (getTxId(tx) + " " + tx.paymentReference + " " + formatBranchName(tx.storeID || "")).toLowerCase();
-    if (searchRef.trim() && !ref.includes(searchRef.trim().toLowerCase())) return false;
+    const searchable =
+      (
+        getTxId(tx) +
+        " " +
+        tx.paymentReference +
+        " " +
+        formatBranchName(tx.storeID || "") +
+        " " +
+        (tx.formData?.customerName || "") +
+        " " +
+        (tx.formData?.email || "") +
+        " " +
+        (tx.formData?.phone || "")
+      ).toLowerCase();
+    if (searchRef.trim() && !searchable.includes(searchRef.trim().toLowerCase())) return false;
     if (dateFrom || dateTo) {
       const t = new Date(tx.createdAt).getTime();
       if (dateFrom) {
@@ -136,6 +149,61 @@ export default function DashboardPage() {
 
   const goToPage = (p: number) => setPage(Math.max(1, Math.min(p, totalPages)));
 
+  /** Escape a CSV cell (wrap in quotes if contains comma or newline) */
+  const csvCell = (v: string | number): string => {
+    const s = String(v ?? "");
+    if (s.includes(",") || s.includes('"') || s.includes("\n") || s.includes("\r")) {
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+    return s;
+  };
+
+  const handleExportCSV = () => {
+    const headers = [
+      "#",
+      "Branch",
+      "Date",
+      "Order",
+      "Customer",
+      "Phone",
+      "Email",
+      "Location",
+      "Order type",
+      "Amount (GHC)",
+      "Status",
+      "Transaction ID",
+      "Paystack reference",
+    ];
+    const rows = filtered.map((tx, idx) => {
+      const status = tx.firebase_posted ? "Posted" : tx.status === "pending_payment" ? "Pending payment" : "Failed to post";
+      return [
+        idx + 1,
+        formatBranchName(tx.storeID || ""),
+        formatDate(tx.createdAt),
+        getOrderName(tx),
+        tx.formData?.customerName || "",
+        tx.formData?.phone || "",
+        tx.formData?.email || "",
+        tx.formData?.location || "",
+        tx.formData?.orderType || "",
+        typeof tx.paymentAmount === "number" ? tx.paymentAmount.toFixed(2) : tx.paymentAmount,
+        status,
+        getTxId(tx),
+        tx.paymentReference,
+      ].map(csvCell);
+    });
+    const csv = [headers.map(csvCell).join(","), ...rows.map((r) => r.join(","))].join("\r\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const datePart =
+      dateFrom && dateTo ? `_${dateFrom}_to_${dateTo}` : dateFrom ? `_from_${dateFrom}` : dateTo ? `_to_${dateTo}` : "";
+    a.download = `transactions${datePart}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <>
       <div className="mb-6">
@@ -145,12 +213,12 @@ export default function DashboardPage() {
 
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
         <div className="flex-1 min-w-[200px]">
-          <label className="block text-xs font-medium text-gray-500 mb-1">Search by reference or branch</label>
+          <label className="block text-xs font-medium text-gray-500 mb-1">Search</label>
           <input
             type="text"
             value={searchRef}
             onChange={(e) => { setSearchRef(e.target.value); setPage(1); }}
-            placeholder="Ref, Paystack ref, or branch name..."
+            placeholder="Ref, branch, or customer name..."
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
           />
         </div>
@@ -194,6 +262,17 @@ export default function DashboardPage() {
               ))}
             </select>
           </div>
+          <button
+            type="button"
+            onClick={handleExportCSV}
+            disabled={filtered.length === 0}
+            className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Export CSV
+          </button>
         </div>
       </div>
 
@@ -283,7 +362,7 @@ export default function DashboardPage() {
                           </span>
                         ) : isPending ? (
                           <span className="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium" style={{ backgroundColor: "#fef9c3", color: "#854d0e" }}>
-                            Pending
+                            Pending payment
                           </span>
                         ) : (
                           <span className="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium" style={{ backgroundColor: "#fee2e2", color: "#991b1b" }}>
@@ -300,7 +379,7 @@ export default function DashboardPage() {
                           >
                             View details
                           </button>
-                          {!tx.firebase_posted && (
+                          {tx.status === "paid" && !tx.firebase_posted && (
                             <button
                               type="button"
                               onClick={() => handlePostToFirebase(tx.paymentReference)}
@@ -461,7 +540,7 @@ export default function DashboardPage() {
               </section>
 
               <div className="pt-4 border-t flex flex-col sm:flex-row gap-3">
-                {!selected.firebase_posted && (
+                {selected.status === "paid" && !selected.firebase_posted && (
                   <button
                     type="button"
                     onClick={() => handlePostToFirebase(selected.paymentReference)}

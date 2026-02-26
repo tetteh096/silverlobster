@@ -49,6 +49,7 @@ const Checkout = () => {
     deliveryNotes: '',
   });
   const paystackPopRef = useRef<any>(null);
+  const pendingOrderIdRef = useRef<string | null>(null);
 
   // Initialize Paystack when component mounts
   useEffect(() => {
@@ -260,6 +261,47 @@ const Checkout = () => {
       // Calculate final amount after voucher discount
       const finalAmount = Math.max(0, totalPrice - voucherDiscount);
 
+      // Create pending order in MongoDB first (so we never miss a record if payment succeeds but submit-order fails)
+      pendingOrderIdRef.current = null;
+      if (selectedBranch) {
+        try {
+          const binCount = parseInt(selectedBranch.inventory?.binCount || "0");
+          const binList =
+            selectedBranch.inventory?.binList ||
+            Array.from({ length: binCount }, (_, i) => `bin${i}`);
+          const pendingRes = await fetch("/api/orders/pending", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              cartItems: cartItems.map((item) => ({
+                id: item.id,
+                title: item.title,
+                price: item.price,
+                discountedPrice: item.discountedPrice,
+                quantity: item.quantity,
+                selectedExtras: item.selectedExtras,
+              })),
+              formData,
+              storeID: selectedBranch.id,
+              binList,
+              paymentAmount: finalAmount,
+              originalAmount: totalPrice,
+              voucherDiscount,
+              promoCode: appliedPromoCode,
+              promoName,
+              discountPercent,
+            }),
+          });
+          const pendingData = await pendingRes.json();
+          if (pendingData.success && pendingData.orderId) {
+            pendingOrderIdRef.current = pendingData.orderId;
+          }
+        } catch (e) {
+          console.error("Failed to create pending order:", e);
+          // Continue to Paystack; submit-order will create a new doc if needed
+        }
+      }
+
       // Use Paystack InlineJS newTransaction for inline payment
       // This opens a popup modal without leaving the page
       paystackPopRef.current.newTransaction({
@@ -328,6 +370,7 @@ const Checkout = () => {
                   storeID: selectedBranch.id,
                   binList: binList,
                   paymentReference: transaction.reference,
+                  pendingOrderId: pendingOrderIdRef.current || undefined,
                   paymentAmount: finalAmount,
                   originalAmount: totalPrice,
                   voucherDiscount: voucherDiscount,
