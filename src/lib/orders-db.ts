@@ -115,6 +115,39 @@ export async function updateTransactionToPaid(orderId: string, paymentReference:
 }
 
 /**
+ * Update a pending transaction to paid with full reference and optional audit fields (manual admin confirm).
+ */
+export async function updateTransactionToPaidWithAudit(
+  orderId: string,
+  paymentReference: string,
+  audit: { reason: string; referenceSuffix?: string }
+): Promise<boolean> {
+  try {
+    const { ObjectId } = await import('mongodb');
+    const db = await getDb();
+    const col = db.collection<TransactionDocument>(TRANSACTIONS_COLLECTION);
+    const now = new Date().toISOString();
+    const update: Record<string, unknown> = {
+      paymentReference,
+      status: 'paid',
+      updatedAt: now,
+      manualConfirmReason: audit.reason,
+    };
+    if (audit.referenceSuffix != null && audit.referenceSuffix !== '') {
+      update.manualConfirmReferenceSuffix = audit.referenceSuffix;
+    }
+    const result = await col.updateOne(
+      { _id: new ObjectId(orderId) } as unknown as import('mongodb').Filter<TransactionDocument>,
+      { $set: update }
+    );
+    return result.matchedCount > 0;
+  } catch (err) {
+    console.error('MongoDB updateTransactionToPaidWithAudit error:', err);
+    return false;
+  }
+}
+
+/**
  * Find transaction by Paystack payment reference.
  */
 export async function getTransactionByPaymentReference(paymentReference: string): Promise<TransactionDocument | null> {

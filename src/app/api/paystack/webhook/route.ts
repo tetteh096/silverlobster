@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import {
   getTransactionByPaymentReference,
   updateTransactionFirebaseStatus,
+  updateTransactionToPaid,
 } from '@/lib/orders-db';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SMARTSALE_BASE_URL || 'https://sserp-webservices-staging-default-rtdb.firebaseio.com';
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
     }
 
-    let event: { event?: string; data?: { reference?: string } };
+    let event: { event?: string; data?: { reference?: string; metadata?: any } };
     try {
       event = JSON.parse(rawBody);
     } catch {
@@ -56,10 +57,26 @@ export async function POST(request: NextRequest) {
     }
 
     const reference = event.data.reference;
+    const pendingOrderId = event.data.metadata?.pendingOrderId as string | undefined;
 
     if (!process.env.MONGODB_URI) {
       console.error('Paystack webhook: MongoDB not configured');
       return NextResponse.json({ received: true }, { status: 200 });
+    }
+
+    // Extra safety: if we know which pending order this belongs to, upgrade it to paid using the Paystack reference
+    if (pendingOrderId) {
+      try {
+        const upgraded = await updateTransactionToPaid(pendingOrderId, reference);
+        if (!upgraded) {
+          console.error('Paystack webhook: failed to upgrade pending order to paid', {
+            pendingOrderId,
+            reference,
+          });
+        }
+      } catch (err) {
+        console.error('Paystack webhook: error upgrading pending order to paid', err);
+      }
     }
 
     const doc = await getTransactionByPaymentReference(reference);

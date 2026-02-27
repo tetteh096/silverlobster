@@ -44,4 +44,8 @@ export interface TransactionDocument {
   smartSalePayload?: unknown;
   /** Last error from Firebase post, if any */
   firebase_error?: string;
+  /** Set when admin manually confirms a pending payment before posting */
+  manualConfirmReason?: string;
+  /** Last 5 chars of Paystack reference for quick audit (e.g. from email) */
+  manualConfirmReferenceSuffix?: string;
 }

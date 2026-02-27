@@ -12,6 +12,10 @@ export default function DashboardPage() {
   const [selected, setSelected] = useState<TransactionDocument | null>(null);
   const [posting, setPosting] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [confirmingPending, setConfirmingPending] = useState<TransactionDocument | null>(null);
+  const [manualRef, setManualRef] = useState("");
+  const [manualReason, setManualReason] = useState<string>("payment_confirmed_dashboard");
+  const [manualPosting, setManualPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchRef, setSearchRef] = useState("");
   const [dateFrom, setDateFrom] = useState("");
@@ -55,6 +59,39 @@ export default function DashboardPage() {
       alert(e.message || "Failed to post to Firebase");
     } finally {
       setPosting(null);
+    }
+  };
+
+  const handleManualConfirmAndPost = async () => {
+    if (!confirmingPending) return;
+    const transactionId = getTxId(confirmingPending);
+    const paymentReference = manualRef.trim();
+    if (!paymentReference || paymentReference.length < 5) {
+      alert("Enter the full Paystack transaction/reference ID from Paystack.");
+      return;
+    }
+    setManualPosting(true);
+    try {
+      const res = await fetch("/api/transactions/manual-confirm-and-post", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          transactionId,
+          paymentReference,
+          reason: manualReason,
+        }),
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || "Confirm and post failed");
+      setConfirmingPending(null);
+      setManualRef("");
+      setManualReason("payment_confirmed_dashboard");
+      setSelected(null);
+      fetchTransactions();
+    } catch (e: any) {
+      alert(e.message || "Failed to confirm and post");
+    } finally {
+      setManualPosting(false);
     }
   };
 
@@ -390,6 +427,16 @@ export default function DashboardPage() {
                               {posting === tx.paymentReference ? "Posting…" : "Post to Firebase"}
                             </button>
                           )}
+                          {isPending && (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmingPending(tx)}
+                              className="font-medium text-sm"
+                              style={{ color: "var(--gold-crayola)" }}
+                            >
+                              Confirm payment & post
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => handleDelete(tx)}
@@ -551,6 +598,16 @@ export default function DashboardPage() {
                     {posting === selected.paymentReference ? "Posting…" : "Post to Firebase"}
                   </button>
                 )}
+                {selected.status === "pending_payment" && (
+                  <button
+                    type="button"
+                    onClick={() => { setSelected(null); setConfirmingPending(selected); setManualRef(""); setManualReason("payment_confirmed_dashboard"); }}
+                    className="flex-1 py-3 rounded-lg font-semibold text-white transition-opacity"
+                    style={{ backgroundColor: "var(--gold-crayola)", color: "var(--black)" }}
+                  >
+                    Confirm payment & post
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => handleDelete(selected)}
@@ -560,6 +617,72 @@ export default function DashboardPage() {
                   {deleting ? "Deleting…" : "Delete transaction"}
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmingPending && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+          onClick={() => !manualPosting && setConfirmingPending(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm payment and post"
+        >
+          <div
+            className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="text-xl font-semibold text-gray-800 mb-2">Confirm payment & post to SmartSale</h2>
+            <p className="text-sm text-gray-500 mb-4">
+              Only after you have verified in Paystack that the payment succeeded, enter the Paystack transaction/reference ID below and post to SmartSale.
+            </p>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Paystack transaction / reference ID *</label>
+                <input
+                  type="text"
+                  value={manualRef}
+                  onChange={(e) => setManualRef(e.target.value)}
+                  placeholder="e.g. PSK_xxxx... or full reference from Paystack"
+                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                  disabled={manualPosting}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Reason *</label>
+                <select
+                  value={manualReason}
+                  onChange={(e) => setManualReason(e.target.value)}
+                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                  disabled={manualPosting}
+                >
+                  <option value="payment_confirmed_dashboard">Payment confirmed (Paystack dashboard)</option>
+                  <option value="payment_confirmed_email">Payment confirmed (customer email)</option>
+                  <option value="payment_confirmed_customer">Payment confirmed (customer)</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+            </div>
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                onClick={() => handleManualConfirmAndPost()}
+                disabled={manualPosting || manualRef.trim().length < 5}
+                className="flex-1 py-3 rounded-lg font-semibold text-white disabled:opacity-50"
+                style={{ backgroundColor: "var(--gold-crayola)", color: "var(--black)" }}
+              >
+                {manualPosting ? "Posting…" : "Confirm & post"}
+              </button>
+              <button
+                type="button"
+                onClick={() => !manualPosting && setConfirmingPending(null)}
+                disabled={manualPosting}
+                className="py-3 px-4 rounded-lg font-semibold border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
             </div>
           </div>
         </div>

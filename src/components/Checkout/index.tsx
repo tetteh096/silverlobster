@@ -310,6 +310,7 @@ const Checkout = () => {
         amount: Math.round(finalAmount * 100), // Convert to pesewas
         currency: 'GHS',
         channels: ['card', 'bank', 'ussd', 'qr', 'mobile_money', 'bank_transfer'],
+        // Include pendingOrderId in metadata so the webhook can rescue pending_payment orders
         metadata: {
           customerName: formData.customerName,
           phone: formData.phone,
@@ -321,6 +322,7 @@ const Checkout = () => {
           total: totalPrice.toString(),
           voucherDiscount: voucherDiscount.toString(),
           finalAmount: finalAmount.toString(),
+          pendingOrderId: pendingOrderIdRef.current || null,
         },
         onSuccess: async (transaction: any) => {
           try {
