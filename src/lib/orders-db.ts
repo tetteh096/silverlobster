@@ -1,5 +1,5 @@
 import { getDb, TRANSACTIONS_COLLECTION } from './mongodb';
-import type { TransactionDocument } from '@/types/order';
+import type { TransactionDocument, OrderCartItem, OrderFormData } from '@/types/order';
 
 /**
  * Save a new transaction (order) to MongoDB. Call this when payment is verified, before or after posting to Firebase.
@@ -181,6 +181,63 @@ export async function listHangingTransactions(): Promise<TransactionDocument[]> 
 }
 
 /**
+ * Find pending_payment orders that have a paystackReference stored and were
+ * created more than `olderThanMinutes` minutes ago.
+ * Used by the server-side cron to recover payments when the customer closed the tab.
+ */
+export async function listRecoverablePendingOrders(olderThanMinutes = 5): Promise<TransactionDocument[]> {
+  try {
+    const db = await getDb();
+    const col = db.collection<TransactionDocument>(TRANSACTIONS_COLLECTION);
+    const cutoff = new Date(Date.now() - olderThanMinutes * 60 * 1000).toISOString();
+    const list = await col
+      .find({
+        status: 'pending_payment',
+        paystackReference: { $exists: true, $ne: null, $not: { $eq: '' } },
+        createdAt: { $lte: cutoff },
+      } as any)
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .toArray();
+    return list;
+  } catch (err) {
+    console.error('MongoDB listRecoverablePendingOrders error:', err);
+    return [];
+  }
+}
+
+/**
+ * Find pending_payment orders that have NO paystackReference stored.
+ * These are orders where the customer may have paid but the reference was
+ * never stored (e.g. network drop during the PATCH, or pre-reference code).
+ * We'll attempt to recover them by searching Paystack by email + amount.
+ */
+export async function listOrphanedPendingOrders(olderThanMinutes = 10): Promise<TransactionDocument[]> {
+  try {
+    const db = await getDb();
+    const col = db.collection<TransactionDocument>(TRANSACTIONS_COLLECTION);
+    const cutoff = new Date(Date.now() - olderThanMinutes * 60 * 1000).toISOString();
+    const list = await col
+      .find({
+        status: 'pending_payment',
+        createdAt: { $lte: cutoff },
+        $or: [
+          { paystackReference: { $exists: false } },
+          { paystackReference: null },
+          { paystackReference: '' },
+        ],
+      } as any)
+      .sort({ createdAt: -1 })
+      .limit(20)
+      .toArray();
+    return list;
+  } catch (err) {
+    console.error('MongoDB listOrphanedPendingOrders error:', err);
+    return [];
+  }
+}
+
+/**
  * List all transactions (newest first).
  */
 export async function listAllTransactions(): Promise<TransactionDocument[]> {
@@ -213,6 +270,88 @@ export async function deleteTransactionById(id: string): Promise<boolean> {
     return result.deletedCount > 0;
   } catch (err) {
     console.error('MongoDB deleteTransactionById error:', err);
+    return false;
+  }
+}
+
+/**
+ * Store the Paystack reference generated just before opening the payment popup.
+ * This lets the server-side cron verify the payment even if the browser tab was closed.
+ */
+export async function setTransactionPaystackReference(
+  id: string,
+  paystackReference: string
+): Promise<boolean> {
+  try {
+    const { ObjectId } = await import('mongodb');
+    const db = await getDb();
+    const col = db.collection<TransactionDocument>(TRANSACTIONS_COLLECTION);
+    const result = await col.updateOne(
+      { _id: new ObjectId(id), status: 'pending_payment' } as unknown as import('mongodb').Filter<TransactionDocument>,
+      { $set: { paystackReference, updatedAt: new Date().toISOString() } }
+    );
+    return result.matchedCount > 0;
+  } catch (err) {
+    console.error('MongoDB setTransactionPaystackReference error:', err);
+    return false;
+  }
+}
+
+/**
+ * Refresh (update) an existing pending_payment transaction with new cart/form data.
+ * Used to avoid creating duplicate pending orders when a user re-attempts checkout.
+ * Returns true if the order existed with status pending_payment and was updated.
+ */
+export async function refreshPendingTransaction(
+  id: string,
+  data: {
+    cartItems: OrderCartItem[];
+    formData: OrderFormData;
+    paymentAmount: number;
+    originalAmount: number;
+    voucherDiscount: number;
+    promoCode?: string;
+    promoName?: string;
+    discountPercent?: number;
+    binList?: string[];
+  }
+): Promise<boolean> {
+  try {
+    const { ObjectId } = await import('mongodb');
+    const db = await getDb();
+    const col = db.collection<TransactionDocument>(TRANSACTIONS_COLLECTION);
+
+    // Guard: only patch if the existing order belongs to the same customer (email).
+    // Prevents a shared browser/device from patching a previous customer's pending order.
+    const existing = await col.findOne(
+      { _id: new ObjectId(id), status: 'pending_payment' } as unknown as import('mongodb').Filter<TransactionDocument>
+    );
+    if (!existing) return false;
+    if (existing.formData?.email?.toLowerCase() !== data.formData?.email?.toLowerCase()) {
+      // Different customer — do not patch; caller will create a new order.
+      return false;
+    }
+
+    const result = await col.updateOne(
+      { _id: new ObjectId(id), status: 'pending_payment' } as unknown as import('mongodb').Filter<TransactionDocument>,
+      {
+        $set: {
+          cartItems: data.cartItems,
+          formData: data.formData,
+          paymentAmount: data.paymentAmount,
+          originalAmount: data.originalAmount,
+          voucherDiscount: data.voucherDiscount,
+          promoCode: data.promoCode,
+          promoName: data.promoName,
+          discountPercent: data.discountPercent,
+          binList: data.binList,
+          updatedAt: new Date().toISOString(),
+        },
+      }
+    );
+    return result.matchedCount > 0;
+  } catch (err) {
+    console.error('MongoDB refreshPendingTransaction error:', err);
     return false;
   }
 }

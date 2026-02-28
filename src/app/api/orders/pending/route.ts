@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { savePendingTransaction } from "@/lib/orders-db";
+import { savePendingTransaction, refreshPendingTransaction } from "@/lib/orders-db";
 
 /**
  * POST /api/orders/pending
@@ -27,6 +27,7 @@ export async function POST(request: NextRequest) {
       promoCode,
       promoName,
       discountPercent,
+      existingOrderId, // optional: if provided and still pending, update instead of create
     } = body;
 
     if (!cartItems || !formData || !storeID) {
@@ -35,6 +36,34 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // ── Upsert logic ─────────────────────────────────────────────────────────
+    // If the client already has a pending order from a previous abandoned attempt,
+    // patch it with the latest cart/form data and return the same ID.
+    // This prevents duplicate "Pending payment" rows in the dashboard.
+    if (existingOrderId) {
+      try {
+        const updated = await refreshPendingTransaction(existingOrderId, {
+          cartItems,
+          formData,
+          paymentAmount: paymentAmount ?? 0,
+          originalAmount: originalAmount ?? 0,
+          voucherDiscount: voucherDiscount ?? 0,
+          promoCode,
+          promoName,
+          discountPercent,
+          binList: binList ?? [],
+        });
+
+        if (updated) {
+          return NextResponse.json({ success: true, orderId: existingOrderId, reused: true });
+        }
+        // Order not found or no longer pending – fall through to create a new one
+      } catch (e) {
+        console.error("refreshPendingTransaction error, will create new:", e);
+      }
+    }
+    // ─────────────────────────────────────────────────────────────────────────
 
     const orderId = await savePendingTransaction({
       storeID,

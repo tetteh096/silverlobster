@@ -12,16 +12,26 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) return null;
-        const user = await findUserByEmail(credentials.email);
-        if (!user) return null;
-        const ok = await verifyPassword(credentials.password, user.password);
-        if (!ok) return null;
-        return {
-          id: (user as { _id?: string })._id?.toString(),
-          email: user.email,
-          name: user.name,
-        };
+        if (!credentials?.email || !credentials?.password) {
+          console.log('[auth] missing credentials');
+          return null;
+        }
+        try {
+          const user = await findUserByEmail(credentials.email);
+          console.log('[auth] findUserByEmail result:', user ? `found: ${user.email}` : 'NOT FOUND');
+          if (!user) return null;
+          const ok = await verifyPassword(credentials.password, user.password);
+          console.log('[auth] password match:', ok);
+          if (!ok) return null;
+          return {
+            id: (user as { _id?: string })._id?.toString(),
+            email: user.email,
+            name: user.name,
+          };
+        } catch (err) {
+          console.error('[auth] authorize error:', err);
+          return null;
+        }
       },
     }),
   ],

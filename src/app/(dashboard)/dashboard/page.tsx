@@ -17,6 +17,7 @@ export default function DashboardPage() {
   const [manualReason, setManualReason] = useState<string>("payment_confirmed_dashboard");
   const [manualPosting, setManualPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [searchRef, setSearchRef] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -90,6 +91,39 @@ export default function DashboardPage() {
       fetchTransactions();
     } catch (e: any) {
       alert(e.message || "Failed to confirm and post");
+    } finally {
+      setManualPosting(false);
+    }
+  };
+
+  const handleManualConfirmOnly = async () => {
+    if (!confirmingPending) return;
+    const transactionId = getTxId(confirmingPending);
+    const paymentReference = manualRef.trim();
+    if (!paymentReference || paymentReference.length < 5) {
+      alert("Enter the full Paystack transaction/reference ID from Paystack.");
+      return;
+    }
+    setManualPosting(true);
+    try {
+      const res = await fetch("/api/transactions/manual-confirm-only", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          transactionId,
+          paymentReference,
+          reason: manualReason,
+        }),
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || "Confirm failed");
+      setConfirmingPending(null);
+      setManualRef("");
+      setManualReason("payment_confirmed_dashboard");
+      setSelected(null);
+      fetchTransactions();
+    } catch (e: any) {
+      alert(e.message || "Failed to confirm payment");
     } finally {
       setManualPosting(false);
     }
@@ -408,43 +442,75 @@ export default function DashboardPage() {
                         )}
                       </td>
                       <td className="py-4 px-5">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="relative inline-block text-left">
                           <button
                             type="button"
-                            onClick={() => setSelected(tx)}
-                            className="text-blue-600 hover:underline font-medium text-sm"
+                            onClick={() => setOpenMenuId(openMenuId === txId ? null : txId)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 shadow-sm"
                           >
-                            View details
+                            Actions
+                            <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
                           </button>
-                          {tx.status === "paid" && !tx.firebase_posted && (
-                            <button
-                              type="button"
-                              onClick={() => handlePostToFirebase(tx.paymentReference)}
-                              disabled={posting === tx.paymentReference}
-                              className="font-medium text-sm disabled:opacity-50"
-                              style={{ color: "var(--gold-crayola)" }}
+                          {openMenuId === txId && (
+                            <div
+                              className="absolute right-0 z-50 mt-1 w-48 rounded-md shadow-lg bg-white ring-1 ring-black/5 divide-y divide-gray-100 focus:outline-none"
+                              onMouseLeave={() => setOpenMenuId(null)}
                             >
-                              {posting === tx.paymentReference ? "Posting…" : "Post to Firebase"}
-                            </button>
+                              <div className="py-1">
+                                <button
+                                  type="button"
+                                  onClick={() => { setSelected(tx); setOpenMenuId(null); }}
+                                  className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                                >
+                                  View details
+                                </button>
+                                {tx.status === "paid" && !tx.firebase_posted && (
+                                  <button
+                                    type="button"
+                                    onClick={() => { handlePostToFirebase(tx.paymentReference); setOpenMenuId(null); }}
+                                    disabled={posting === tx.paymentReference}
+                                    className="w-full text-left px-4 py-2 text-sm disabled:opacity-50"
+                                    style={{ color: "var(--gold-crayola)" }}
+                                  >
+                                    {posting === tx.paymentReference ? "Posting…" : "Post to Firebase"}
+                                  </button>
+                                )}
+                                {isPending && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => { setConfirmingPending(tx); setManualRef(""); setManualReason("payment_confirmed_dashboard"); setOpenMenuId(null); }}
+                                      className="w-full text-left px-4 py-2 text-sm"
+                                      style={{ color: "var(--gold-crayola)" }}
+                                    >
+                                      Confirm payment
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => { setConfirmingPending(tx); setManualRef(""); setManualReason("payment_confirmed_dashboard"); setOpenMenuId(null); }}
+                                      className="w-full text-left px-4 py-2 text-sm"
+                                      style={{ color: "#16a34a" }}
+                                    >
+                                      Confirm &amp; post
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                              <div className="py-1">
+                                <button
+                                  type="button"
+                                  onClick={() => { handleDelete(tx); setOpenMenuId(null); }}
+                                  disabled={deleting === txId}
+                                  className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
+                                >
+                                  {deleting === txId ? "Deleting…" : "Delete"}
+                                </button>
+                              </div>
+
+                            </div>
                           )}
-                          {isPending && (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmingPending(tx)}
-                              className="font-medium text-sm"
-                              style={{ color: "var(--gold-crayola)" }}
-                            >
-                              Confirm payment & post
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(tx)}
-                            disabled={deleting === txId}
-                            className="font-medium text-sm text-red-600 hover:underline disabled:opacity-50"
-                          >
-                            {deleting === txId ? "Deleting…" : "Delete"}
-                          </button>
                         </div>
                       </td>
                     </tr>
@@ -599,14 +665,24 @@ export default function DashboardPage() {
                   </button>
                 )}
                 {selected.status === "pending_payment" && (
-                  <button
-                    type="button"
-                    onClick={() => { setSelected(null); setConfirmingPending(selected); setManualRef(""); setManualReason("payment_confirmed_dashboard"); }}
-                    className="flex-1 py-3 rounded-lg font-semibold text-white transition-opacity"
-                    style={{ backgroundColor: "var(--gold-crayola)", color: "var(--black)" }}
-                  >
-                    Confirm payment & post
-                  </button>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { setSelected(null); setConfirmingPending(selected); setManualRef(""); setManualReason("payment_confirmed_dashboard"); }}
+                      className="flex-1 py-3 rounded-lg font-semibold disabled:opacity-50 transition-opacity border-2"
+                      style={{ borderColor: "var(--gold-crayola)", color: "var(--gold-crayola)", background: "transparent" }}
+                    >
+                      Confirm payment
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setSelected(null); setConfirmingPending(selected); setManualRef(""); setManualReason("payment_confirmed_dashboard"); }}
+                      className="flex-1 py-3 rounded-lg font-semibold text-white transition-opacity"
+                      style={{ backgroundColor: "var(--gold-crayola)", color: "var(--black)" }}
+                    >
+                      Confirm &amp; post
+                    </button>
+                  </div>
                 )}
                 <button
                   type="button"
@@ -634,9 +710,11 @@ export default function DashboardPage() {
             className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-xl font-semibold text-gray-800 mb-2">Confirm payment & post to SmartSale</h2>
+            <h2 className="text-xl font-semibold text-gray-800 mb-2">Confirm payment</h2>
             <p className="text-sm text-gray-500 mb-4">
-              Only after you have verified in Paystack that the payment succeeded, enter the Paystack transaction/reference ID below and post to SmartSale.
+              Enter the Paystack reference after verifying payment. Then choose:
+              <br /><span className="font-medium text-gray-700">Confirm only</span> — marks as paid, stays on dashboard (kitchen not notified).
+              <br /><span className="font-medium text-gray-700">Confirm &amp; post</span> — marks as paid and sends to kitchen immediately.
             </p>
             <div className="space-y-4">
               <div>
@@ -666,6 +744,15 @@ export default function DashboardPage() {
               </div>
             </div>
             <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                onClick={() => handleManualConfirmOnly()}
+                disabled={manualPosting || manualRef.trim().length < 5}
+                className="flex-1 py-3 rounded-lg font-semibold disabled:opacity-50 border-2"
+                style={{ borderColor: "var(--gold-crayola)", color: "var(--gold-crayola)", background: "transparent" }}
+              >
+                {manualPosting ? "Saving…" : "Confirm only"}
+              </button>
               <button
                 type="button"
                 onClick={() => handleManualConfirmAndPost()}

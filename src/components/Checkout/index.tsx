@@ -50,6 +50,114 @@ const Checkout = () => {
   });
   const paystackPopRef = useRef<any>(null);
   const pendingOrderIdRef = useRef<string | null>(null);
+  const recoveryAttemptedRef = useRef(false);
+  const [isRecovering, setIsRecovering] = useState(false);
+  const [recoveryNotice, setRecoveryNotice] = useState('');
+
+  // ── Payment-drop recovery ────────────────────────────────────────────────────
+  // If the customer paid but the network dropped before onSuccess fired, a
+  // 'paymentIntent' blob is still in sessionStorage.  When the page reloads and
+  // the branch context is ready, we verify the EXACT reference that was generated
+  // for that attempt — no ambiguous searching by email or amount.
+  useEffect(() => {
+    if (recoveryAttemptedRef.current || !selectedBranch) return;
+    recoveryAttemptedRef.current = true;
+
+    const raw = typeof window !== 'undefined' ? sessionStorage.getItem('paymentIntent') : null;
+    if (!raw) return;
+
+    let intent: any;
+    try { intent = JSON.parse(raw); } catch { return; }
+
+    // Must have our generated reference — without it we can't recover safely
+    if (!intent.paystackReference) {
+      try { sessionStorage.removeItem('paymentIntent'); } catch {}
+      return;
+    }
+
+    const age = Date.now() - (intent.initiatedAt || 0);
+    if (age > 30 * 60 * 1000) {
+      // Intent is older than 30 min — discard it
+      try { sessionStorage.removeItem('paymentIntent'); } catch {}
+      return;
+    }
+
+    (async () => {
+      setIsRecovering(true);
+      setRecoveryNotice('Checking for an incomplete payment…');
+      try {
+        // Verify the exact reference — this is unambiguous regardless of how
+        // many orders the customer has placed or what amounts they paid
+        const verRes = await fetch(`/api/paystack/verify?reference=${encodeURIComponent(intent.paystackReference)}`);
+        const verData = await verRes.json();
+
+        if (!verData.success || verData.status !== 'success') {
+          // Payment was not completed (still pending or failed) — nothing to recover
+          try { sessionStorage.removeItem('paymentIntent'); } catch {}
+          setIsRecovering(false);
+          setRecoveryNotice('');
+          return;
+        }
+
+        setRecoveryNotice('Payment found — completing your order…');
+
+        const paymentTypeMap: Record<string, string> = {
+          card: 'CARD', mobile_money: 'MOBILE_MONEY',
+          bank: 'BANK', bank_transfer: 'BANK', ussd: 'MOBILE_MONEY', qr: 'CARD',
+        };
+        const paymentType = paymentTypeMap[verData.channel || ''] || 'CARD';
+
+        await fetch('/api/smartsale/submit-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            cartItems: intent.cartItems,
+            formData: intent.formData,
+            storeID: intent.storeID,
+            binList: intent.binList || [],
+            paymentReference: intent.paystackReference,
+            pendingOrderId: intent.pendingOrderId || undefined,
+            paymentAmount: intent.finalAmount,
+            originalAmount: intent.originalAmount,
+            voucherDiscount: intent.voucherDiscount,
+            promoCode: intent.promoCode,
+            promoName: intent.promoName,
+            discountPercent: intent.discountPercent,
+            paymentType,
+          }),
+        });
+
+        try { sessionStorage.removeItem('paymentIntent'); } catch {}
+        try { sessionStorage.removeItem('pendingOrderId'); } catch {}
+        pendingOrderIdRef.current = null;
+
+        setOrderTotal(intent.finalAmount);
+        dispatch(removeAllItemsFromCart());
+        setIsRecovering(false);
+        setRecoveryNotice('');
+        setShowSuccess(true);
+      } catch (e) {
+        console.error('Payment recovery error:', e);
+        setIsRecovering(false);
+        setRecoveryNotice('');
+      }
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedBranch]);
+  // ────────────────────────────────────────────────────────────────────────────
+
+  // ── Session persistence: restore a pending order from a previous abandoned attempt ──
+  // If the customer filled the form and launched Paystack but then cancelled or closed it,
+  // their pending order is kept in sessionStorage so the next attempt reuses (patches)
+  // the same MongoDB document instead of creating a duplicate.
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const stored = sessionStorage.getItem('pendingOrderId');
+      if (stored) {
+        pendingOrderIdRef.current = stored;
+      }
+    }
+  }, []);
 
   // Initialize Paystack when component mounts
   useEffect(() => {
@@ -261,8 +369,10 @@ const Checkout = () => {
       // Calculate final amount after voucher discount
       const finalAmount = Math.max(0, totalPrice - voucherDiscount);
 
-      // Create pending order in MongoDB first (so we never miss a record if payment succeeds but submit-order fails)
-      pendingOrderIdRef.current = null;
+      // Create pending order in MongoDB first (so we never miss a record if payment succeeds but submit-order fails).
+      // NOTE: do NOT null pendingOrderIdRef here — if the customer already has a pending order from
+      // a previous cancelled attempt it will be passed as existingOrderId so the API patches it
+      // instead of creating a duplicate row.
       if (selectedBranch) {
         try {
           const binCount = parseInt(selectedBranch.inventory?.binCount || "0");
@@ -290,15 +400,77 @@ const Checkout = () => {
               promoCode: appliedPromoCode,
               promoName,
               discountPercent,
+              // Pass existing pending order ID so the API patches it instead of inserting a new one.
+              // This prevents duplicate "Pending payment" rows when a customer re-attempts checkout.
+              existingOrderId: pendingOrderIdRef.current || undefined,
             }),
           });
           const pendingData = await pendingRes.json();
           if (pendingData.success && pendingData.orderId) {
             pendingOrderIdRef.current = pendingData.orderId;
+            // Persist across page visits within the same browser session
+            try { sessionStorage.setItem('pendingOrderId', pendingData.orderId); } catch {}
           }
         } catch (e) {
           console.error("Failed to create pending order:", e);
-          // Continue to Paystack; submit-order will create a new doc if needed
+          throw new Error('Could not register your order. Please check your connection and try again.');
+        }
+      }
+
+      // Generate a unique reference for this specific payment attempt.
+      // Storing it in paymentIntent means recovery can verify the EXACT
+      // transaction instead of searching by email+amount (which is ambiguous
+      // when the same customer places two orders of the same value).
+      const paystackReference = `sl_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+      // Save a full payment intent to sessionStorage so the recovery hook can
+      // complete the order if the network drops after Paystack processes the
+      // charge but before onSuccess fires.
+      try {
+        const _binCount = parseInt(selectedBranch?.inventory?.binCount || '0');
+        const _binList = selectedBranch?.inventory?.binList ||
+          Array.from({ length: _binCount }, (_, i) => `bin${i}`);
+        sessionStorage.setItem('paymentIntent', JSON.stringify({
+          initiatedAt: Date.now(),
+          paystackReference,
+          formData,
+          cartItems: cartItems.map(item => ({
+            id: item.id, title: item.title, price: item.price,
+            discountedPrice: item.discountedPrice, quantity: item.quantity,
+            selectedExtras: item.selectedExtras,
+          })),
+          storeID: selectedBranch?.id,
+          binList: _binList,
+          finalAmount,
+          originalAmount: totalPrice,
+          voucherDiscount,
+          promoCode: appliedPromoCode,
+          promoName,
+          discountPercent,
+          pendingOrderId: pendingOrderIdRef.current || null,
+        }));
+      } catch {}
+
+      // Persist paystackReference on the MongoDB pending order so the server-side
+      // cron can verify and recover it even when the customer closes the tab.
+      // This MUST succeed before we open Paystack — if the reference isn't in
+      // MongoDB, the cron can't recover a payment where the tab is closed.
+      if (!pendingOrderIdRef.current) {
+        throw new Error('Could not prepare your payment session. Please try again.');
+      }
+      if (pendingOrderIdRef.current) {
+        try {
+          const patchRes = await fetch(`/api/orders/pending/${pendingOrderIdRef.current}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ paystackReference }),
+          });
+          if (!patchRes.ok) {
+            throw new Error(`Reference patch failed: ${patchRes.status}`);
+          }
+        } catch (patchErr) {
+          console.error('Failed to store payment reference, aborting payment:', patchErr);
+          throw new Error('Could not prepare your payment session. Please try again.');
         }
       }
 
@@ -309,6 +481,7 @@ const Checkout = () => {
         email: formData.email,
         amount: Math.round(finalAmount * 100), // Convert to pesewas
         currency: 'GHS',
+        reference: paystackReference, // Our reference — ties the intent to this exact charge
         channels: ['card', 'bank', 'ussd', 'qr', 'mobile_money', 'bank_transfer'],
         // Include pendingOrderId in metadata so the webhook can rescue pending_payment orders
         metadata: {
@@ -392,6 +565,10 @@ const Checkout = () => {
               }
 
               // Payment successful and order submitted
+              // Clear stored session data – no longer needed
+              try { sessionStorage.removeItem('pendingOrderId'); } catch {}
+              try { sessionStorage.removeItem('paymentIntent'); } catch {}
+              pendingOrderIdRef.current = null;
               // Store order total before clearing cart
               setOrderTotal(finalAmount);
               dispatch(removeAllItemsFromCart());
@@ -431,7 +608,7 @@ const Checkout = () => {
 
   // Prevent body scroll when modals are open
   React.useEffect(() => {
-    if (showConfirmation || showSuccess || isSubmitting) {
+    if (showConfirmation || showSuccess || isSubmitting || isRecovering) {
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "unset";
@@ -439,7 +616,7 @@ const Checkout = () => {
     return () => {
       document.body.style.overflow = "unset";
     };
-  }, [showConfirmation, showSuccess, isSubmitting]);
+  }, [showConfirmation, showSuccess, isSubmitting, isRecovering]);
 
   // Don't show empty cart message if success modal should be displayed
   if (cartItems.length === 0 && !showSuccess) {
@@ -653,6 +830,20 @@ const Checkout = () => {
               borderTopColor: 'transparent'
             }}></div>
             <p className="text-dark font-semibold text-lg">Processing your order...</p>
+          </div>
+        </div>
+      )}
+
+      {/* Payment Recovery Overlay – shown when a dropped-network payment is being re-completed */}
+      {isRecovering && (
+        <div className="fixed inset-0 bg-black bg-opacity-60 z-[260] flex items-center justify-center">
+          <div className="bg-white rounded-2xl shadow-2xl p-8 text-center max-w-sm mx-4">
+            <div className="w-16 h-16 border-4 border-t-transparent rounded-full animate-spin mx-auto mb-4" style={{
+              borderColor: 'var(--gold-crayola)',
+              borderTopColor: 'transparent'
+            }}></div>
+            <p className="text-dark font-semibold text-lg mb-2">Resuming your order</p>
+            <p className="text-dark-4 text-sm">{recoveryNotice || 'Please wait…'}</p>
           </div>
         </div>
       )}

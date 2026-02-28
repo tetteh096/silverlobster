@@ -48,4 +48,11 @@ export interface TransactionDocument {
   manualConfirmReason?: string;
   /** Last 5 chars of Paystack reference for quick audit (e.g. from email) */
   manualConfirmReferenceSuffix?: string;
+  /**
+   * The reference we generated BEFORE opening Paystack (sl_<ts>_<rand>).
+   * Stored immediately so the server-side cron can verify it even when the
+   * customer closes the tab without completing the flow.
+   * Distinct from paymentReference which is set only after payment succeeds.
+   */
+  paystackReference?: string;
 }
