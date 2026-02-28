@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   listHangingTransactions,
   updateTransactionFirebaseStatus,
+  updateFirebasePostedById,
 } from "@/lib/orders-db";
 import type { TransactionDocument } from "@/types/order";
 
@@ -40,7 +41,12 @@ async function postOneToFirebase(
       );
       return { ok: false, error: `${res.status}: ${text.slice(0, 100)}` };
     }
-    await updateTransactionFirebaseStatus(doc.paymentReference, true);
+    // Update by _id first (guaranteed match), then by paymentReference as well.
+    // The _id update prevents infinite re-posting when paymentReference is
+    // empty or mismatched (which caused the same order to post dozens of times).
+    const docId = doc._id?.toString();
+    if (docId) await updateFirebasePostedById(docId, true);
+    if (doc.paymentReference) await updateTransactionFirebaseStatus(doc.paymentReference, true);
     return { ok: true };
   } catch (err: any) {
     const msg = err?.message || String(err);

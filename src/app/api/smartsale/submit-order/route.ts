@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchInventoryBin } from '@/services/smartsale-api';
+import { updateTransactionToPaid, updateTransactionToPaidByPaystackRef, updateTransactionFirebaseStatus } from '@/lib/orders-db';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SMARTSALE_BASE_URL || 'https://sserp-webservices-staging-default-rtdb.firebaseio.com';
 const ORGANIZATION_UUID = process.env.NEXT_PUBLIC_ORGANIZATION_UUID || '6c963bf1-86b8-45bf-b416-db5efaa465fe';
@@ -120,6 +121,7 @@ export async function POST(request: NextRequest) {
       promoCode,
       promoName,
       discountPercent,
+      pendingOrderId, // optional: if provided, marks the pending order as paid in MongoDB
     } = body;
 
     if (!cartItems || !formData || !storeID) {
@@ -292,6 +294,26 @@ export async function POST(request: NextRequest) {
     } catch (e) {
       // If response is not JSON, treat as success (Firebase might return empty response)
       responseData = { status: 'success' };
+    }
+
+    // Mark the pending order as paid + firebase_posted in MongoDB so the cron
+    // doesn't pick it up and post it a second time.
+    if (pendingOrderId || paymentReference) {
+      try {
+        if (pendingOrderId) {
+          await updateTransactionToPaid(pendingOrderId, paymentReference || '');
+        } else if (paymentReference) {
+          // Fallback: pendingOrderId not supplied — find the order by paystackReference.
+          // This handles edge cases where the ref was cleared before onSuccess fired.
+          await updateTransactionToPaidByPaystackRef(paymentReference);
+        }
+        if (paymentReference) {
+          await updateTransactionFirebaseStatus(paymentReference, true);
+        }
+      } catch (dbErr) {
+        // Non-fatal: log but don't fail the response
+        console.error('submit-order: failed to update MongoDB after SmartSale post:', dbErr);
+      }
     }
 
     return NextResponse.json({

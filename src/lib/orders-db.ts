@@ -25,6 +25,30 @@ export async function saveTransaction(doc: Omit<TransactionDocument, 'createdAt'
 /**
  * Update transaction after Firebase post (success or failure). Use paymentReference to find the doc.
  */
+/**
+ * Mark a transaction as firebase_posted by its MongoDB _id.
+ * More reliable than matching by paymentReference (which may be empty/mismatched).
+ */
+export async function updateFirebasePostedById(
+  id: string,
+  firebase_posted: boolean
+): Promise<boolean> {
+  try {
+    const { ObjectId } = await import('mongodb');
+    const db = await getDb();
+    const col = db.collection<TransactionDocument>(TRANSACTIONS_COLLECTION);
+    const now = new Date().toISOString();
+    const result = await col.updateOne(
+      { _id: new ObjectId(id) } as unknown as import('mongodb').Filter<TransactionDocument>,
+      { $set: { firebase_posted, firebase_posted_at: now, updatedAt: now } }
+    );
+    return result.matchedCount > 0;
+  } catch (err) {
+    console.error('MongoDB updateFirebasePostedById error:', err);
+    return false;
+  }
+}
+
 export async function updateTransactionFirebaseStatus(
   paymentReference: string,
   firebase_posted: boolean,
@@ -98,6 +122,25 @@ export async function getTransactionById(id: string): Promise<TransactionDocumen
 /**
  * Update a pending transaction to paid and set real payment reference.
  */
+/**
+ * Fallback: mark a pending_payment order as paid by looking it up via paystackReference.
+ * Used when pendingOrderId is not available (e.g. old code path or edge-case).
+ */
+export async function updateTransactionToPaidByPaystackRef(paystackReference: string): Promise<boolean> {
+  try {
+    const db = await getDb();
+    const col = db.collection<TransactionDocument>(TRANSACTIONS_COLLECTION);
+    const result = await col.updateOne(
+      { paystackReference, status: 'pending_payment' } as unknown as import('mongodb').Filter<TransactionDocument>,
+      { $set: { paymentReference: paystackReference, status: 'paid', updatedAt: new Date().toISOString() } }
+    );
+    return result.matchedCount > 0;
+  } catch (err) {
+    console.error('MongoDB updateTransactionToPaidByPaystackRef error:', err);
+    return false;
+  }
+}
+
 export async function updateTransactionToPaid(orderId: string, paymentReference: string): Promise<boolean> {
   try {
     const { ObjectId } = await import('mongodb');
