@@ -14,13 +14,32 @@ export interface ProductAttribute {
   options: AttributeOption[];
 }
 
+export interface DeliveryConfig {
+  enabled: boolean;
+  locationPickerEnabled: boolean;
+  deliveryItemId?: string;
+  deliveryItemSku?: string;
+  basePrice?: number;
+  pricePerKm?: number;
+}
+
 export interface Store {
   id: string;
   name: string;
+  orderingOpen?: boolean;
+  orderingStatusReason?: string;
+  deliveryConfig?: DeliveryConfig;
   contactInfo?: {
+    gpsLocation?: string;
+    hostName?: string;
+    location?: string;
+    logo?: string;
+    name?: string;
     phone?: string;
     email?: string;
     address?: string;
+    regAddress?: string;
+    www?: string;
   };
   inventory?: {
     binCount: string;
@@ -56,9 +75,16 @@ export interface SmartSaleProduct {
 export interface StoreRegistration {
   [storeID: string]: {
     contact_info?: {
+      gpsLocation?: string;
+      hostName?: string;
+      location?: string;
+      logo?: string;
+      name?: string;
       phone?: string;
       email?: string;
       address?: string;
+      regAddress?: string;
+      www?: string;
     };
     inventory: {
       binCount: string;
@@ -68,6 +94,10 @@ export interface StoreRegistration {
     calendar_events?: any;
     campaigns?: any;
     cloud_config?: any;
+    [cashierKey: `pos_cashier${number}`]: {
+      status?: string;
+      [key: string]: any;
+    } | any;
   };
 }
 

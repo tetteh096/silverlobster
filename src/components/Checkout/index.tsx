@@ -20,6 +20,8 @@ interface FormData {
   pickupTime?: string;
   tableNumber?: string;
   eta?: string;
+  deliveryFee?: number;
+  deliveryDistanceKm?: number;
 }
 
 const Checkout = () => {
@@ -34,6 +36,7 @@ const Checkout = () => {
   const [error, setError] = useState('');
   const [orderTotal, setOrderTotal] = useState<number>(0); // Store order total for success modal
   const [voucherDiscount, setVoucherDiscount] = useState<number>(0); // Store applied voucher discount
+  const [deliveryFee, setDeliveryFee] = useState<number>(0);
   const [voucherLoading, setVoucherLoading] = useState(false);
   const [voucherError, setVoucherError] = useState('');
   const [appliedPromoCode, setAppliedPromoCode] = useState('');
@@ -274,7 +277,17 @@ const Checkout = () => {
       pickupTime: formDataObj.get('pickupTime') as string || undefined,
       tableNumber: formDataObj.get('tableNumber') as string || undefined,
       eta: formDataObj.get('eta') as string || undefined,
+      deliveryFee: formDataObj.get('deliveryFee') ? Number(formDataObj.get('deliveryFee')) : undefined,
+      deliveryDistanceKm: formDataObj.get('deliveryDistanceKm') ? Number(formDataObj.get('deliveryDistanceKm')) : undefined,
     };
+
+    const df =
+      billingData.orderType === 'delivery' &&
+      typeof billingData.deliveryFee === 'number' &&
+      Number.isFinite(billingData.deliveryFee)
+        ? billingData.deliveryFee
+        : 0;
+    setDeliveryFee(df);
 
     // Validate required fields
     if (!billingData.customerName || !billingData.phone || !billingData.email) {
@@ -291,6 +304,48 @@ const Checkout = () => {
     try {
       const menuResponse = await fetch(`/api/menu?storeID=${selectedBranch.id}`);
       const menuData = await menuResponse.json();
+
+      if (!menuData?.orderingOpen) {
+        setError(menuData?.orderingStatusReason || 'This branch is not accepting online orders right now.');
+        return;
+      }
+
+      if (billingData.orderType === 'delivery' && !menuData?.deliveryConfig?.enabled) {
+        setError('Delivery is currently unavailable for this branch. Please choose pickup or dine-in.');
+        return;
+      }
+
+      // Validate delivery address based on configuration
+      if (billingData.orderType === 'delivery') {
+        if (menuData?.deliveryConfig?.locationPickerEnabled) {
+          // Location picker enabled - require map selection
+          if (
+            !Number.isFinite(billingData.deliveryFee) || 
+            !Number.isFinite(billingData.deliveryDistanceKm)
+          ) {
+            setError('Please pick your delivery location from the map to calculate delivery fee.');
+            return;
+          }
+        } else {
+          // Location picker disabled - require detailed text address
+          if (!billingData.location || billingData.location.trim().length < 15) {
+            setError('Please provide a more detailed delivery address with area and landmarks. Example: "House 15B, Abdul Diuof Street, Near Central Mosque, Kumasi"');
+            return;
+          }
+          
+          // Check if address has sufficient detail (at least 2 parts indicating area/landmarks)
+          const addressParts = billingData.location.split(',').map(part => part.trim()).filter(part => part.length > 0);
+          if (addressParts.length < 2) {
+            setError('Please provide a more detailed address including your area or nearby landmarks. Just the street name is not enough for accurate delivery.');
+            return;
+          }
+          
+          // Set default delivery fee for free delivery
+          if (!Number.isFinite(billingData.deliveryFee)) {
+            billingData.deliveryFee = menuData?.deliveryConfig?.basePrice || 0;
+          }
+        }
+      }
 
       if (menuData.success && menuData.menu) {
         // Create a map of available quantities
@@ -341,7 +396,9 @@ const Checkout = () => {
       console.log('Starting payment with:', {
         totalPrice,
         voucherDiscount,
-        finalAmount: totalPrice - voucherDiscount,
+        deliveryFee: formData.orderType === 'delivery' ? deliveryFee : 0,
+        finalAmount:
+          Math.max(0, (totalPrice - voucherDiscount) + (formData.orderType === 'delivery' ? deliveryFee : 0)),
         appliedPromoCode,
         promoName,
         discountPercent
@@ -366,8 +423,9 @@ const Checkout = () => {
         throw new Error('Paystack public key is not configured');
       }
 
-      // Calculate final amount after voucher discount
-      const finalAmount = Math.max(0, totalPrice - voucherDiscount);
+      // Calculate final amount after voucher discount + delivery fee (delivery only)
+      const baseAmount = totalPrice - voucherDiscount;
+      const finalAmount = Math.max(0, baseAmount + (formData.orderType === 'delivery' ? deliveryFee : 0));
 
       // Create pending order in MongoDB first (so we never miss a record if payment succeeds but submit-order fails).
       // NOTE: do NOT null pendingOrderIdRef here — if the customer already has a pending order from
@@ -728,9 +786,17 @@ const Checkout = () => {
                     </p>
                   </>
                 )}
+                {formData.orderType === 'delivery' && deliveryFee > 0 && (
+                  <>
+                    <p className="text-sm text-dark-4 mb-1 font-medium">Delivery fee:</p>
+                    <p className="text-lg font-semibold text-dark-4 mb-3">
+                      GHC {deliveryFee.toFixed(2)}
+                    </p>
+                  </>
+                )}
                 <p className="text-sm text-dark-4 mb-2 font-medium">Order Total:</p>
                 <p className="text-3xl font-bold" style={{ color: 'var(--gold-crayola)' }}>
-                  GHC {(totalPrice - voucherDiscount).toFixed(2)}
+                  GHC {Math.max(0, (totalPrice - voucherDiscount) + (formData.orderType === 'delivery' ? deliveryFee : 0)).toFixed(2)}
                 </p>
               </div>
             </div>

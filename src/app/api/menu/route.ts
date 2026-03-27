@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { fetchBranchMenu, fetchStoreRegistrations, transformStoreRegistrations } from '@/services/smartsale-api';
+import { fetchBranchMenuWithConfig, fetchStoreRegistrations, transformStoreRegistrations } from '@/services/smartsale-api';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 300; // Revalidate every 5 minutes
@@ -65,8 +65,17 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Fetch menu for the store (filtered)
-    const menu = await fetchBranchMenu(storeID);
+    // Fetch menu for the store (filtered + operational config)
+    const { menu, orderingOpen, orderingStatusReason, deliveryConfig } = await fetchBranchMenuWithConfig(storeID);
+
+    if (storeInfo) {
+      storeInfo = {
+        ...storeInfo,
+        orderingOpen,
+        orderingStatusReason,
+        deliveryConfig,
+      };
+    }
 
     // Log response for debugging
     console.log(`📦 API Response for ${storeID}:`, {
@@ -79,6 +88,9 @@ export async function GET(request: NextRequest) {
       success: true,
       storeID,
       menu,
+      orderingOpen,
+      orderingStatusReason,
+      deliveryConfig,
       storeInfo,
     });
   } catch (error) {

@@ -16,6 +16,8 @@ const ShopWithoutSidebar = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [orderingOpen, setOrderingOpen] = useState(true);
+  const [orderingStatusReason, setOrderingStatusReason] = useState<string>('');
   const { selectedBranch } = useBranch();
 
   // Fetch menu items from SmartSale API when branch is selected
@@ -23,6 +25,8 @@ const ShopWithoutSidebar = () => {
     async function fetchMenu() {
       if (!selectedBranch) {
         setProducts([]);
+        setOrderingOpen(true);
+        setOrderingStatusReason('');
         return;
       }
 
@@ -31,6 +35,9 @@ const ShopWithoutSidebar = () => {
         setError(null);
         const response = await fetch(`/api/menu?storeID=${selectedBranch.id}`);
         const data = await response.json();
+
+        setOrderingOpen(data?.orderingOpen !== false);
+        setOrderingStatusReason(data?.orderingStatusReason || '');
 
         if (data.success && data.menu) {
           console.log('✅ Menu loaded:', data.menu.length, 'items from', selectedBranch.name);
@@ -47,6 +54,8 @@ const ShopWithoutSidebar = () => {
         console.error('Error loading menu:', err);
         setError('Failed to load menu. Please try again.');
         setProducts([]);
+        setOrderingOpen(true);
+        setOrderingStatusReason('');
       } finally {
         setLoading(false);
       }
@@ -194,9 +203,23 @@ const ShopWithoutSidebar = () => {
                   </button>
                 </div>
               ) : products.length === 0 ? (
-                <div className="text-center py-12">
-                  <p className="text-gray-600">No menu items available for this branch.</p>
-                </div>
+                orderingOpen ? (
+                  <div className="text-center py-12">
+                    <div className="bg-gray-50 rounded-lg p-8 max-w-2xl mx-auto border border-gray-200">
+                      <h3 className="text-2xl font-bold text-gray-900 mb-2">No Menu Available Yet</h3>
+                      <p className="text-gray-600 mb-2">This branch is open, but no items are currently available online.</p>
+                      <p className="text-sm text-gray-500">Please check again soon or choose another branch.</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-12">
+                    <div className="bg-amber-50 rounded-lg p-8 max-w-2xl mx-auto border border-amber-200">
+                      <h3 className="text-2xl font-bold text-amber-900 mb-2">Temporarily Closed</h3>
+                      <p className="text-amber-800 mb-2">This branch is not accepting online orders right now.</p>
+                      <p className="text-sm text-amber-700">Opening soon. Please try again later or select another branch.</p>
+                    </div>
+                  </div>
+                )
               ) : (
                 <div
                   className={`${

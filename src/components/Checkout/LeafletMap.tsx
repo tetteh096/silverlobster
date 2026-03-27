@@ -2,14 +2,72 @@
 import React, { useEffect, useRef, useState } from "react";
 
 interface LeafletMapProps {
-  onLocationSelect: (lat: number, lng: number) => void;
+  onLocationSelect: (
+    lat: number,
+    lng: number,
+    routeMeta?: { distanceKm?: number; durationMin?: number }
+  ) => void;
+  branchLocation?: { lat: number; lng: number } | null;
 }
 
-const LeafletMap = ({ onLocationSelect }: LeafletMapProps) => {
+const LeafletMap = ({ onLocationSelect, branchLocation }: LeafletMapProps) => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<any>(null);
   const markerRef = useRef<any>(null);
+  const branchMarkerRef = useRef<any>(null);
+  const routeLayerRef = useRef<any>(null);
+  const leafletRef = useRef<any>(null);
+  const onLocationSelectRef = useRef(onLocationSelect);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+
+  useEffect(() => {
+    onLocationSelectRef.current = onLocationSelect;
+  }, [onLocationSelect]);
+
+  const drawRoute = async (
+    L: any,
+    map: any,
+    from: { lat: number; lng: number },
+    to: { lat: number; lng: number }
+  ): Promise<{ distanceKm?: number; durationMin?: number }> => {
+    if (routeLayerRef.current) {
+      map.removeLayer(routeLayerRef.current);
+      routeLayerRef.current = null;
+    }
+
+    const addLine = (points: [number, number][]) => {
+      routeLayerRef.current = L.polyline(points, {
+        color: "#c9a227",
+        weight: 5,
+        opacity: 0.85,
+      }).addTo(map);
+      map.fitBounds(routeLayerRef.current.getBounds(), { padding: [30, 30] });
+    };
+
+    try {
+      const url = `https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`;
+      const res = await fetch(url);
+      const data = await res.json();
+      const route = data?.routes?.[0];
+      const distanceKm = typeof route?.distance === "number" ? Number((route.distance / 1000).toFixed(2)) : undefined;
+      const durationMin = typeof route?.duration === "number" ? Math.max(1, Math.round(route.duration / 60)) : undefined;
+      const coordinates = data?.routes?.[0]?.geometry?.coordinates;
+      if (Array.isArray(coordinates) && coordinates.length > 1) {
+        const routePoints = coordinates.map((coord: [number, number]) => [coord[1], coord[0]] as [number, number]);
+        addLine(routePoints);
+        return { distanceKm, durationMin };
+      }
+    } catch (error) {
+      console.warn("Failed to fetch routed path, using straight line", error);
+    }
+
+    addLine([
+      [from.lat, from.lng],
+      [to.lat, to.lng],
+    ]);
+
+    return {};
+  };
 
   // Load Leaflet CSS on component mount
   useEffect(() => {
@@ -59,6 +117,7 @@ const LeafletMap = ({ onLocationSelect }: LeafletMapProps) => {
     Promise.all([
       import("leaflet"),
     ]).then(([L]) => {
+      leafletRef.current = L;
       // Double-check map doesn't already exist
       if (mapInstance.current) {
         console.log("Map initialized during promise, skipping...");
@@ -66,9 +125,9 @@ const LeafletMap = ({ onLocationSelect }: LeafletMapProps) => {
       }
 
       // Initialize map
-      const map = L.map(mapContainer.current).setView(
+      const map = L.map(mapContainer.current, { zoomControl: true }).setView(
         [userLocation.lat, userLocation.lng],
-        13
+        15
       );
 
       // Add tile layer
@@ -79,32 +138,63 @@ const LeafletMap = ({ onLocationSelect }: LeafletMapProps) => {
 
       mapInstance.current = map;
 
+      if (branchLocation) {
+        branchMarkerRef.current = L.marker([branchLocation.lat, branchLocation.lng], {
+          title: "Branch",
+        })
+          .addTo(map)
+          .bindPopup("Branch location");
+
+        map.fitBounds(
+          L.latLngBounds([
+            [branchLocation.lat, branchLocation.lng],
+            [userLocation.lat, userLocation.lng],
+          ]),
+          { padding: [30, 30] }
+        );
+      }
+
+      const setCustomerMarker = async (lat: number, lng: number) => {
+        if (markerRef.current) {
+          map.removeLayer(markerRef.current);
+        }
+
+        markerRef.current = L.marker([lat, lng], {
+          title: "Selected location",
+          draggable: true,
+        })
+          .addTo(map)
+          .bindPopup("Delivery location")
+          .openPopup();
+
+        markerRef.current.on("dragend", async () => {
+          const dragged = markerRef.current.getLatLng();
+          let routeMeta: { distanceKm?: number; durationMin?: number } = {};
+          if (branchLocation) {
+            routeMeta = await drawRoute(L, map, branchLocation, { lat: dragged.lat, lng: dragged.lng });
+          }
+          onLocationSelectRef.current(dragged.lat, dragged.lng, routeMeta);
+        });
+
+        let routeMeta: { distanceKm?: number; durationMin?: number } = {};
+        if (branchLocation) {
+          routeMeta = await drawRoute(L, map, branchLocation, { lat, lng });
+        }
+
+        onLocationSelectRef.current(lat, lng, routeMeta);
+      };
+
       // Add initial marker at user location
       markerRef.current = L.marker([userLocation.lat, userLocation.lng], {
-        title: "Your location",
+        title: "Your current location",
       })
         .addTo(map)
         .bindPopup("Your current location");
 
       // Handle map clicks
-      map.on("click", (e: any) => {
+      map.on("click", async (e: any) => {
         const { lat, lng } = e.latlng;
-
-        // Remove old marker
-        if (markerRef.current) {
-          map.removeLayer(markerRef.current);
-        }
-
-        // Add new marker
-        markerRef.current = L.marker([lat, lng], {
-          title: "Selected location",
-        })
-          .addTo(map)
-          .bindPopup("Selected location")
-          .openPopup();
-
-        // Trigger callback
-        onLocationSelect(lat, lng);
+        await setCustomerMarker(lat, lng);
       });
     }).catch((error) => {
       console.error("Error loading Leaflet:", error);
@@ -116,14 +206,42 @@ const LeafletMap = ({ onLocationSelect }: LeafletMapProps) => {
         mapInstance.current.remove();
         mapInstance.current = null;
         markerRef.current = null;
+        branchMarkerRef.current = null;
+        routeLayerRef.current = null;
+        leafletRef.current = null;
       }
     };
-  }, [userLocation, onLocationSelect]);
+  }, [userLocation, branchLocation]);
+
+  useEffect(() => {
+    const map = mapInstance.current;
+    const L = leafletRef.current;
+    if (!map || !L) return;
+
+    if (branchMarkerRef.current) {
+      map.removeLayer(branchMarkerRef.current);
+      branchMarkerRef.current = null;
+    }
+
+    if (!branchLocation) {
+      if (routeLayerRef.current) {
+        map.removeLayer(routeLayerRef.current);
+        routeLayerRef.current = null;
+      }
+      return;
+    }
+
+    branchMarkerRef.current = L.marker([branchLocation.lat, branchLocation.lng], {
+      title: "Branch",
+    })
+      .addTo(map)
+      .bindPopup("Branch location");
+  }, [branchLocation]);
 
   return (
     <div
       ref={mapContainer}
-      className="h-80 w-full"
+      className="h-[60vh] min-h-[420px] max-h-[680px] w-full"
       style={{ zIndex: 10 }}
     />
   );

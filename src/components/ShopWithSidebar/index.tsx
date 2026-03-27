@@ -28,6 +28,8 @@ const ShopWithSidebar = () => {
   const [searchQuery, setSearchQuery] = useState<string>(() => searchParams.get("q") ?? "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [orderingOpen, setOrderingOpen] = useState(true);
+  const [orderingStatusReason, setOrderingStatusReason] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 24;
   const { selectedBranch } = useBranch();
@@ -62,6 +64,8 @@ const ShopWithSidebar = () => {
     async function fetchMenu() {
       if (!selectedBranch) {
         setProducts([]);
+        setOrderingOpen(true);
+        setOrderingStatusReason('');
         return;
       }
 
@@ -70,6 +74,9 @@ const ShopWithSidebar = () => {
         setError(null);
         const response = await fetch(`/api/menu?storeID=${selectedBranch.id}`);
         const data = await response.json();
+
+        setOrderingOpen(data?.orderingOpen !== false);
+        setOrderingStatusReason(data?.orderingStatusReason || '');
 
         if (data.success && data.menu) {
           console.log('✅ Menu loaded:', data.menu.length, 'items from', selectedBranch.name);
@@ -87,6 +94,8 @@ const ShopWithSidebar = () => {
         console.error('Error loading menu:', err);
         setError('Failed to load menu. Please try again.');
         setProducts([]);
+        setOrderingOpen(true);
+        setOrderingStatusReason('');
       } finally {
         setLoading(false);
       }
@@ -198,6 +207,8 @@ const ShopWithSidebar = () => {
 
   // Calculate total pages
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
+  const resultStart = filteredProducts.length === 0 ? 0 : ((currentPage - 1) * itemsPerPage) + 1;
+  const resultEnd = filteredProducts.length === 0 ? 0 : Math.min(currentPage * itemsPerPage, filteredProducts.length);
 
   // Handle category selection
   const handleCategoryToggle = (categoryValue: string) => {
@@ -439,7 +450,7 @@ const ShopWithSidebar = () => {
                   {/* <!-- top bar left --> */}
                   <div className="flex flex-wrap items-center gap-2 sm:gap-4 w-full sm:w-auto">
                     <p className="text-sm sm:text-base text-gray-700">
-                      Showing <span className="text-dark font-semibold">{((currentPage - 1) * itemsPerPage) + 1} - {Math.min(currentPage * itemsPerPage, filteredProducts.length)}</span> of <span className="text-dark font-semibold">{filteredProducts.length}</span> Results
+                      Showing <span className="text-dark font-semibold">{resultStart} - {resultEnd}</span> of <span className="text-dark font-semibold">{filteredProducts.length}</span> Results
                     </p>
 
                     <div className="w-full sm:w-auto">
@@ -581,9 +592,23 @@ const ShopWithSidebar = () => {
                   </button>
                 </div>
               ) : products.length === 0 ? (
-                <div className="text-center py-12">
-                  <p className="text-gray-600">No menu items available for this branch.</p>
-                </div>
+                orderingOpen ? (
+                  <div className="text-center py-12">
+                    <div className="bg-gray-50 rounded-lg p-8 max-w-2xl mx-auto border border-gray-200">
+                      <h3 className="text-2xl font-bold text-gray-900 mb-2">No Menu Available Yet</h3>
+                      <p className="text-gray-600 mb-2">This branch is open, but no items are currently available online.</p>
+                      <p className="text-sm text-gray-500">Please check again soon or choose another branch.</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-12">
+                    <div className="bg-amber-50 rounded-lg p-8 max-w-2xl mx-auto border border-amber-200">
+                      <h3 className="text-2xl font-bold text-amber-900 mb-2">Temporarily Closed</h3>
+                      <p className="text-amber-800 mb-2">This branch is not accepting online orders right now.</p>
+                      <p className="text-sm text-amber-700">Opening soon. Please try again later or select another branch.</p>
+                    </div>
+                  </div>
+                )
               ) : (
                 <>
                   {/* Group Traditional Dishes */}
@@ -788,7 +813,7 @@ const ShopWithSidebar = () => {
                       </li>
                     </ul>
                     <div className="text-center mt-2 text-sm text-gray-600">
-                      Showing {((currentPage - 1) * itemsPerPage) + 1} - {Math.min(currentPage * itemsPerPage, filteredProducts.length)} of {filteredProducts.length} items
+                      Showing {resultStart} - {resultEnd} of {filteredProducts.length} items
                     </div>
                   </div>
                 </div>

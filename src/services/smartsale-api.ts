@@ -1,7 +1,109 @@
-import { SmartSaleProduct, MenuItem, Store, StoreRegistration } from '@/types/smartsale';
+import { DeliveryConfig, SmartSaleProduct, MenuItem, Store, StoreRegistration } from '@/types/smartsale';
+
+/**
+ * SmartSale API Service - Strict API Reference Compliance
+ * 
+ * API Reference Rules (Followed Exactly):
+ * Rule 1: Online orders allowed only if at least one pos_cashierX has status OPENED
+ * Rule 2: Delivery services enabled ONLY when DELIVERY service exists with qty > 0
+ * Rule 3: Location picker enabled ONLY when DELIVERY service has "cost per km" attribute
+ * 
+ * No backward compatibility - follows API documentation exactly
+ * All JSON object values (OPENED, CLOSED, DELIVERY, etc.) are case insensitive
+ */
 
 const BASE_URL = process.env.NEXT_PUBLIC_SMARTSALE_BASE_URL || 'https://sserp-webservices-staging-default-rtdb.firebaseio.com';
 const ORGANIZATION_UUID = process.env.NEXT_PUBLIC_ORGANIZATION_UUID || '6c963bf1-86b8-45bf-b416-db5efaa465fe';
+
+const DELIVERY_NAME = 'delivery';
+const DELIVERY_TYPE = 'service';
+const COST_PER_KM_OPTION_VALUE = 'cost per km';
+
+const normalize = (value?: string): string => (value || '').trim().toLowerCase();
+
+const toNumber = (value?: string | number): number => {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : 0;
+  }
+  const parsed = Number(value || 0);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const getBinListFromStoreData = (storeData: StoreRegistration[string]): string[] => {
+  const binCount = parseInt(storeData.inventory?.binCount || '0');
+  let binList = storeData.inventory?.binList ||
+    Array.from({ length: binCount }, (_, i) => `bin${i}`);
+
+  binList = binList.map((binID) => {
+    if (/^\d+$/.test(binID)) {
+      return `bin${binID}`;
+    }
+    return binID;
+  });
+
+  return binList;
+};
+
+const isOrderingOpenForStore = (storeData: StoreRegistration[string]): { orderingOpen: boolean; orderingStatusReason?: string } => {
+  const cashierEntries = Object.entries(storeData || {}).filter(([key]) => /^pos_cashier\d+$/i.test(key));
+  
+  // DEFAULT BEHAVIOR: In the absence of pos_cashierX, allow online ordering by default
+  if (cashierEntries.length === 0) {
+    return {
+      orderingOpen: true,
+      orderingStatusReason: 'Online ordering enabled by default (no POS cashier status found)',
+    };
+  }
+
+  // When cashier entries exist, check if at least one is OPENED (case insensitive)
+  const hasOpenCashier = cashierEntries.some(([, value]) => normalize(value?.status) === 'opened');
+  if (hasOpenCashier) {
+    return { orderingOpen: true };
+  }
+
+  return {
+    orderingOpen: false,
+    orderingStatusReason: 'All POS cashiers are CLOSED',
+  };
+};
+
+const getDeliveryConfigFromProducts = (
+  products: (SmartSaleProduct & { _productId: string })[]
+): DeliveryConfig => {
+  // Find DELIVERY service with qty > 0 (API Reference Rule 2)
+  const deliveryProduct = products.find((item) => {
+    const nameMatches = normalize(item.name) === normalize(DELIVERY_NAME);
+    const typeMatches = normalize(item.type) === normalize(DELIVERY_TYPE);
+    const qty = parseInt(item.qty || '0');
+    return nameMatches && typeMatches && qty > 0;
+  });
+
+  // API REFERENCE RULE 2: "Delivery services should be enabled ONLY when the above is true"
+  if (!deliveryProduct) {
+    return {
+      enabled: false,
+      locationPickerEnabled: false,
+    };
+  }
+
+  // API REFERENCE RULE 3: Location picker enabled only when has "cost per km" attribute
+
+  const locationAttr = deliveryProduct.attributes?.find(
+    (attr) => normalize(attr.name) === 'location'
+  );
+  const costPerKmOption = locationAttr?.options?.find(
+    (option) => normalize(option.value) === normalize(COST_PER_KM_OPTION_VALUE)
+  );
+
+  return {
+    enabled: true,
+    locationPickerEnabled: Boolean(costPerKmOption),
+    deliveryItemId: deliveryProduct._productId,
+    deliveryItemSku: deliveryProduct.sku,
+    basePrice: toNumber(deliveryProduct.price),
+    pricePerKm: costPerKmOption ? toNumber(costPerKmOption.priceChange) : undefined,
+  };
+};
 
 /**
  * Fetch all available store registrations
@@ -35,13 +137,14 @@ export function transformStoreRegistrations(registrations: StoreRegistration): S
   return Object.entries(registrations)
     .map(([storeID, storeData]) => {
       // Generate binList from binCount if not provided
-      const binCount = parseInt(storeData.inventory?.binCount || '0');
-      const binList = storeData.inventory?.binList || 
-        Array.from({ length: binCount }, (_, i) => `bin${i}`);
+      const binList = getBinListFromStoreData(storeData);
+      const { orderingOpen, orderingStatusReason } = isOrderingOpenForStore(storeData);
       
       return {
         id: storeID,
         name: storeID.replace(/sserp_/i, '').replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+        orderingOpen,
+        orderingStatusReason,
         contactInfo: storeData.contact_info,
         inventory: {
           ...storeData.inventory,
@@ -143,26 +246,26 @@ export function transformProduct(
   product: SmartSaleProduct & { _productId?: string },
   productId: string
 ): MenuItem {
-  // Enhanced category mapping - preserve original categories
+  // Enhanced category mapping - preserve original categories (case insensitive)
   const categoryMap: Record<string, 'main' | 'sides' | 'drinks'> = {
-    'FOOD': 'main',
-    'Noodle': 'main',
-    'Sides': 'sides',
-    'Drinks': 'drinks',
-    'Beverages': 'drinks',
-    'Beverage': 'drinks',
-    'Side': 'sides',
-    'Side Dish': 'sides',
-    'Main': 'main',
-    'Main Course': 'main',
-    'LUNCH': 'main',
-    'EVERYDAY MENU': 'main',
-    'INGREDIENTS': 'sides',
-    'STOCK': 'sides', // Stock items are usually sides/ingredients
+    'food': 'main',
+    'noodle': 'main',
+    'sides': 'sides',
+    'drinks': 'drinks',
+    'beverages': 'drinks',
+    'beverage': 'drinks',
+    'side': 'sides',
+    'side dish': 'sides',
+    'main': 'main',
+    'main course': 'main',
+    'lunch': 'main',
+    'everyday menu': 'main',
+    'ingredients': 'sides',
+    'stock': 'sides', // Stock items are usually sides/ingredients
   };
 
-  const apiCategory = product.category || product.dept || '';
-  const mappedCategory = categoryMap[apiCategory] || categoryMap[product.dept] || 'main';
+  const apiCategory = normalize(product.category || product.dept || '');
+  const mappedCategory = categoryMap[apiCategory] || categoryMap[normalize(product.dept)] || 'main';
 
   const price = parseFloat(product.price) || 0;
   // Parse raw quantity from Firebase
@@ -223,38 +326,38 @@ export function filterMenuItems(menuItems: MenuItem[]): MenuItem[] {
   };
 
   const filtered = menuItems.filter(item => {
-    // Filter out items with category "DELIVERY" (delivery location items)
-    if (item.originalCategory && item.originalCategory.toUpperCase() === 'DELIVERY') {
+    // Filter out items with category "DELIVERY" (delivery location items) - case insensitive
+    if (item.originalCategory && normalize(item.originalCategory) === normalize('DELIVERY')) {
       filterStats.deliveryCategory++;
       return false;
     }
     
-    // Filter out SERVICE items (delivery locations, not food)
+    // Filter out SERVICE items (delivery locations, not food) - case insensitive
     // Check type field first - this is the most reliable indicator
-    if (item.type === 'SERVICE') {
+    if (normalize(item.type) === normalize('SERVICE')) {
       filterStats.serviceType++;
       return false;
     }
-    // Check description for exact "SERVICE item" match (not just any mention of SERVICE)
-    if (item.description && item.description.trim().toUpperCase() === 'SERVICE ITEM') {
+    // Check description for exact "SERVICE item" match (not just any mention of SERVICE) - case insensitive
+    if (item.description && normalize(item.description.trim()) === normalize('SERVICE ITEM')) {
       filterStats.serviceDescription++;
       return false;
     }
     
-    // Filter out RAW MATERIAL items (ingredients, not for sale)
-    if (item.type === 'RAW MATERIAL') {
+    // Filter out RAW MATERIAL items (ingredients, not for sale) - case insensitive
+    if (normalize(item.type) === normalize('RAW MATERIAL')) {
       filterStats.rawMaterialType++;
       return false;
     }
-    // Check description for exact "RAW MATERIAL item" match
-    if (item.description && item.description.trim().toUpperCase() === 'RAW MATERIAL ITEM') {
+    // Check description for exact "RAW MATERIAL item" match - case insensitive
+    if (item.description && normalize(item.description.trim()) === normalize('RAW MATERIAL ITEM')) {
       filterStats.rawMaterialDescription++;
       return false;
     }
     
-    // Filter out delivery location items (they have "Delivery" in name AND are SERVICE type)
-    const nameUpper = item.name.toUpperCase();
-    if (nameUpper.includes('DELIVERY') && item.type === 'SERVICE') {
+    // Filter out delivery location items (they have "Delivery" in name AND are SERVICE type) - case insensitive
+    const nameNormalized = normalize(item.name);
+    if (nameNormalized.includes(normalize('DELIVERY')) && normalize(item.type) === normalize('SERVICE')) {
       filterStats.delivery++;
       return false;
     }
@@ -315,6 +418,16 @@ export function filterMenuItems(menuItems: MenuItem[]): MenuItem[] {
  * Fetch complete menu for a store
  */
 export async function fetchBranchMenu(storeID: string): Promise<MenuItem[]> {
+  const result = await fetchBranchMenuWithConfig(storeID);
+  return result.menu;
+}
+
+export async function fetchBranchMenuWithConfig(storeID: string): Promise<{
+  menu: MenuItem[];
+  orderingOpen: boolean;
+  orderingStatusReason?: string;
+  deliveryConfig: DeliveryConfig;
+}> {
   try {
     // First, get store registrations to get bin list
     const registrations = await fetchStoreRegistrations();
@@ -324,29 +437,38 @@ export async function fetchBranchMenu(storeID: string): Promise<MenuItem[]> {
     }
 
     const storeData = registrations[storeID];
+    const { orderingOpen, orderingStatusReason } = isOrderingOpenForStore(storeData);
     
-    // Generate binList from binCount if not provided
-    const binCount = parseInt(storeData.inventory?.binCount || '0');
-    let binList = storeData.inventory?.binList || 
-      Array.from({ length: binCount }, (_, i) => `bin${i}`);
-
-    // Ensure bin IDs are prefixed with "bin" if they're just numbers
-    binList = binList.map(binID => {
-      if (/^\d+$/.test(binID)) {
-        return `bin${binID}`;
-      }
-      return binID;
-    });
+    const binList = getBinListFromStoreData(storeData);
 
     if (binList.length === 0) {
       console.warn(`No bins found for store ${storeID}`);
-      return [];
+      return {
+        menu: [],
+        orderingOpen,
+        orderingStatusReason,
+        deliveryConfig: {
+          enabled: false,
+          locationPickerEnabled: false,
+        },
+      };
     }
 
     console.log(`Fetching menu for ${storeID}: ${binList.length} bins`, binList);
 
     // Fetch all inventory
     const products = await fetchAllInventory(storeID, binList);
+    const deliveryConfig = getDeliveryConfigFromProducts(products);
+
+    if (!orderingOpen) {
+      console.log(`⛔ Ordering disabled for ${storeID}: ${orderingStatusReason || 'No opened POS cashier'}`);
+      return {
+        menu: [],
+        orderingOpen,
+        orderingStatusReason,
+        deliveryConfig,
+      };
+    }
 
     // Transform products to menu items
     const menuItems = products
@@ -362,9 +484,22 @@ export async function fetchBranchMenu(storeID: string): Promise<MenuItem[]> {
 
     console.log(`📊 Filtered menu: ${filteredMenuItems.length} items (from ${menuItems.length} total)`);
 
-    return filteredMenuItems;
+    return {
+      menu: filteredMenuItems,
+      orderingOpen,
+      orderingStatusReason,
+      deliveryConfig,
+    };
   } catch (error) {
     console.error('Failed to fetch branch menu:', error);
-    return [];
+    return {
+      menu: [],
+      orderingOpen: false,
+      orderingStatusReason: error instanceof Error ? error.message : 'Failed to fetch menu',
+      deliveryConfig: {
+        enabled: false,
+        locationPickerEnabled: false,
+      },
+    };
   }
 }

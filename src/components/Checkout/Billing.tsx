@@ -1,6 +1,7 @@
 "use client";
-import React, { useState, useMemo, Suspense } from "react";
+import React, { useState, useMemo, Suspense, useCallback } from "react";
 import dynamic from "next/dynamic";
+import { useBranch } from "@/app/context/BranchContext";
 
 // Dynamically import MapLocationPicker to avoid SSR issues
 const MapLocationPicker = dynamic(
@@ -15,10 +16,103 @@ const MapLocationPicker = dynamic(
   }
 );
 
+const parseGpsLocation = (gpsLocation?: string): { lat: number; lng: number } | null => {
+  if (!gpsLocation) return null;
+  const [latRaw, lngRaw] = gpsLocation.split(",").map((v) => v.trim());
+  const lat = Number(latRaw);
+  const lng = Number(lngRaw);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return { lat, lng };
+};
+
+const toRadians = (value: number) => (value * Math.PI) / 180;
+
+const calculateDistanceKm = (
+  origin: { lat: number; lng: number },
+  destination: { lat: number; lng: number }
+): number => {
+  const earthRadiusKm = 6371;
+  const dLat = toRadians(destination.lat - origin.lat);
+  const dLng = toRadians(destination.lng - origin.lng);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRadians(origin.lat)) *
+      Math.cos(toRadians(destination.lat)) *
+      Math.sin(dLng / 2) *
+      Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return earthRadiusKm * c;
+};
+
+const calculateDeliveryFee = (distanceKm: number, basePrice: number, pricePerKm: number): number => {
+  const fee = basePrice + (pricePerKm * distanceKm);
+  return Number(Math.max(0, fee).toFixed(2));
+};
+
 const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) => void }) => {
+  const { selectedBranch } = useBranch();
   const [orderType, setOrderType] = useState<'delivery' | 'pickup' | 'dine-in'>('delivery');
   const [preparationTime, setPreparationTime] = useState<string>('30'); // in minutes
   const [addressValue, setAddressValue] = useState<string>('');
+  const [deliveryDistanceKm, setDeliveryDistanceKm] = useState<number | null>(null);
+  const [deliveryFee, setDeliveryFee] = useState<number>(0);
+  const [deliveryEtaMin, setDeliveryEtaMin] = useState<number | null>(null);
+  const [deliveryFeatureEnabled, setDeliveryFeatureEnabled] = useState<boolean>(true);
+  const [locationPickerEnabled, setLocationPickerEnabled] = useState<boolean>(true);
+  const [deliveryBasePrice, setDeliveryBasePrice] = useState<number>(0);
+  const [deliveryPricePerKm, setDeliveryPricePerKm] = useState<number>(0);
+  const [configLoading, setConfigLoading] = useState<boolean>(false);
+
+  const branchCoordinates = useMemo(() => {
+    return parseGpsLocation(selectedBranch?.contactInfo?.gpsLocation);
+  }, [selectedBranch?.contactInfo?.gpsLocation]);
+
+  React.useEffect(() => {
+    // Keep order type valid whenever branch delivery settings change.
+    if (!deliveryFeatureEnabled && orderType === 'delivery') {
+      setOrderType('pickup');
+    }
+  }, [deliveryFeatureEnabled, orderType]);
+
+  React.useEffect(() => {
+    const fetchDeliveryConfig = async () => {
+      if (!selectedBranch?.id) {
+        setDeliveryFeatureEnabled(true);
+        setLocationPickerEnabled(true);
+        setDeliveryBasePrice(0);
+        setDeliveryPricePerKm(0);
+        return;
+      }
+
+      try {
+        setConfigLoading(true);
+        const response = await fetch(`/api/menu?storeID=${selectedBranch.id}`);
+        const data = await response.json();
+        const cfg = data?.deliveryConfig;
+
+        setDeliveryFeatureEnabled(Boolean(cfg?.enabled));
+        setLocationPickerEnabled(Boolean(cfg?.locationPickerEnabled));
+        setDeliveryBasePrice(Number(cfg?.basePrice || 0));
+        setDeliveryPricePerKm(Number(cfg?.pricePerKm || 0));
+
+        // Set default delivery fee if location picker is disabled (free delivery scenario)
+        if (!cfg?.locationPickerEnabled && orderType === 'delivery') {
+          setDeliveryFee(Number(cfg?.basePrice || 0));
+          setDeliveryDistanceKm(0); // Set to 0 for no distance calculation
+        }
+      } catch (error) {
+        console.warn('Failed to fetch delivery config:', error);
+        setDeliveryFeatureEnabled(false);
+        setLocationPickerEnabled(false);
+        setDeliveryBasePrice(0);
+        setDeliveryPricePerKm(0);
+      } finally {
+        setConfigLoading(false);
+      }
+    };
+
+    fetchDeliveryConfig();
+  }, [selectedBranch?.id, orderType]);
 
   // Calculate ETA based on current time + preparation time
   const eta = useMemo(() => {
@@ -32,15 +126,46 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
     return `${hours}:${mins}`;
   }, [preparationTime]);
 
-  const handleLocationSelect = (address: string) => {
+  const handleLocationSelect = useCallback((
+    address: string,
+    lat?: number,
+    lng?: number,
+    routeMeta?: { distanceKm?: number; durationMin?: number }
+  ) => {
     console.log("Location selected:", address);
     setAddressValue(address);
+
+    if (
+      branchCoordinates &&
+      typeof lat === "number" &&
+      Number.isFinite(lat) &&
+      typeof lng === "number" &&
+      Number.isFinite(lng)
+    ) {
+      const routeDistance = routeMeta?.distanceKm;
+      const distance =
+        typeof routeDistance === 'number' && Number.isFinite(routeDistance)
+          ? routeDistance
+          : calculateDistanceKm(branchCoordinates, { lat, lng });
+      setDeliveryDistanceKm(Number(distance.toFixed(2)));
+      setDeliveryFee(calculateDeliveryFee(distance, deliveryBasePrice, deliveryPricePerKm));
+      setDeliveryEtaMin(
+        typeof routeMeta?.durationMin === 'number' && Number.isFinite(routeMeta.durationMin)
+          ? routeMeta.durationMin
+          : null
+      );
+    } else {
+      setDeliveryDistanceKm(null);
+      setDeliveryFee(0);
+      setDeliveryEtaMin(null);
+    }
+
     // Also update the hidden input
     const locationInput = document.getElementById('location') as HTMLInputElement;
     if (locationInput) {
       locationInput.value = address;
     }
-  };
+  }, [branchCoordinates, deliveryBasePrice, deliveryPricePerKm]);
 
   return (
     <div className="mt-6 sm:mt-9">
@@ -55,23 +180,34 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
         </label>
         
         <div className="space-y-3">
-          {/* Delivery Radio */}
-          <div className="flex items-center">
-            <input
-              type="radio"
-              id="delivery"
-              name="orderType"
-              value="delivery"
-              checked={orderType === 'delivery'}
-              onChange={() => setOrderType('delivery')}
-              className="w-5 h-5 text-gold-crayola border-gray-300 cursor-pointer"
-              style={{ accentColor: 'var(--gold-crayola)' }}
-            />
-            <label htmlFor="delivery" className="ml-3 cursor-pointer flex-1">
-              <span className="font-semibold text-dark">Delivery</span>
-              <p className="text-sm text-gray-600">Order will be delivered to your address</p>
-            </label>
-          </div>
+          {/* Delivery Radio - Only show if delivery is enabled (API compliance) */}
+          {deliveryFeatureEnabled && !configLoading && (
+            <div className="flex items-center">
+              <input
+                type="radio"
+                id="delivery"
+                name="orderType"
+                value="delivery"
+                checked={orderType === 'delivery'}
+                onChange={() => setOrderType('delivery')}
+                className="w-5 h-5 text-gold-crayola border-gray-300 cursor-pointer"
+                style={{ accentColor: 'var(--gold-crayola)' }}
+              />
+              <label htmlFor="delivery" className="ml-3 cursor-pointer flex-1">
+                <span className="font-semibold text-dark">Delivery</span>
+                <p className="text-sm text-gray-600">Order will be delivered to your address</p>
+              </label>
+            </div>
+          )}
+
+          {/* Delivery unavailable message */}
+          {!deliveryFeatureEnabled && !configLoading && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 mb-3">
+              <p className="text-sm text-amber-800 font-semibold">
+                📍 Delivery Not Available
+              </p>
+            </div>
+          )}
 
           {/* Pickup Radio */}
           <div className="flex items-center">
@@ -164,32 +300,126 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
           />
         </div>
 
-        <div className="mb-5 sm:mb-6">
-          <label htmlFor="location" className="block mb-2 sm:mb-3 font-semibold text-dark text-sm sm:text-base">
-            Address <span className="text-red-600">*</span>
-          </label>
+        {/* Map Location Picker and Address Section - Only show when delivery is available */}
+        {(deliveryFeatureEnabled || configLoading) && (
+          <>
+            {/* Map Location Picker - Moved after email field */}
+            {orderType === 'delivery' && locationPickerEnabled && (
+              <div className="mb-5 sm:mb-6">
+                <label className="block mb-2 sm:mb-3 font-semibold text-dark text-sm sm:text-base">
+                  Select Your Location <span className="text-red-600">*</span>
+                </label>
+                <MapLocationPicker
+                  onLocationSelect={handleLocationSelect}
+                  initialAddress={addressValue}
+                  branchLocation={branchCoordinates}
+                />
+                <p className="text-xs sm:text-sm text-dark-4 mt-2">
+                  Pick your exact location on the map for accurate delivery
+                </p>
+              </div>
+            )}
+
+            <div className="mb-5 sm:mb-6">
+              <label htmlFor="location" className="block mb-2 sm:mb-3 font-semibold text-dark text-sm sm:text-base">
+                Address <span className="text-red-600">*</span>
+              </label>
+
+              <input
+                type="text"
+                name="location"
+                id="location"
+                value={addressValue}
+                onChange={(e) => {
+                  // Only allow editing if location picker is disabled or not delivery
+                  if (orderType !== 'delivery' || !locationPickerEnabled) {
+                    setAddressValue(e.target.value);
+                  }
+                }}
+                placeholder={
+                  orderType === 'delivery' && locationPickerEnabled 
+                    ? "Address will be filled automatically when you select location on map above"
+                    : "e.g., House 15B, Abdul Diuof Street, Near Central Mosque, Kumasi"
+                }
+                required={orderType === 'delivery'}
+                readOnly={orderType === 'delivery' && locationPickerEnabled}
+                className={`rounded-xl border-2 border-gray-300 bg-white placeholder:text-dark-5 w-full py-3 sm:py-3.5 px-4 sm:px-5 outline-none duration-200 focus:border-gold-crayola focus:shadow-lg text-sm sm:text-base ${
+                  orderType === 'delivery' && locationPickerEnabled 
+                    ? 'bg-gray-100 cursor-not-allowed text-gray-600'
+                    : ''
+                }`}
+                onFocus={(e) => e.currentTarget.style.borderColor = 'var(--gold-crayola)'}
+                onBlur={(e) => e.currentTarget.style.borderColor = '#d1d5db'}
+              />
+              {orderType === 'delivery' && locationPickerEnabled ? (
+                <p className="text-xs sm:text-sm text-blue-600 mt-2 font-medium">
+                  📍 Address is automatically filled from map selection above. This ensures accurate delivery location.
+                </p>
+              ) : orderType !== 'delivery' ? null : (
+                <p className="text-xs sm:text-sm text-dark-4 mt-2">
+                  Include house number, street name, area/neighborhood, and nearby landmarks (shops, schools, mosques, etc.) for accurate delivery
+                </p>
+              )}
+
+              {orderType === 'delivery' && !branchCoordinates && (
+                <p className="text-xs sm:text-sm text-amber-600 mt-2 font-medium">
+                  Note: Delivery distance calculation is unavailable, but delivery is still available.
+                </p>
+              )}
+
+              {orderType === 'delivery' && !locationPickerEnabled && (
+                <div className="mt-3">
+                  <p className="text-xs sm:text-sm text-blue-600 mt-2 font-medium">
+                    Please provide your complete delivery address in the text field above.
+                  </p>
+                  {deliveryBasePrice === 0 && (
+                    <div className="mt-2 rounded-lg border border-green-200 bg-green-50 px-4 py-3">
+                      <p className="text-sm text-green-800 font-semibold">
+                        ✨ Free Delivery Available
+                      </p>
+                      <p className="text-xs text-green-700">
+                        No additional charges for delivery to your location
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {orderType === 'delivery' && branchCoordinates && deliveryDistanceKm !== null && locationPickerEnabled && (
+                <div className="mt-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3">
+                  <p className="text-sm text-green-800 font-semibold">
+                    Delivery distance: {deliveryDistanceKm.toFixed(2)} km
+                  </p>
+                  <p className="text-sm text-green-800 font-semibold">
+                    Delivery fee: GHC {deliveryFee.toFixed(2)}
+                  </p>
+                  {deliveryEtaMin !== null && (
+                    <p className="text-sm text-green-800 font-semibold">
+                      Estimated trip time: {deliveryEtaMin} min
+                    </p>
+                  )}
+            </div>
+          )}
+
+          {orderType === 'delivery' && locationPickerEnabled && branchCoordinates && deliveryDistanceKm === null && (
+            <p className="text-xs sm:text-sm text-amber-700 mt-2 font-medium">
+              Pick your location from the map to calculate delivery fee automatically.
+            </p>
+          )}
 
           <input
-            type="text"
-            name="location"
-            id="location"
-            value={addressValue}
-            onChange={(e) => setAddressValue(e.target.value)}
-            placeholder="Enter your complete delivery address"
-            required
-            className="rounded-xl border-2 border-gray-300 bg-white placeholder:text-dark-5 w-full py-3 sm:py-3.5 px-4 sm:px-5 outline-none duration-200 focus:border-gold-crayola focus:shadow-lg text-sm sm:text-base"
-            onFocus={(e) => e.currentTarget.style.borderColor = 'var(--gold-crayola)'}
-            onBlur={(e) => e.currentTarget.style.borderColor = '#d1d5db'}
+            type="hidden"
+            name="deliveryFee"
+            value={orderType === 'delivery' ? deliveryFee : 0}
           />
-          <p className="text-xs sm:text-sm text-dark-4 mt-2">
-            Please provide your complete address including area, landmark, or directions
-          </p>
-
-          {/* Map Location Picker */}
-          <div className="mt-3">
-            <MapLocationPicker onLocationSelect={handleLocationSelect} initialAddress={addressValue} />
-          </div>
-        </div>
+          <input
+            type="hidden"
+            name="deliveryDistanceKm"
+            value={orderType === 'delivery' && deliveryDistanceKm !== null ? deliveryDistanceKm : ''}
+          />
+            </div>
+          </>
+        )}
 
         <div className="mb-5 sm:mb-6">
           <label htmlFor="preparationTime" className="block mb-2 sm:mb-3 font-semibold text-dark text-sm sm:text-base">

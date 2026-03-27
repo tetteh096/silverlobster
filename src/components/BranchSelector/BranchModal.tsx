@@ -91,23 +91,37 @@ export default function BranchModal({ isOpen, onClose }: BranchModalProps) {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {stores.map((store) => (
+              {stores.map((store) => {
+                const isClosed = store.orderingOpen === false;
+                const isSelected = selectedBranch?.id === store.id;
+
+                return (
                 <div
                   key={store.id}
-                  className={`border-2 rounded-lg p-5 cursor-pointer transition-all hover:shadow-lg ${
-                    selectedBranch?.id === store.id
-                      ? 'border-primary bg-primary/5 shadow-md'
-                      : 'border-gray-200 hover:border-primary/50'
+                  className={`border-2 rounded-lg p-5 transition-all ${
+                    isClosed
+                      ? 'border-amber-300 bg-amber-50/40 cursor-not-allowed opacity-90'
+                      : `cursor-pointer hover:shadow-lg ${
+                          isSelected
+                            ? 'border-primary bg-primary/5 shadow-md'
+                            : 'border-gray-200 hover:border-primary/50'
+                        }`
                   }`}
-                  onClick={() => handleSelectBranch(store)}
+                  onClick={() => {
+                    handleSelectBranch(store);
+                  }}
                 >
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-lg font-bold text-gray-900">{store.name}</h3>
-                    {selectedBranch?.id === store.id && (
+                    {isClosed ? (
+                      <span className="px-3 py-1 bg-amber-100 text-amber-700 text-xs rounded-full font-semibold">
+                        Temporarily Closed
+                      </span>
+                    ) : isSelected ? (
                       <span className="px-3 py-1 bg-primary text-white text-xs rounded-full font-semibold">
                         ✓ Selected
                       </span>
-                    )}
+                    ) : null}
                   </div>
 
                   {store.contactInfo?.phone && (
@@ -128,9 +142,17 @@ export default function BranchModal({ isOpen, onClose }: BranchModalProps) {
                     </p>
                   )}
 
+                  {isClosed && (
+                    <p className="text-amber-700 text-xs mb-3 font-medium">
+                      Opening soon. This branch is currently unavailable for online orders.
+                    </p>
+                  )}
+
                   <button
                     className={`w-full py-2.5 px-4 rounded-lg font-semibold transition-colors ${
-                      selectedBranch?.id === store.id
+                      isClosed
+                        ? 'bg-amber-200 text-amber-800 hover:bg-amber-300'
+                        : isSelected
                         ? 'bg-primary text-white'
                         : 'bg-gray-100 text-gray-800 hover:bg-gray-200'
                     }`}
@@ -139,10 +161,11 @@ export default function BranchModal({ isOpen, onClose }: BranchModalProps) {
                       handleSelectBranch(store);
                     }}
                   >
-                    {selectedBranch?.id === store.id ? 'Selected ✓' : 'Select This Branch'}
+                    {isClosed ? 'Opening Soon' : isSelected ? 'Selected ✓' : 'Select This Branch'}
                   </button>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

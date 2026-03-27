@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, Suspense } from "react";
+import React, { useState, Suspense, useCallback } from "react";
 import dynamic from "next/dynamic";
 
 // Dynamically import the Leaflet map component
@@ -16,35 +16,77 @@ const LeafletMap = dynamic(
 );
 
 interface MapLocationPickerProps {
-  onLocationSelect: (address: string, lat?: number, lng?: number) => void;
+  onLocationSelect: (
+    address: string,
+    lat?: number,
+    lng?: number,
+    routeMeta?: { distanceKm?: number; durationMin?: number }
+  ) => void;
   initialAddress?: string;
+  branchLocation?: { lat: number; lng: number } | null;
 }
 
-const MapLocationPicker = ({ onLocationSelect, initialAddress }: MapLocationPickerProps) => {
+const MapLocationPicker = ({ onLocationSelect, initialAddress, branchLocation }: MapLocationPickerProps) => {
   const [showMap, setShowMap] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleLocationSelect = async (lat: number, lng: number) => {
+  const handleLocationSelect = useCallback(async (
+    lat: number,
+    lng: number,
+    routeMeta?: { distanceKm?: number; durationMin?: number }
+  ) => {
     setIsLoading(true);
     try {
-      // Reverse geocode coordinates to get address
+      // Reverse geocode coordinates to get detailed address
       const response = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1`
       );
       const data = await response.json();
-      const address = data.address?.road || data.address?.neighbourhood || data.display_name || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
       
-      console.log("Address from map:", address);
-      onLocationSelect(address, lat, lng);
-      setShowMap(false);
+      // Build a more descriptive address with area context
+      const addressParts: string[] = [];
+      const addr = data.address;
+      
+      // Add house number and street
+      if (addr?.house_number && addr?.road) {
+        addressParts.push(`${addr.house_number} ${addr.road}`);
+      } else if (addr?.road) {
+        addressParts.push(addr.road);
+      }
+      
+      // Add area/neighborhood context for better location identification
+      if (addr?.neighbourhood) {
+        addressParts.push(addr.neighbourhood);
+      } else if (addr?.suburb) {
+        addressParts.push(addr.suburb);
+      } else if (addr?.quarter) {
+        addressParts.push(addr.quarter);
+      }
+      
+      // Add city/town for additional context
+      if (addr?.city) {
+        addressParts.push(addr.city);
+      } else if (addr?.town) {
+        addressParts.push(addr.town);
+      } else if (addr?.village) {
+        addressParts.push(addr.village);
+      }
+      
+      // Create descriptive address or fallback
+      const address = addressParts.length > 0 
+        ? addressParts.join(', ')
+        : data.display_name?.split(',').slice(0, 3).join(', ') || `Location: ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      
+      console.log("Detailed address from map:", address);
+      console.log("Address components:", addr);
+      onLocationSelect(address, lat, lng, routeMeta);
     } catch (error) {
       console.error("Error fetching address:", error);
-      onLocationSelect(`${lat.toFixed(4)}, ${lng.toFixed(4)}`, lat, lng);
-      setShowMap(false);
+      onLocationSelect(`Location: ${lat.toFixed(4)}, ${lng.toFixed(4)}`, lat, lng, routeMeta);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [onLocationSelect]);
 
   return (
     <div className="space-y-3">
@@ -64,11 +106,14 @@ const MapLocationPicker = ({ onLocationSelect, initialAddress }: MapLocationPick
       {showMap && (
         <div className="border-2 border-gray-300 rounded-xl overflow-hidden">
           <Suspense fallback={<div className="h-80 bg-gray-100 flex items-center justify-center">Loading map...</div>}>
-            <LeafletMap onLocationSelect={handleLocationSelect} />
+            <LeafletMap onLocationSelect={handleLocationSelect} branchLocation={branchLocation} />
           </Suspense>
           <div className="p-4 bg-gray-50 border-t border-gray-300">
             <p className="text-xs sm:text-sm text-dark font-medium">
-              <strong>👆 Click on the map</strong> to select your delivery location
+              <strong>Click on the map</strong> to select your exact delivery location. The system will automatically generate a detailed address including area and neighborhood information.
+            </p>
+            <p className="text-xs text-gray-600 mt-2">
+              💡 Tip: Make sure to also provide additional details like nearby landmarks or building descriptions in the address field above.
             </p>
           </div>
         </div>

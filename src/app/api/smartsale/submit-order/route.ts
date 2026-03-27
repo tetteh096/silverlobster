@@ -25,6 +25,8 @@ interface FormData {
   orderType: 'delivery' | 'pickup' | 'dine-in';
   deliveryNotes: string;
   eta?: string;
+  deliveryFee?: number;
+  deliveryDistanceKm?: number;
 }
 
 interface SmartSalePayload {
@@ -103,6 +105,45 @@ async function findProductInInventory(storeID: string, productId: string, binLis
     }
   }
   return null;
+}
+
+async function findDeliveryServiceInInventory(
+  storeID: string,
+  binList: string[]
+): Promise<{ productId: string; product: any; bin: string } | null> {
+  for (const binID of binList) {
+    try {
+      const binData = await fetchInventoryBin(storeID, binID);
+      if (!binData) continue;
+
+      for (const [productId, product] of Object.entries(binData)) {
+        const name = (product as any)?.name?.toString().trim().toLowerCase();
+        const type = (product as any)?.type?.toString().trim().toLowerCase();
+        const qty = parseInt((product as any)?.qty || '0');
+
+        if (name === 'delivery' && type === 'service' && qty > 0) {
+          return { productId, product, bin: binID };
+        }
+      }
+    } catch (error) {
+      console.error(`Error scanning bin ${binID} for delivery service:`, error);
+    }
+  }
+
+  return null;
+}
+
+function getCostPerKmRate(deliveryProduct: any): number | null {
+  const locationAttr = deliveryProduct?.attributes?.find?.(
+    (attr: any) => (attr?.name || '').toString().trim().toLowerCase() === 'location'
+  );
+  const costPerKmOption = locationAttr?.options?.find?.(
+    (option: any) => (option?.value || '').toString().trim().toLowerCase() === 'cost per km'
+  );
+
+  const rate = Number(costPerKmOption?.priceChange);
+  if (!Number.isFinite(rate)) return null;
+  return rate;
 }
 
 export async function POST(request: NextRequest) {
@@ -186,6 +227,91 @@ export async function POST(request: NextRequest) {
         qty: cartItem.quantity.toString(),
         type: productType,
       });
+    }
+
+    if (formData.orderType === 'delivery') {
+      // Get delivery configuration using the new delivery config approach
+      const menuResponse = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/menu?storeID=${storeID}`);
+      const menuData = await menuResponse.json();
+      const deliveryConfig = menuData?.deliveryConfig;
+
+      if (!deliveryConfig?.enabled) {
+        return NextResponse.json(
+          { success: false, error: 'Delivery is not available for this branch.' },
+          { status: 400 }
+        );
+      }
+
+      // Handle delivery fee calculation
+      let deliveryFee = 0;
+      let deliveryItemId = 'default_delivery';
+      let deliveryItemSku = 'DELIVERY_DEFAULT';
+
+      if (deliveryConfig.deliveryItemId === 'default_delivery') {
+        // Using default delivery config (free delivery)
+        deliveryFee = deliveryConfig.basePrice || 0;
+        deliveryItemId = 'default_delivery';
+        deliveryItemSku = 'DELIVERY_DEFAULT';
+
+        // For free delivery, ensure detailed address is provided
+        if (!formData.location || formData.location.trim().length < 15) {
+          return NextResponse.json(
+            { success: false, error: 'Please provide a more detailed delivery address with area and landmarks. Example: "House 15B, Abdul Diuof Street, Near Central Mosque, Kumasi"' },
+            { status: 400 }
+          );
+        }
+        
+        // Check if address has sufficient detail (at least 2 parts)
+        const addressParts = formData.location.split(',').map((part: string) => part.trim()).filter((part: string) => part.length > 0);
+        if (addressParts.length < 2) {
+          return NextResponse.json(
+            { success: false, error: 'Please provide a more detailed address including your area or nearby landmarks. Just the street name is not enough for accurate delivery.' },
+            { status: 400 }
+          );
+        }
+      } else {
+        // Using actual delivery service from inventory
+        if (!deliveryConfig.locationPickerEnabled) {
+          // If location picker is disabled but we have a real delivery service, 
+          // it means it's a fixed price delivery
+          deliveryFee = deliveryConfig.basePrice || 0;
+        } else {
+          // Location picker enabled, calculate based on distance
+          const distanceKm = Number(formData.deliveryDistanceKm);
+          if (!Number.isFinite(distanceKm) || distanceKm < 0) {
+            return NextResponse.json(
+              { success: false, error: 'Please pick your delivery location from the map to calculate delivery fee.' },
+              { status: 400 }
+            );
+          }
+          
+          const basePrice = deliveryConfig.basePrice || 0;
+          const pricePerKm = deliveryConfig.pricePerKm || 0;
+          deliveryFee = Number((basePrice + (pricePerKm * distanceKm)).toFixed(2));
+        }
+        
+        deliveryItemId = deliveryConfig.deliveryItemId!;
+        deliveryItemSku = deliveryConfig.deliveryItemSku || 'DELIVERY';
+      }
+
+      // Add delivery item to basket
+      basketItems.push({
+        bin: 'bin1', // Default bin for delivery
+        dept: 'DELIVERY',
+        id: deliveryItemId,
+        name: 'DELIVERY',
+        options: deliveryConfig.locationPickerEnabled ? [
+          {
+            name: 'location',
+            value: 'cost per km',
+          },
+        ] : [],
+        price: deliveryFee.toFixed(2),
+        qty: '1',
+        type: 'SERVICE',
+      });
+
+      totalSaleValue += deliveryFee;
     }
 
     // Map payment type

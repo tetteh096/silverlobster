@@ -101,31 +101,49 @@ export default function BranchDropdown() {
               <div className="px-4 py-2 border-b border-gray-200">
                 <p className="text-xs font-semibold text-gray-500 uppercase">Select Branch</p>
               </div>
-              {stores.map((store) => (
+              {stores.map((store) => {
+                const isClosed = store.orderingOpen === false;
+                const isSelected = selectedBranch?.id === store.id;
+
+                return (
                 <button
                   key={store.id}
                   onClick={() => handleSelectBranch(store)}
-                  className={`w-full text-left px-4 py-3 hover:bg-yellow-50 transition-colors flex items-center justify-between ${
-                    selectedBranch?.id === store.id ? 'bg-yellow-100' : ''
+                  className={`w-full text-left px-4 py-3 transition-colors flex items-center justify-between ${
+                    isClosed
+                      ? 'bg-amber-50 hover:bg-amber-100'
+                      : `${isSelected ? 'bg-yellow-100' : ''} hover:bg-yellow-50`
                   }`}
                 >
                   <div className="flex-1 min-w-0">
                     <p className={`font-medium text-sm truncate ${
-                      selectedBranch?.id === store.id ? 'text-yellow-700' : 'text-gray-900'
+                      isClosed
+                        ? 'text-amber-800'
+                        : isSelected
+                        ? 'text-yellow-700'
+                        : 'text-gray-900'
                     }`}>
                       {store.name}
                     </p>
+                    {isClosed && (
+                      <p className="text-xs text-amber-700 truncate mt-1">
+                        Opening soon
+                      </p>
+                    )}
                     {store.contactInfo?.address && (
                       <p className="text-xs text-gray-500 truncate mt-1">{store.contactInfo.address}</p>
                     )}
                   </div>
-                  {selectedBranch?.id === store.id && (
+                  {isClosed ? (
+                    <span className="text-xs font-semibold text-amber-700 ml-2">Closed</span>
+                  ) : isSelected ? (
                     <svg className="w-5 h-5 text-yellow-600 flex-shrink-0 ml-2" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                     </svg>
-                  )}
+                  ) : null}
                 </button>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

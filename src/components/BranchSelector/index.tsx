@@ -101,23 +101,37 @@ export default function BranchSelector({ inline = false }: BranchSelectorProps) 
           </div>
         )}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {stores.map((store) => (
+          {stores.map((store) => {
+            const isClosed = store.orderingOpen === false;
+            const isSelected = selectedBranch?.id === store.id;
+
+            return (
             <div
               key={store.id}
-              className={`bg-white rounded-lg shadow-md p-6 cursor-pointer transition-all hover:shadow-lg ${
-                selectedBranch?.id === store.id
-                  ? 'ring-2 ring-primary border-2 border-primary'
-                  : 'border border-gray-200'
+              className={`bg-white rounded-lg shadow-md p-6 transition-all ${
+                isClosed
+                  ? 'border border-amber-300 bg-amber-50/40 cursor-not-allowed opacity-90'
+                  : `cursor-pointer hover:shadow-lg ${
+                      isSelected
+                        ? 'ring-2 ring-primary border-2 border-primary'
+                        : 'border border-gray-200'
+                    }`
               }`}
-              onClick={() => handleSelectBranch(store)}
+              onClick={() => {
+                handleSelectBranch(store);
+              }}
             >
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-xl font-bold text-gray-900">{store.name}</h3>
-                {selectedBranch?.id === store.id && (
+                {isClosed ? (
+                  <span className="px-3 py-1 bg-amber-100 text-amber-700 text-sm rounded-full font-semibold">
+                    Temporarily Closed
+                  </span>
+                ) : isSelected ? (
                   <span className="px-3 py-1 bg-primary text-white text-sm rounded-full">
                     Selected
                   </span>
-                )}
+                ) : null}
               </div>
 
               {store.contactInfo?.phone && (
@@ -134,9 +148,17 @@ export default function BranchSelector({ inline = false }: BranchSelectorProps) 
                 </p>
               )}
 
+              {isClosed && (
+                <p className="text-amber-700 text-sm mb-4 font-medium">
+                  Opening soon. This branch is currently unavailable for online orders.
+                </p>
+              )}
+
               <button
                 className={`w-full py-2 px-4 rounded font-semibold transition-colors ${
-                  selectedBranch?.id === store.id
+                  isClosed
+                    ? 'bg-amber-200 text-amber-800 hover:bg-amber-300'
+                    : isSelected
                     ? 'bg-primary text-white'
                     : 'bg-gray-200 text-gray-800 hover:bg-gray-300'
                 }`}
@@ -145,10 +167,11 @@ export default function BranchSelector({ inline = false }: BranchSelectorProps) 
                   handleSelectBranch(store);
                 }}
               >
-                {selectedBranch?.id === store.id ? 'Selected' : 'Select Branch'}
+                {isClosed ? 'Opening Soon' : isSelected ? 'Selected' : 'Select Branch'}
               </button>
             </div>
-          ))}
+            );
+          })}
         </div>
         {selectedBranch && !inline && (
           <div className="text-center mt-8">
