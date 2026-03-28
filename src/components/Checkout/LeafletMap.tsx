@@ -19,6 +19,7 @@ const LeafletMap = ({ onLocationSelect, branchLocation }: LeafletMapProps) => {
   const leafletRef = useRef<any>(null);
   const onLocationSelectRef = useRef(onLocationSelect);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [isInitialLocationSet, setIsInitialLocationSet] = useState(false);
 
   useEffect(() => {
     onLocationSelectRef.current = onLocationSelect;
@@ -81,20 +82,25 @@ const LeafletMap = ({ onLocationSelect, branchLocation }: LeafletMapProps) => {
   }, []);
 
   useEffect(() => {
-    // Get user's current location if available
+    // Get user's current location when component mounts
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
-          console.log("User location found:", position.coords);
+          console.log("User location detected:", position.coords);
           setUserLocation({
             lat: position.coords.latitude,
             lng: position.coords.longitude,
           });
         },
         (error) => {
-          console.warn("Geolocation error, using fallback:", error);
+          console.warn("Geolocation error, using fallback location:", error);
           // Fallback to Accra, Ghana if geolocation fails
           setUserLocation({ lat: 5.6037, lng: -0.187 });
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 300000 // 5 minutes
         }
       );
     } else {
@@ -124,10 +130,10 @@ const LeafletMap = ({ onLocationSelect, branchLocation }: LeafletMapProps) => {
         return;
       }
 
-      // Initialize map
+      // Initialize map with higher zoom for better precision
       const map = L.map(mapContainer.current, { zoomControl: true }).setView(
         [userLocation.lat, userLocation.lng],
-        15
+        16  // Higher zoom level for better precision
       );
 
       // Add tile layer
@@ -154,17 +160,17 @@ const LeafletMap = ({ onLocationSelect, branchLocation }: LeafletMapProps) => {
         );
       }
 
-      const setCustomerMarker = async (lat: number, lng: number) => {
+      const setCustomerMarker = async (lat: number, lng: number, isInitial = false) => {
         if (markerRef.current) {
           map.removeLayer(markerRef.current);
         }
 
         markerRef.current = L.marker([lat, lng], {
-          title: "Selected location",
+          title: isInitial ? "Your current location" : "Selected delivery location",
           draggable: true,
         })
           .addTo(map)
-          .bindPopup("Delivery location")
+          .bindPopup(isInitial ? "Your current location - Click elsewhere to change" : "Delivery location")
           .openPopup();
 
         markerRef.current.on("dragend", async () => {
@@ -191,16 +197,23 @@ const LeafletMap = ({ onLocationSelect, branchLocation }: LeafletMapProps) => {
         .addTo(map)
         .bindPopup("Your current location");
 
-      // Handle map clicks
+      // Automatically set customer marker at user's location and generate address
+      if (!isInitialLocationSet) {
+        console.log("Setting initial delivery location at user's current location");
+        setCustomerMarker(userLocation.lat, userLocation.lng, true);
+        setIsInitialLocationSet(true);
+      }
+
+      // Handle map clicks to change location
       map.on("click", async (e: any) => {
         const { lat, lng } = e.latlng;
-        await setCustomerMarker(lat, lng);
+        await setCustomerMarker(lat, lng, false);
       });
     }).catch((error) => {
       console.error("Error loading Leaflet:", error);
     });
 
-    // Cleanup function
+    // Cleanup function - reset initial location state when component unmounts
     return () => {
       if (mapInstance.current) {
         mapInstance.current.remove();
@@ -209,6 +222,7 @@ const LeafletMap = ({ onLocationSelect, branchLocation }: LeafletMapProps) => {
         branchMarkerRef.current = null;
         routeLayerRef.current = null;
         leafletRef.current = null;
+        setIsInitialLocationSet(false);
       }
     };
   }, [userLocation, branchLocation]);

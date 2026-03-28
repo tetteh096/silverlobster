@@ -300,11 +300,11 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
           />
         </div>
 
-        {/* Map Location Picker and Address Section - Only show when delivery is available */}
-        {(deliveryFeatureEnabled || configLoading) && (
+        {/* Map Location Picker and Address Section - Only show for delivery orders */}
+        {orderType === 'delivery' && (deliveryFeatureEnabled || configLoading) && (
           <>
             {/* Map Location Picker - Moved after email field */}
-            {orderType === 'delivery' && locationPickerEnabled && (
+            {locationPickerEnabled && (
               <div className="mb-5 sm:mb-6">
                 <label className="block mb-2 sm:mb-3 font-semibold text-dark text-sm sm:text-base">
                   Select Your Location <span className="text-red-600">*</span>
@@ -315,7 +315,7 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
                   branchLocation={branchCoordinates}
                 />
                 <p className="text-xs sm:text-sm text-dark-4 mt-2">
-                  Pick your exact location on the map for accurate delivery
+                  Pick your exact building/house location on the map for accurate delivery
                 </p>
               </div>
             )}
@@ -331,43 +331,28 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
                 id="location"
                 value={addressValue}
                 onChange={(e) => {
-                  // Only allow editing if location picker is disabled or not delivery
-                  if (orderType !== 'delivery' || !locationPickerEnabled) {
-                    setAddressValue(e.target.value);
-                  }
+                  // Address is read-only to prevent delivery fee manipulation
+                  // Users must use the map to select their exact location
                 }}
-                placeholder={
-                  orderType === 'delivery' && locationPickerEnabled 
-                    ? "Address will be filled automatically when you select location on map above"
-                    : "e.g., House 15B, Abdul Diuof Street, Near Central Mosque, Kumasi"
-                }
-                required={orderType === 'delivery'}
-                readOnly={orderType === 'delivery' && locationPickerEnabled}
-                className={`rounded-xl border-2 border-gray-300 bg-white placeholder:text-dark-5 w-full py-3 sm:py-3.5 px-4 sm:px-5 outline-none duration-200 focus:border-gold-crayola focus:shadow-lg text-sm sm:text-base ${
-                  orderType === 'delivery' && locationPickerEnabled 
-                    ? 'bg-gray-100 cursor-not-allowed text-gray-600'
-                    : ''
-                }`}
+                placeholder="Your delivery address"
+                required={true}
+                readOnly={true}
+                className="rounded-xl border-2 border-gray-300 bg-gray-100 placeholder:text-dark-5 w-full py-3 sm:py-3.5 px-4 sm:px-5 outline-none text-sm sm:text-base cursor-not-allowed text-gray-600"
                 onFocus={(e) => e.currentTarget.style.borderColor = 'var(--gold-crayola)'}
                 onBlur={(e) => e.currentTarget.style.borderColor = '#d1d5db'}
               />
-              {orderType === 'delivery' && locationPickerEnabled ? (
-                <p className="text-xs sm:text-sm text-blue-600 mt-2 font-medium">
-                  📍 Address is automatically filled from map selection above. This ensures accurate delivery location.
-                </p>
-              ) : orderType !== 'delivery' ? null : (
-                <p className="text-xs sm:text-sm text-dark-4 mt-2">
-                  Include house number, street name, area/neighborhood, and nearby landmarks (shops, schools, mosques, etc.) for accurate delivery
-                </p>
-              )}
-
-              {orderType === 'delivery' && !branchCoordinates && (
+              <p className="text-xs sm:text-sm text-blue-600 mt-2 font-medium">
+                📍 <strong>Address from your map pin.</strong> Includes a digital code (Plus Code or GhanaPost GPS) for precise delivery. To change, tap a different spot on the map.
+              </p>              <p className="text-xs text-gray-600 mt-1">
+                💡 <strong>Need to add building details?</strong> Use the "Special Instructions" field below.
+              </p>
+              {!branchCoordinates && (
                 <p className="text-xs sm:text-sm text-amber-600 mt-2 font-medium">
                   Note: Delivery distance calculation is unavailable, but delivery is still available.
                 </p>
               )}
 
-              {orderType === 'delivery' && !locationPickerEnabled && (
+              {!locationPickerEnabled && (
                 <div className="mt-3">
                   <p className="text-xs sm:text-sm text-blue-600 mt-2 font-medium">
                     Please provide your complete delivery address in the text field above.
@@ -385,7 +370,7 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
                 </div>
               )}
 
-              {orderType === 'delivery' && branchCoordinates && deliveryDistanceKm !== null && locationPickerEnabled && (
+              {branchCoordinates && deliveryDistanceKm !== null && locationPickerEnabled && (
                 <div className="mt-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3">
                   <p className="text-sm text-green-800 font-semibold">
                     Delivery distance: {deliveryDistanceKm.toFixed(2)} km
@@ -401,7 +386,7 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
             </div>
           )}
 
-          {orderType === 'delivery' && locationPickerEnabled && branchCoordinates && deliveryDistanceKm === null && (
+          {locationPickerEnabled && branchCoordinates && deliveryDistanceKm === null && (
             <p className="text-xs sm:text-sm text-amber-700 mt-2 font-medium">
               Pick your location from the map to calculate delivery fee automatically.
             </p>
@@ -410,15 +395,20 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
           <input
             type="hidden"
             name="deliveryFee"
-            value={orderType === 'delivery' ? deliveryFee : 0}
+            value={deliveryFee}
           />
           <input
             type="hidden"
             name="deliveryDistanceKm"
-            value={orderType === 'delivery' && deliveryDistanceKm !== null ? deliveryDistanceKm : ''}
+            value={deliveryDistanceKm !== null ? deliveryDistanceKm : ''}
           />
             </div>
           </>
+        )}
+
+        {/* For pickup and dine-in orders, ensure address is not required */}
+        {orderType !== 'delivery' && (
+          <input type="hidden" name="location" value={`N/A - ${orderType === 'pickup' ? 'Customer pickup' : 'Dine-in'}`} />
         )}
 
         <div className="mb-5 sm:mb-6">
