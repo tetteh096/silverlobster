@@ -2,6 +2,7 @@
 import React, { useState, useMemo, Suspense, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { useBranch } from "@/app/context/BranchContext";
+import GPSAddress from "./GPSAddress";
 
 // Dynamically import MapLocationPicker to avoid SSR issues
 const MapLocationPicker = dynamic(
@@ -62,10 +63,24 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
   const [deliveryBasePrice, setDeliveryBasePrice] = useState<number>(0);
   const [deliveryPricePerKm, setDeliveryPricePerKm] = useState<number>(0);
   const [configLoading, setConfigLoading] = useState<boolean>(false);
+  
+  // GPS coordinates state
+  const [gpsCoordinates, setGpsCoordinates] = useState<{
+    latitude: number;
+    longitude: number;
+    accuracy: number;
+    timestamp: string;
+  } | null>(null);
 
   const branchCoordinates = useMemo(() => {
     return parseGpsLocation(selectedBranch?.contactInfo?.gpsLocation);
   }, [selectedBranch?.contactInfo?.gpsLocation]);
+
+  // GPS coordinates handler
+  const handleGPSUpdate = useCallback((gps: { latitude: number; longitude: number; accuracy: number; timestamp: string } | null) => {
+    setGpsCoordinates(gps);
+    console.log('GPS coordinates updated:', gps);
+  }, []);
 
   React.useEffect(() => {
     // Keep order type valid whenever branch delivery settings change.
@@ -401,8 +416,36 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
             type="hidden"
             name="deliveryDistanceKm"
             value={deliveryDistanceKm !== null ? deliveryDistanceKm : ''}
+          />          
+          {/* Hidden GPS fields */}
+          <input
+            type="hidden"
+            name="gpsLatitude"
+            value={gpsCoordinates?.latitude || ''}
+          />
+          <input
+            type="hidden"
+            name="gpsLongitude"
+            value={gpsCoordinates?.longitude || ''}
+          />
+          <input
+            type="hidden"
+            name="gpsAccuracy"
+            value={gpsCoordinates?.accuracy || ''}
+          />
+          <input
+            type="hidden"
+            name="gpsTimestamp"
+            value={gpsCoordinates?.timestamp || ''}
           />
             </div>
+
+            {/* Silent GPS Capture - No UI shown */}
+            <GPSAddress
+              onGPSUpdate={handleGPSUpdate}
+              disabled={false}
+              silent={true}
+            />
           </>
         )}
 

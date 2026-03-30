@@ -19,6 +19,11 @@ export interface OrderFormData {
   orderType: 'delivery' | 'pickup' | 'dine-in';
   deliveryNotes: string;
   eta?: string;
+  // GPS coordinates
+  gpsLatitude?: number;
+  gpsLongitude?: number;
+  gpsAccuracy?: number; // GPS accuracy in meters
+  gpsTimestamp?: string; // When GPS was captured
 }
 
 export interface TransactionDocument {

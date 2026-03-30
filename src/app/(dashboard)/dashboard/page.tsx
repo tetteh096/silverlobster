@@ -631,6 +631,16 @@ export default function DashboardPage() {
                 </ul>
               </section>
 
+              {/* GPS Location Section */}
+              {(selected.formData?.gpsLatitude && selected.formData?.gpsLongitude) && (
+                <section>
+                  <h3 className="text-sm font-semibold text-dark-4 uppercase tracking-wider mb-2">GPS Location</h3>
+                  <div className="text-dark">
+                    {Number(selected.formData.gpsLatitude).toFixed(6)}, {Number(selected.formData.gpsLongitude).toFixed(6)}
+                  </div>
+                </section>
+              )}
+
               <section>
                 <h3 className="text-sm font-semibold text-dark-4 uppercase tracking-wider mb-2">Items</h3>
                 <ul className="space-y-2">

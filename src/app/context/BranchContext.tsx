@@ -1,6 +1,9 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { useRouter } from 'next/navigation';
+import { removeAllItemsFromCart, selectCartItems } from '@/redux/features/cart-slice';
 import { Store } from '@/types/smartsale';
 
 interface BranchContextType {
@@ -14,6 +17,9 @@ interface BranchContextType {
 const BranchContext = createContext<BranchContextType | undefined>(undefined);
 
 export function BranchProvider({ children }: { children: ReactNode }) {
+  const dispatch = useDispatch();
+  const router = useRouter();
+  const cartItems = useSelector(selectCartItems);
   const [selectedBranch, setSelectedBranch] = useState<Store | null>(null);
   const [hasSeenModal, setHasSeenModalState] = useState(false);
   const [isClient, setIsClient] = useState(false);
@@ -80,6 +86,25 @@ export function BranchProvider({ children }: { children: ReactNode }) {
   }, [selectedBranch, isClient]);
 
   const selectBranch = (store: Store) => {
+    // If user is switching to a different branch and has items in cart, show confirmation
+    if (selectedBranch && selectedBranch.id !== store.id && cartItems.length > 0) {
+      const confirmed = window.confirm(
+        `Switching branches will clear your current cart (${cartItems.length} item${cartItems.length > 1 ? 's' : ''}). \n\nDo you want to proceed? You'll be redirected to the menu to browse the new branch's products.`
+      );
+      
+      if (!confirmed) {
+        return; // User cancelled, don't switch branches
+      }
+      
+      // User confirmed - clear cart and redirect to menu
+      dispatch(removeAllItemsFromCart());
+      
+      // Redirect to menu after a brief delay to show the branch switch
+      setTimeout(() => {
+        router.push('/shop-with-sidebar');
+      }, 500);
+    }
+    
     setSelectedBranch(store);
     // Mark modal as seen when branch is selected
     setHasSeenModal(true);

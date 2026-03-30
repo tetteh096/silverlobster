@@ -22,6 +22,11 @@ interface FormData {
   eta?: string;
   deliveryFee?: number;
   deliveryDistanceKm?: number;
+  // GPS coordinates
+  gpsLatitude?: number;
+  gpsLongitude?: number;
+  gpsAccuracy?: number;
+  gpsTimestamp?: string;
 }
 
 const Checkout = () => {
@@ -279,6 +284,11 @@ const Checkout = () => {
       eta: formDataObj.get('eta') as string || undefined,
       deliveryFee: formDataObj.get('deliveryFee') ? Number(formDataObj.get('deliveryFee')) : undefined,
       deliveryDistanceKm: formDataObj.get('deliveryDistanceKm') ? Number(formDataObj.get('deliveryDistanceKm')) : undefined,
+      // GPS coordinates
+      gpsLatitude: formDataObj.get('gpsLatitude') ? Number(formDataObj.get('gpsLatitude')) : undefined,
+      gpsLongitude: formDataObj.get('gpsLongitude') ? Number(formDataObj.get('gpsLongitude')) : undefined,
+      gpsAccuracy: formDataObj.get('gpsAccuracy') ? Number(formDataObj.get('gpsAccuracy')) : undefined,
+      gpsTimestamp: formDataObj.get('gpsTimestamp') as string || undefined,
     };
 
     const df =
@@ -617,12 +627,12 @@ const Checkout = () => {
               const orderData = await orderResponse.json();
 
               if (!orderData.success) {
-                console.error('SmartSale order submission error:', orderData.error);
-                // Don't fail the payment if order submission fails - payment was successful
-                // Log error but continue with success flow
+                console.error('SmartSale order submission error:', orderData);
+                // SmartSale posting failed - this is a serious issue
+                throw new Error(orderData.error || 'Failed to submit order to restaurant. Please contact support with your payment reference: ' + transaction.reference);
               }
 
-              // Payment successful and order submitted
+              // Both payment AND order submission successful
               // Clear stored session data – no longer needed
               try { sessionStorage.removeItem('pendingOrderId'); } catch {}
               try { sessionStorage.removeItem('paymentIntent'); } catch {}

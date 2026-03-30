@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchInventoryBin } from '@/services/smartsale-api';
-import { updateTransactionToPaid, updateTransactionToPaidByPaystackRef, updateTransactionFirebaseStatus } from '@/lib/orders-db';
+import { updateTransactionToPaid, updateTransactionToPaidByPaystackRef, updateTransactionFirebaseStatus, updateTransactionPayload } from '@/lib/orders-db';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SMARTSALE_BASE_URL || 'https://sserp-webservices-staging-default-rtdb.firebaseio.com';
 const ORGANIZATION_UUID = process.env.NEXT_PUBLIC_ORGANIZATION_UUID || '6c963bf1-86b8-45bf-b416-db5efaa465fe';
@@ -27,6 +27,11 @@ interface FormData {
   eta?: string;
   deliveryFee?: number;
   deliveryDistanceKm?: number;
+  // GPS coordinates
+  gpsLatitude?: number;
+  gpsLongitude?: number;
+  gpsAccuracy?: number;
+  gpsTimestamp?: string;
 }
 
 interface SmartSalePayload {
@@ -45,6 +50,8 @@ interface SmartSalePayload {
       pickup_option: string;
       promoCode?: string;
       promoName?: string;
+      // GPS location as single coordinate string  
+      gpsLocation?: string;
     };
     basket: Array<{
       bin: string;
@@ -230,8 +237,22 @@ export async function POST(request: NextRequest) {
     }
 
     if (formData.orderType === 'delivery') {
-      // Get delivery configuration using the new delivery config approach
-      const menuResponse = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/menu?storeID=${storeID}`);
+      // Get delivery configuration using the new delivery config approach  
+      // Use request headers to get the correct host
+      const host = request.nextUrl.origin || process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3001';
+      
+      console.log('Calling menu API at:', `${host}/api/menu?storeID=${storeID}`);
+      const menuResponse = await fetch(`${host}/api/menu?storeID=${storeID}`);
+      
+      if (!menuResponse.ok) {
+        const errorText = await menuResponse.text();
+        console.error('Menu API error:', menuResponse.status, errorText);
+        return NextResponse.json(
+          { success: false, error: 'Failed to verify delivery availability. Please try again.' },
+          { status: 500 }
+        );
+      }
+      
       const menuData = await menuResponse.json();
       const deliveryConfig = menuData?.deliveryConfig;
 
@@ -339,6 +360,10 @@ export async function POST(request: NextRequest) {
           pickup_option: pickupOptionMap[formData.orderType] || 'For Delivery',
           promoCode: promoCode || '',
           promoName: promoName || '',
+          // GPS location as single coordinate string (6 decimal places to match UI)
+          gpsLocation: (formData.gpsLatitude && formData.gpsLongitude) 
+            ? `${Number(formData.gpsLatitude).toFixed(6)}, ${Number(formData.gpsLongitude).toFixed(6)}` 
+            : '',
         },
         basket: basketItems,
         clientName: formData.customerName || 'Walk-In Customer',
@@ -368,6 +393,17 @@ export async function POST(request: NextRequest) {
       },
     };
 
+    // Store payload for retry purposes BEFORE attempting API call
+    if (paymentReference) {
+      try {
+        await updateTransactionPayload(paymentReference, payload);
+        console.log(`Stored payload for transaction ${paymentReference} before SmartSale API call`);
+      } catch (payloadError) {
+        console.error('Failed to store payload:', payloadError);
+        // Continue with API call even if payload storage fails
+      }
+    }
+
     // Submit to SmartSale API
     // Post order to server_requests endpoint
     const smartSaleUrl = `${BASE_URL}/${ORGANIZATION_UUID}/onlinestores/${storeID}/server_requests.json`;
@@ -385,13 +421,35 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify(payload),
     });
 
+    console.log('SmartSale API response status:', response.status, response.statusText);
+
     if (!response.ok) {
-      const errorText = await response.text();
+      let errorText: string;
+      try {
+        errorText = await response.text();
+      } catch (textError) {
+        errorText = `Failed to read error response: ${textError}`;
+      }
+      
       console.error('SmartSale API error:', {
         status: response.status,
         statusText: response.statusText,
-        error: errorText,
+        error: errorText.substring(0, 500), // Limit log size
+        contentType: response.headers.get('content-type'),
       });
+      
+      // Store the error status so transaction can be retried later
+      if (paymentReference) {
+        try {
+          await updateTransactionFirebaseStatus(
+            paymentReference, 
+            false, 
+            `SmartSale API error: ${response.status} - ${errorText.slice(0, 200)}`
+          );
+        } catch (dbErr) {
+          console.error('Failed to store error status:', dbErr);
+        }
+      }
       
       // If endpoint doesn't exist (404), log error
       if (response.status === 404) {
@@ -399,15 +457,21 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({
           success: false,
           error: 'SmartSale endpoint not found - please verify storeID and endpoint configuration',
+          details: errorText,
           payload: payload, // Return payload for debugging
         }, { status: 404 });
       }
 
+      // Check if response is HTML (error page)
+      const isHtml = errorText.trim().startsWith('<!DOCTYPE') || errorText.includes('<html');
+      
       return NextResponse.json(
         { 
           success: false, 
-          error: `SmartSale API error: ${response.status}`,
-          details: errorText,
+          error: isHtml 
+            ? `SmartSale returned error page (${response.status}). Possible payload issue or server configuration problem.`
+            : `SmartSale API error: ${response.status}`,
+          details: errorText.substring(0, 1000), // Limit response size
           payload: payload, // Include payload for debugging
         },
         { status: response.status }
@@ -416,8 +480,17 @@ export async function POST(request: NextRequest) {
 
     let responseData;
     try {
-      responseData = await response.json();
+      const responseText = await response.text();
+      console.log('SmartSale response text:', responseText.substring(0, 200));
+      
+      if (!responseText.trim()) {
+        // Empty response - treat as success
+        responseData = { status: 'success' };
+      } else {
+        responseData = JSON.parse(responseText);
+      }
     } catch (e) {
+      console.error('Failed to parse SmartSale response as JSON:', e);
       // If response is not JSON, treat as success (Firebase might return empty response)
       responseData = { status: 'success' };
     }

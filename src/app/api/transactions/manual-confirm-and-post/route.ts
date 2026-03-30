@@ -105,6 +105,11 @@ async function buildPayloadFromDoc(doc: TransactionDocument): Promise<Record<str
         pickup_option: pickupOptionMap[formData.orderType] || 'For Delivery',
         promoCode,
         promoName,
+        // GPS coordinates
+        gpsLatitude: formData.gpsLatitude ? formData.gpsLatitude.toString() : '',
+        gpsLongitude: formData.gpsLongitude ? formData.gpsLongitude.toString() : '',
+        gpsAccuracy: formData.gpsAccuracy ? formData.gpsAccuracy.toString() : '',
+        gpsTimestamp: formData.gpsTimestamp || '',
       },
       basket: basketItems,
       clientName: formData.customerName || 'Walk-In Customer',
