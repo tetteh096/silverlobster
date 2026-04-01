@@ -2,7 +2,6 @@
 import React, { useState, useMemo, Suspense, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { useBranch } from "@/app/context/BranchContext";
-import GPSAddress from "./GPSAddress";
 
 // Dynamically import MapLocationPicker to avoid SSR issues
 const MapLocationPicker = dynamic(
@@ -64,23 +63,13 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
   const [deliveryPricePerKm, setDeliveryPricePerKm] = useState<number>(0);
   const [configLoading, setConfigLoading] = useState<boolean>(false);
   
-  // GPS coordinates state
-  const [gpsCoordinates, setGpsCoordinates] = useState<{
-    latitude: number;
-    longitude: number;
-    accuracy: number;
-    timestamp: string;
-  } | null>(null);
+  // GPS coordinates from map selection (updates every time user picks a new spot)
+  const [mapLatitude, setMapLatitude] = useState<number | null>(null);
+  const [mapLongitude, setMapLongitude] = useState<number | null>(null);
 
   const branchCoordinates = useMemo(() => {
     return parseGpsLocation(selectedBranch?.contactInfo?.gpsLocation);
   }, [selectedBranch?.contactInfo?.gpsLocation]);
-
-  // GPS coordinates handler
-  const handleGPSUpdate = useCallback((gps: { latitude: number; longitude: number; accuracy: number; timestamp: string } | null) => {
-    setGpsCoordinates(gps);
-    console.log('GPS coordinates updated:', gps);
-  }, []);
 
   React.useEffect(() => {
     // Keep order type valid whenever branch delivery settings change.
@@ -149,6 +138,12 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
   ) => {
     console.log("Location selected:", address);
     setAddressValue(address);
+
+    // Always update GPS from map selection
+    if (typeof lat === "number" && Number.isFinite(lat) && typeof lng === "number" && Number.isFinite(lng)) {
+      setMapLatitude(lat);
+      setMapLongitude(lng);
+    }
 
     if (
       branchCoordinates &&
@@ -417,35 +412,28 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
             name="deliveryDistanceKm"
             value={deliveryDistanceKm !== null ? deliveryDistanceKm : ''}
           />          
-          {/* Hidden GPS fields */}
+          {/* Hidden GPS fields - sourced from map selection, updates on every pin change */}
           <input
             type="hidden"
             name="gpsLatitude"
-            value={gpsCoordinates?.latitude || ''}
+            value={mapLatitude ?? ''}
           />
           <input
             type="hidden"
             name="gpsLongitude"
-            value={gpsCoordinates?.longitude || ''}
+            value={mapLongitude ?? ''}
           />
           <input
             type="hidden"
             name="gpsAccuracy"
-            value={gpsCoordinates?.accuracy || ''}
+            value=""
           />
           <input
             type="hidden"
             name="gpsTimestamp"
-            value={gpsCoordinates?.timestamp || ''}
+            value={mapLatitude ? new Date().toISOString() : ''}
           />
             </div>
-
-            {/* Silent GPS Capture - No UI shown */}
-            <GPSAddress
-              onGPSUpdate={handleGPSUpdate}
-              disabled={false}
-              silent={true}
-            />
           </>
         )}
 

@@ -8,9 +8,11 @@ interface LeafletMapProps {
     routeMeta?: { distanceKm?: number; durationMin?: number }
   ) => void;
   branchLocation?: { lat: number; lng: number } | null;
+  /** When set, map flies to this location and places a marker. Include _ts for uniqueness. */
+  searchLocation?: { lat: number; lng: number; _ts?: number } | null;
 }
 
-const LeafletMap = ({ onLocationSelect, branchLocation }: LeafletMapProps) => {
+const LeafletMap = ({ onLocationSelect, branchLocation, searchLocation }: LeafletMapProps) => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<any>(null);
   const markerRef = useRef<any>(null);
@@ -18,8 +20,15 @@ const LeafletMap = ({ onLocationSelect, branchLocation }: LeafletMapProps) => {
   const routeLayerRef = useRef<any>(null);
   const leafletRef = useRef<any>(null);
   const onLocationSelectRef = useRef(onLocationSelect);
+  const searchLocationRef = useRef(searchLocation);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [isInitialLocationSet, setIsInitialLocationSet] = useState(false);
+  const [geoError, setGeoError] = useState(false);
+
+  // Keep searchLocation ref in sync so map init can read it
+  useEffect(() => {
+    searchLocationRef.current = searchLocation;
+  }, [searchLocation]);
 
   useEffect(() => {
     onLocationSelectRef.current = onLocationSelect;
@@ -93,9 +102,15 @@ const LeafletMap = ({ onLocationSelect, branchLocation }: LeafletMapProps) => {
           });
         },
         (error) => {
-          console.warn("Geolocation error, using fallback location:", error);
-          // Fallback to Accra, Ghana if geolocation fails
-          setUserLocation({ lat: 5.6037, lng: -0.187 });
+          console.warn("Geolocation error:", error);
+          setGeoError(true);
+          // Use branch location as fallback if available, otherwise use Ghana center
+          if (branchLocation) {
+            setUserLocation({ lat: branchLocation.lat, lng: branchLocation.lng });
+          } else {
+            // Center of Ghana (not Accra specifically) - just to show the map
+            setUserLocation({ lat: 7.9465, lng: -1.0232 });
+          }
         },
         {
           enableHighAccuracy: true,
@@ -104,9 +119,13 @@ const LeafletMap = ({ onLocationSelect, branchLocation }: LeafletMapProps) => {
         }
       );
     } else {
-      console.warn("Geolocation not supported, using fallback");
-      // Fallback to Accra, Ghana
-      setUserLocation({ lat: 5.6037, lng: -0.187 });
+      console.warn("Geolocation not supported");
+      setGeoError(true);
+      if (branchLocation) {
+        setUserLocation({ lat: branchLocation.lat, lng: branchLocation.lng });
+      } else {
+        setUserLocation({ lat: 7.9465, lng: -1.0232 });
+      }
     }
   }, []);
 
@@ -195,10 +214,18 @@ const LeafletMap = ({ onLocationSelect, branchLocation }: LeafletMapProps) => {
         title: "Your current location",
       })
         .addTo(map)
-        .bindPopup("Your current location");
+        .bindPopup(geoError ? "Search for your location or click on the map" : "Your current location");
 
-      // Automatically set customer marker at user's location and generate address
-      if (!isInitialLocationSet) {
+      // If there's a pending search location, use that instead of GPS
+      const pendingSearch = searchLocationRef.current;
+      if (pendingSearch) {
+        console.log("Map init: using pending search location instead of GPS", pendingSearch);
+        const { lat: sLat, lng: sLng } = pendingSearch;
+        map.flyTo([sLat, sLng], 17, { duration: 1.5 });
+        setCustomerMarker(sLat, sLng, false);
+        setIsInitialLocationSet(true);
+      } else if (!geoError && !isInitialLocationSet) {
+        // Only auto-select GPS location if no search is pending
         console.log("Setting initial delivery location at user's current location");
         setCustomerMarker(userLocation.lat, userLocation.lng, true);
         setIsInitialLocationSet(true);
@@ -251,6 +278,49 @@ const LeafletMap = ({ onLocationSelect, branchLocation }: LeafletMapProps) => {
       .addTo(map)
       .bindPopup("Branch location");
   }, [branchLocation]);
+
+  // Handle search location changes - fly to searched location and place marker
+  useEffect(() => {
+    const map = mapInstance.current;
+    const L = leafletRef.current;
+    if (!map || !L || !searchLocation) return;
+
+    const { lat, lng } = searchLocation;
+    console.log("Flying to searched location:", lat, lng);
+
+    map.flyTo([lat, lng], 17, { duration: 1.5 });
+
+    // Place/move marker
+    if (markerRef.current) {
+      map.removeLayer(markerRef.current);
+    }
+
+    markerRef.current = L.marker([lat, lng], {
+      title: "Selected delivery location",
+      draggable: true,
+    })
+      .addTo(map)
+      .bindPopup("Selected delivery location")
+      .openPopup();
+
+    markerRef.current.on("dragend", async () => {
+      const dragged = markerRef.current.getLatLng();
+      let routeMeta: { distanceKm?: number; durationMin?: number } = {};
+      if (branchLocation) {
+        routeMeta = await drawRoute(L, map, branchLocation, { lat: dragged.lat, lng: dragged.lng });
+      }
+      onLocationSelectRef.current(dragged.lat, dragged.lng, routeMeta);
+    });
+
+    // Draw route and notify parent
+    (async () => {
+      let routeMeta: { distanceKm?: number; durationMin?: number } = {};
+      if (branchLocation) {
+        routeMeta = await drawRoute(L, map, branchLocation, { lat, lng });
+      }
+      onLocationSelectRef.current(lat, lng, routeMeta);
+    })();
+  }, [searchLocation, branchLocation]);
 
   return (
     <div

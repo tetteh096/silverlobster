@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, Suspense, useCallback } from "react";
+import React, { useState, Suspense, useCallback, useRef, useEffect } from "react";
 import dynamic from "next/dynamic";
 
 /**
@@ -68,6 +68,68 @@ interface MapLocationPickerProps {
 const MapLocationPicker = ({ onLocationSelect, initialAddress, branchLocation }: MapLocationPickerProps) => {
   const [showMap, setShowMap] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<Array<{ display_name: string; lat: string; lon: string }>>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showResults, setShowResults] = useState(false);
+  const [searchLocation, setSearchLocation] = useState<{ lat: number; lng: number; _ts: number } | null>(null);
+  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
+
+  // Close search results when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
+        setShowResults(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Debounced search using Nominatim
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+
+    if (value.trim().length < 3) {
+      setSearchResults([]);
+      setShowResults(false);
+      return;
+    }
+
+    setIsSearching(true);
+    searchTimeoutRef.current = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(value)}&countrycodes=gh&limit=6&addressdetails=1`
+        );
+        if (!res.ok) throw new Error('Search failed');
+        const data = await res.json();
+        setSearchResults(data);
+        setShowResults(data.length > 0);
+      } catch (err) {
+        console.error('Location search failed:', err);
+        setSearchResults([]);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 400);
+  };
+
+  const handleSearchSelect = (result: { display_name: string; lat: string; lon: string }) => {
+    const lat = parseFloat(result.lat);
+    const lng = parseFloat(result.lon);
+    setSearchQuery(result.display_name.split(',').slice(0, 2).join(','));
+    setShowResults(false);
+    setSearchResults([]);
+
+    // Open map if not already open
+    if (!showMap) setShowMap(true);
+
+    // Set the search location which triggers LeafletMap to fly there
+    setSearchLocation({ lat, lng, _ts: Date.now() });
+  };
 
   const handleLocationSelect = useCallback(async (
     lat: number,
@@ -81,7 +143,9 @@ const MapLocationPicker = ({ onLocationSelect, initialAddress, branchLocation }:
       onLocationSelect(address, lat, lng, routeMeta);
     } catch (error) {
       console.error("Error generating address:", error);
-      onLocationSelect(`Delivery Location, Accra`, lat, lng, routeMeta);
+      // Use coordinates instead of hardcoded city name
+      const plusCode = generatePlusCode(lat, lng);
+      onLocationSelect(`${plusCode} (${lat.toFixed(6)}, ${lng.toFixed(6)})`, lat, lng, routeMeta);
     } finally {
       setIsLoading(false);
     }
@@ -89,8 +153,7 @@ const MapLocationPicker = ({ onLocationSelect, initialAddress, branchLocation }:
 
   // Words that indicate district/admin-level data — never useful alone for delivery
   const isDistrictLevel = (name: string): boolean =>
-    /\b(metropolitan|municipality|municipal|district|assembly|region|greater)\b/i.test(name) ||
-    /\baccra\b/i.test(name.replace(/,/g, ''));
+    /\b(metropolitan|municipality|municipal|district|assembly|region|greater)\b/i.test(name);
 
   // Single Nominatim request (respects rate limit), but we extract more from display_name
   const generateDeliveryAddress = async (lat: number, lng: number): Promise<string> => {
@@ -111,7 +174,7 @@ const MapLocationPicker = ({ onLocationSelect, initialAddress, branchLocation }:
     } catch (error) {
       console.error('Geocoding failed:', error);
       const plusCode = generatePlusCode(lat, lng);
-      return `${plusCode}, Accra`;
+      return `${plusCode} (${lat.toFixed(6)}, ${lng.toFixed(6)})`;
     }
   };
 
@@ -151,8 +214,8 @@ const MapLocationPicker = ({ onLocationSelect, initialAddress, branchLocation }:
     }
 
     // ── 5. City ──
-    const city = addr.city || addr.town || addr.village || 'Accra';
-    if (!parts.some(p => p.toLowerCase() === city.toLowerCase())) {
+    const city = addr.city || addr.town || addr.village || addr.state || '';
+    if (city && !parts.some(p => p.toLowerCase() === city.toLowerCase())) {
       parts.push(city);
     }
 
@@ -173,6 +236,9 @@ const MapLocationPicker = ({ onLocationSelect, initialAddress, branchLocation }:
       const plusCode = generatePlusCode(lat, lng);
       parts.unshift(plusCode);
     }
+
+    // ── 7. Always append GPS coordinates for visibility ──
+    parts.push(`GPS: ${lat.toFixed(6)}, ${lng.toFixed(6)}`);
 
     return Array.from(new Set(parts)).join(', ');
   };
@@ -221,7 +287,70 @@ const MapLocationPicker = ({ onLocationSelect, initialAddress, branchLocation }:
   };
 
   return (
-    <div className="space-y-3">      
+    <div className="space-y-3">
+      {/* Location Search */}
+      <div ref={searchContainerRef} className="relative">
+        <label className="block mb-1.5 text-sm font-medium text-gray-700">
+          Search for your location
+        </label>
+        <div className="relative">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => handleSearchChange(e.target.value)}
+            onFocus={() => { if (searchResults.length > 0) setShowResults(true); }}
+            placeholder="Type area, street, or landmark (e.g. Ahodwo, Kumasi)"
+            className="rounded-xl border-2 border-gray-300 bg-white placeholder:text-gray-400 w-full py-3 px-4 pr-10 outline-none duration-200 focus:border-[var(--gold-crayola)] focus:shadow-lg text-sm"
+          />
+          <div className="absolute right-3 top-1/2 -translate-y-1/2">
+            {isSearching ? (
+              <svg className="animate-spin h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+              </svg>
+            ) : (
+              <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            )}
+          </div>
+        </div>
+
+        {/* Search Results Dropdown */}
+        {showResults && searchResults.length > 0 && (
+          <div className="absolute z-50 w-full mt-1 bg-white border-2 border-gray-200 rounded-xl shadow-xl max-h-60 overflow-y-auto">
+            {searchResults.map((result, index) => (
+              <button
+                key={index}
+                type="button"
+                onClick={() => handleSearchSelect(result)}
+                className="w-full text-left px-4 py-3 hover:bg-amber-50 transition-colors border-b border-gray-100 last:border-b-0 text-sm"
+              >
+                <div className="flex items-start gap-2">
+                  <svg className="w-4 h-4 text-gray-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  <span className="text-gray-800 leading-snug">{result.display_name}</span>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {searchQuery.length >= 3 && !isSearching && searchResults.length === 0 && showResults && (
+          <div className="absolute z-50 w-full mt-1 bg-white border-2 border-gray-200 rounded-xl shadow-xl p-4">
+            <p className="text-sm text-gray-500 text-center">No locations found. Try a different search term.</p>
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center gap-3 text-xs text-gray-500">
+        <div className="flex-1 border-t border-gray-200" />
+        <span>or pick directly on the map</span>
+        <div className="flex-1 border-t border-gray-200" />
+      </div>
+
       <button
         type="button"
         onClick={() => setShowMap(!showMap)}
@@ -238,14 +367,14 @@ const MapLocationPicker = ({ onLocationSelect, initialAddress, branchLocation }:
       {showMap && (
         <div className="border-2 border-gray-300 rounded-xl overflow-hidden">
           <Suspense fallback={<div className="h-80 bg-gray-100 flex items-center justify-center">Loading map...</div>}>
-            <LeafletMap onLocationSelect={handleLocationSelect} branchLocation={branchLocation} />
+            <LeafletMap onLocationSelect={handleLocationSelect} branchLocation={branchLocation} searchLocation={searchLocation} />
           </Suspense>
           <div className="p-4 bg-gray-50 border-t border-gray-300">
             <p className="text-xs sm:text-sm text-dark font-medium">
-              🎯 <strong>Your current location is auto-detected</strong> and marked on the map. Click elsewhere if you want delivery to a different location.
+              🎯 <strong>Your current location is auto-detected</strong> when GPS is available. Click or search to set a different delivery location.
             </p>
             <p className="text-xs text-gray-600 mt-2">
-              💡 <strong>Tip:</strong> You can also drag the marker to fine-tune your exact delivery location.
+              💡 <strong>Tip:</strong> You can drag the marker to fine-tune your exact delivery spot.
             </p>
           </div>
         </div>
