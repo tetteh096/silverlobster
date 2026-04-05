@@ -15,6 +15,16 @@ const nextConfig = {
       },
       {
         protocol: 'https',
+        hostname: 'www.silverlobstergh.com',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'silverlobstergh.com',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
         hostname: 'smartsale-resk.vercel.app',
         pathname: '/**',
       },
