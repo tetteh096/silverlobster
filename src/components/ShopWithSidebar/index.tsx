@@ -270,7 +270,7 @@ const ShopWithSidebar = () => {
                 <span className="w-2 h-2 rounded-full bg-[#D4AF37] animate-pulse"></span>
                 <span className="text-[10px] sm:text-xs font-black text-white uppercase tracking-[0.2em]">Explore Our Culinary World</span>
              </div>
-            <h1 className="font-bold text-white text-5xl sm:text-6xl md:text-7xl lg:text-8xl mb-4 sm:mb-6 leading-tight drop-shadow-2xl" style={{ fontFamily: 'var(--fontFamily-forum)' }}>
+            <h1 className="font-bold text-white text-5xl sm:text-6xl md:text-7xl lg:text-8xl mb-4 sm:mb-6 leading-tight drop-shadow-2xl" style={{ fontFamily: "'Montserrat', sans-serif", fontWeight: 800 }}>
                Browse <span className="text-white">Our</span> <br /> 
                <span style={{ color: 'var(--white)', opacity: 0.9 }}>Exquisite</span> <span className="text-[#D4AF37]">Menu</span>
             </h1>
@@ -552,7 +552,7 @@ const ShopWithSidebar = () => {
                     <div className="mb-12">
                       <div className="flex flex-col items-center text-center mb-8 gap-3">
                         <span className="text-xs sm:text-sm font-black text-[#D4AF37] uppercase tracking-[0.3em]">Hand-Picked For You</span>
-                        <h2 className="text-4xl sm:text-5xl font-bold text-[#16a34a]" style={{ fontFamily: 'var(--fontFamily-forum)' }}>Recommended For You</h2>
+                        <h2 className="text-4xl sm:text-5xl font-bold text-[#16a34a]" style={{ fontFamily: "'Montserrat', sans-serif", fontWeight: 800 }}>Recommended For You</h2>
                         <span className="text-xs sm:text-sm text-gray-500 font-bold uppercase tracking-widest bg-white px-5 py-2 rounded-xl border border-gray-100">Top Picks</span>
                       </div>
                       
@@ -615,7 +615,7 @@ const ShopWithSidebar = () => {
                         })()}
 
                       <div className="pt-10 mb-8 flex items-center gap-6">
-                        <h2 className="text-3xl sm:text-4xl font-bold text-[#16a34a] whitespace-nowrap" style={{ fontFamily: 'var(--fontFamily-forum)' }}>Full Menu Explorer</h2>
+                        <h2 className="text-3xl sm:text-4xl font-bold text-[#16a34a] whitespace-nowrap" style={{ fontFamily: "'Montserrat', sans-serif", fontWeight: 800 }}>Full Menu Explorer</h2>
                         <div className="h-[2px] bg-[#F3F4F6] w-full mt-2 rounded-full"></div>
                       </div>
                     </div>
