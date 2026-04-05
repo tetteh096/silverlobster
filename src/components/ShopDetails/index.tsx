@@ -72,13 +72,22 @@ const ShopDetails = () => {
     fetchProduct();
   }, [productIdFromUrl, selectedBranch]);
 
-  const alreadyExist = localStorage.getItem("productDetails");
   const productFromStorage = useAppSelector((state) => state.productDetailsReducer.value);
-  const product = apiProduct || (alreadyExist ? JSON.parse(alreadyExist) : productFromStorage);
+  const [storedProduct, setStoredProduct] = useState<any>(null);
+
+  // Read localStorage safely in useEffect (safe for SSR/production)
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("productDetails");
+      if (saved) setStoredProduct(JSON.parse(saved));
+    } catch {}
+  }, []);
+
+  const product = apiProduct || storedProduct || productFromStorage;
 
   useEffect(() => {
     if (product && product.title) {
-      localStorage.setItem("productDetails", JSON.stringify(product));
+      try { localStorage.setItem("productDetails", JSON.stringify(product)); } catch {}
     }
   }, [product]);
 

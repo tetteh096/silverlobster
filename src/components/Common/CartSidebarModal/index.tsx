@@ -157,9 +157,12 @@ const CartSidebarModal = () => {
           )}
 
           <div className="flex items-center justify-center gap-4 mt-8 opacity-30 grayscale saturate-0">
-             <Image src="/images/icons/icon-paystack.svg" alt="Paystack" width={60} height={20} className="w-auto h-4" />
-             <Image src="/images/icons/icon-visa.svg" alt="Visa" width={40} height={20} className="w-auto h-4" />
-             <Image src="/images/icons/icon-mastercard.svg" alt="Mastercard" width={40} height={20} className="w-auto h-5" />
+            {/* Paystack */}
+            <svg height="20" viewBox="0 0 120 30" fill="currentColor" className="h-4 w-auto text-gray-600"><text y="22" fontSize="20" fontWeight="800" fontFamily="sans-serif">Paystack</text></svg>
+            {/* Visa */}
+            <svg height="20" viewBox="0 0 60 30" fill="none" className="h-4 w-auto"><rect width="60" height="30" rx="4" fill="#1A1F71"/><text x="8" y="22" fontSize="18" fontWeight="800" fill="white" fontFamily="sans-serif" fontStyle="italic">VISA</text></svg>
+            {/* Mastercard */}
+            <svg height="20" viewBox="0 0 50 30" className="h-5 w-auto"><circle cx="18" cy="15" r="13" fill="#EB001B"/><circle cx="32" cy="15" r="13" fill="#F79E1B"/><path d="M25 6.8a13 13 0 0 1 0 16.4A13 13 0 0 1 25 6.8z" fill="#FF5F00"/></svg>
           </div>
         </div>
       </div>

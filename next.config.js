@@ -8,6 +8,7 @@ const nextConfig = {
   },
   // Configure image domains for external images
   images: {
+    unoptimized: true, // Bypass Vercel image optimization quota (402 errors on free tier)
     remotePatterns: [
       {
         protocol: 'https',
