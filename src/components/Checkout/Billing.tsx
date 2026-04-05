@@ -136,10 +136,8 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
     lng?: number,
     routeMeta?: { distanceKm?: number; durationMin?: number }
   ) => {
-    console.log("Location selected:", address);
     setAddressValue(address);
 
-    // Always update GPS from map selection
     if (typeof lat === "number" && Number.isFinite(lat) && typeof lng === "number" && Number.isFinite(lng)) {
       setMapLatitude(lat);
       setMapLongitude(lng);
@@ -170,321 +168,291 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
       setDeliveryEtaMin(null);
     }
 
-    // Also update the hidden input
     const locationInput = document.getElementById('location') as HTMLInputElement;
     if (locationInput) {
       locationInput.value = address;
     }
   }, [branchCoordinates, deliveryBasePrice, deliveryPricePerKm]);
 
+  const inputClass = "w-full rounded-[20px] border-2 border-[#F3F4F6] bg-white py-4 px-6 outline-none transition-all duration-300 focus:border-[#D4AF37] focus:shadow-sm font-bold text-[#16a34a] placeholder:text-gray-400 text-sm sm:text-base";
+  const labelClass = "block mb-3 font-black text-[#16a34a] text-[11px] uppercase tracking-[0.2em]";
+
   return (
-    <div className="mt-6 sm:mt-9">
-      <h2 className="font-bold text-dark text-xl sm:text-2xl mb-5 sm:mb-6" style={{ fontFamily: 'var(--fontFamily-forum)' }}>
-        Order Type & Contact Information
-      </h2>
+    <div className="mt-8">
+      <div className="flex items-center gap-4 mb-8">
+        <div className="w-1.5 h-10 bg-[#D4AF37] rounded-full"></div>
+        <h2 className="font-black text-[#16a34a] text-2xl sm:text-3xl tracking-tight">
+          Checkout Details
+        </h2>
+      </div>
 
       {/* Order Type Selection */}
-      <div className="bg-white shadow-xl rounded-2xl p-5 sm:p-6 lg:p-8.5 border border-gray-100 mb-5 sm:mb-6">
-        <label className="block mb-5 font-semibold text-dark text-sm sm:text-base">
-          How would you like to receive your order? <span className="text-red-600">*</span>
+      <div className="bg-white shadow-[0_20px_50px_rgba(0,0,0,0.04)] rounded-[32px] p-6 sm:p-10 border border-[#F3F4F6] mb-8">
+        <label className={labelClass}>
+          ORDER PREFERENCE <span className="text-[#D4AF37] ml-1">*</span>
         </label>
         
-        <div className="space-y-3">
-          {/* Delivery Radio - Only show if delivery is enabled (API compliance) */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {/* Delivery Card */}
           {deliveryFeatureEnabled && !configLoading && (
-            <div className="flex items-center">
-              <input
-                type="radio"
-                id="delivery"
-                name="orderType"
-                value="delivery"
-                checked={orderType === 'delivery'}
-                onChange={() => setOrderType('delivery')}
-                className="w-5 h-5 text-gold-crayola border-gray-300 cursor-pointer"
-                style={{ accentColor: 'var(--gold-crayola)' }}
-              />
-              <label htmlFor="delivery" className="ml-3 cursor-pointer flex-1">
-                <span className="font-semibold text-dark">Delivery</span>
-                <p className="text-sm text-gray-600">Order will be delivered to your address</p>
-              </label>
-            </div>
+            <button
+              type="button"
+              onClick={() => setOrderType('delivery')}
+              className={`relative flex flex-col items-center p-6 rounded-[24px] border-2 transition-all duration-300 ${
+                orderType === 'delivery' 
+                  ? 'border-[#D4AF37] bg-[#FFFBEA] shadow-md scale-[1.02]' 
+                  : 'border-[#F3F4F6] bg-[#F9FAFB] hover:border-[#16a34a] hover:bg-white'
+              }`}
+            >
+              <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-4 transition-colors ${
+                orderType === 'delivery' ? 'bg-[#D4AF37] text-white' : 'bg-white text-[#16a34a]'
+              }`}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <path d="M10 17h4m-2 1v1M5 12h14m-12 0v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5M7 12V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v6" />
+                </svg>
+              </div>
+              <span className="font-black text-[#16a34a] text-sm uppercase mb-1">Delivery</span>
+              <p className="text-[10px] text-gray-500 font-bold uppercase text-center">To your door</p>
+              {orderType === 'delivery' && (
+                <div className="absolute top-2 right-2 w-4 h-4 bg-[#D4AF37] rounded-full flex items-center justify-center">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="4"><path d="M20 6L9 17l-5-5" /></svg>
+                </div>
+              )}
+            </button>
           )}
 
-          {/* Delivery unavailable message */}
-          {!deliveryFeatureEnabled && !configLoading && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 mb-3">
-              <p className="text-sm text-amber-800 font-semibold">
-                📍 Delivery Not Available
-              </p>
+          {/* Pickup Card */}
+          <button
+            type="button"
+            onClick={() => setOrderType('pickup')}
+            className={`relative flex flex-col items-center p-6 rounded-[24px] border-2 transition-all duration-300 ${
+              orderType === 'pickup' 
+                ? 'border-[#D4AF37] bg-[#FFFBEA] shadow-md scale-[1.02]' 
+                : 'border-[#F3F4F6] bg-[#F9FAFB] hover:border-[#16a34a] hover:bg-white'
+            }`}
+          >
+            <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-4 transition-colors ${
+              orderType === 'pickup' ? 'bg-[#D4AF37] text-white' : 'bg-white text-[#16a34a]'
+            }`}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                <polyline points="9 22 9 12 15 12 15 22" />
+              </svg>
             </div>
-          )}
+              <span className="font-black text-[#16a34a] text-sm uppercase mb-1">Pickup</span>
+            <p className="text-[10px] text-gray-500 font-bold uppercase text-center">At restaurant</p>
+            {orderType === 'pickup' && (
+                <div className="absolute top-2 right-2 w-4 h-4 bg-[#D4AF37] rounded-full flex items-center justify-center">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="4"><path d="M20 6L9 17l-5-5" /></svg>
+              </div>
+            )}
+          </button>
 
-          {/* Pickup Radio */}
-          <div className="flex items-center">
-            <input
-              type="radio"
-              id="pickup"
-              name="orderType"
-              value="pickup"
-              checked={orderType === 'pickup'}
-              onChange={() => setOrderType('pickup')}
-              className="w-5 h-5 text-gold-crayola border-gray-300 cursor-pointer"
-              style={{ accentColor: 'var(--gold-crayola)' }}
-            />
-            <label htmlFor="pickup" className="ml-3 cursor-pointer flex-1">
-              <span className="font-semibold text-dark">Pickup</span>
-              <p className="text-sm text-gray-600">You will pick up your order from the restaurant</p>
-            </label>
-          </div>
-
-          {/* Dine In Radio */}
-          <div className="flex items-center">
-            <input
-              type="radio"
-              id="dine-in"
-              name="orderType"
-              value="dine-in"
-              checked={orderType === 'dine-in'}
-              onChange={() => setOrderType('dine-in')}
-              className="w-5 h-5 text-gold-crayola border-gray-300 cursor-pointer"
-              style={{ accentColor: 'var(--gold-crayola)' }}
-            />
-            <label htmlFor="dine-in" className="ml-3 cursor-pointer flex-1">
-              <span className="font-semibold text-dark">Dine In</span>
-              <p className="text-sm text-gray-600">You will eat at the restaurant</p>
-            </label>
-          </div>
+          {/* Dine-in Card */}
+          <button
+            type="button"
+            onClick={() => setOrderType('dine-in')}
+            className={`relative flex flex-col items-center p-6 rounded-[24px] border-2 transition-all duration-300 ${
+              orderType === 'dine-in' 
+                ? 'border-[#D4AF37] bg-[#FFFBEA] shadow-md scale-[1.02]' 
+                : 'border-[#F3F4F6] bg-[#F9FAFB] hover:border-[#16a34a] hover:bg-white'
+            }`}
+          >
+            <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-4 transition-colors ${
+              orderType === 'dine-in' ? 'bg-[#D4AF37] text-white' : 'bg-white text-[#16a34a]'
+            }`}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <path d="M12 2v20M2 12h20" stroke="none" />
+                <circle cx="12" cy="12" r="10" />
+                <path d="M8 12h8" />
+              </svg>
+            </div>
+              <span className="font-black text-[#16a34a] text-sm uppercase mb-1">Dine In</span>
+            <p className="text-[10px] text-gray-500 font-bold uppercase text-center">Eat inside</p>
+            {orderType === 'dine-in' && (
+                <div className="absolute top-2 right-2 w-4 h-4 bg-[#D4AF37] rounded-full flex items-center justify-center">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="4"><path d="M20 6L9 17l-5-5" /></svg>
+              </div>
+            )}
+          </button>
         </div>
+
+        {/* Delivery unavailable message */}
+        {!deliveryFeatureEnabled && !configLoading && (
+          <div className="mt-6 rounded-2xl border-2 border-amber-500/20 bg-amber-50/50 px-5 py-4 flex items-center gap-4">
+            <span className="text-2xl">⚠️</span>
+            <p className="text-xs text-amber-800 font-black uppercase tracking-wider">
+              Delivery is currently unavailable for this restaurant.
+            </p>
+          </div>
+        )}
         <input type="hidden" name="orderType" value={orderType} />
       </div>
 
-      <div className="bg-white shadow-xl rounded-2xl p-5 sm:p-6 lg:p-8.5 border border-gray-100">
-        <div className="mb-5 sm:mb-6">
-          <label htmlFor="customerName" className="block mb-2 sm:mb-3 font-semibold text-dark text-sm sm:text-base">
-            Full Name <span className="text-red-600">*</span>
-          </label>
+      <div className="bg-white shadow-[0_20px_50px_rgba(0,0,0,0.04)] rounded-[32px] p-6 sm:p-10 border border-[#F3F4F6]">
+        {/* Row 1: Name & Phone */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 mb-8">
+          <div>
+            <label htmlFor="customerName" className={labelClass}>
+              Your Full Name <span className="text-[#D4AF37] ml-1">*</span>
+            </label>
+            <input
+              type="text"
+              name="customerName"
+              id="customerName"
+              placeholder="E.g. John Doe"
+              required
+              className={inputClass}
+            />
+          </div>
 
-          <input
-            type="text"
-            name="customerName"
-            id="customerName"
-            placeholder="Enter your full name"
-            required
-            className="rounded-xl border-2 border-gray-300 bg-white placeholder:text-dark-5 w-full py-3 sm:py-3.5 px-4 sm:px-5 outline-none duration-200 focus:border-gold-crayola focus:shadow-lg text-sm sm:text-base"
-            onFocus={(e) => e.currentTarget.style.borderColor = 'var(--gold-crayola)'}
-            onBlur={(e) => e.currentTarget.style.borderColor = '#d1d5db'}
-          />
+          <div>
+            <label htmlFor="phone" className={labelClass}>
+              Phone Number <span className="text-[#D4AF37] ml-1">*</span>
+            </label>
+            <input
+              type="tel"
+              name="phone"
+              id="phone"
+              placeholder="+233 XXX XXX XXXX"
+              required
+              className={inputClass}
+            />
+          </div>
         </div>
 
-        <div className="mb-5 sm:mb-6">
-          <label htmlFor="phone" className="block mb-2 sm:mb-3 font-semibold text-dark text-sm sm:text-base">
-            Phone Number <span className="text-red-600">*</span>
+        {/* Row 2: Email */}
+        <div className="mb-8">
+          <label htmlFor="email" className={labelClass}>
+            Email Address <span className="text-[#D4AF37] ml-1">*</span>
           </label>
-
-          <input
-            type="tel"
-            name="phone"
-            id="phone"
-            placeholder="+233 XXX XXX XXXX"
-            required
-            className="rounded-xl border-2 border-gray-300 bg-white placeholder:text-dark-5 w-full py-3 sm:py-3.5 px-4 sm:px-5 outline-none duration-200 focus:border-gold-crayola focus:shadow-lg text-sm sm:text-base"
-            onFocus={(e) => e.currentTarget.style.borderColor = 'var(--gold-crayola)'}
-            onBlur={(e) => e.currentTarget.style.borderColor = '#d1d5db'}
-          />
-        </div>
-
-        <div className="mb-5 sm:mb-6">
-          <label htmlFor="email" className="block mb-2 sm:mb-3 font-semibold text-dark text-sm sm:text-base">
-            Email Address <span className="text-red-600">*</span>
-          </label>
-
           <input
             type="email"
             name="email"
             id="email"
-            placeholder="your.email@example.com"
+            placeholder="john@example.com"
             required
-            className="rounded-xl border-2 border-gray-300 bg-white placeholder:text-dark-5 w-full py-3 sm:py-3.5 px-4 sm:px-5 outline-none duration-200 focus:border-gold-crayola focus:shadow-lg text-sm sm:text-base"
-            onFocus={(e) => e.currentTarget.style.borderColor = 'var(--gold-crayola)'}
-            onBlur={(e) => e.currentTarget.style.borderColor = '#d1d5db'}
+            className={inputClass}
           />
         </div>
 
-        {/* Map Location Picker and Address Section - Only show for delivery orders */}
+        {/* Delivery Specific Fields */}
         {orderType === 'delivery' && (deliveryFeatureEnabled || configLoading) && (
           <>
-            {/* Map Location Picker - Moved after email field */}
             {locationPickerEnabled && (
-              <div className="mb-5 sm:mb-6">
-                <label className="block mb-2 sm:mb-3 font-semibold text-dark text-sm sm:text-base">
-                  Select Your Location <span className="text-red-600">*</span>
+              <div className="mb-8">
+                <label className={labelClass}>
+                  MAP LOCATION <span className="text-[#D4AF37] ml-1">*</span>
                 </label>
-                <MapLocationPicker
-                  onLocationSelect={handleLocationSelect}
-                  initialAddress={addressValue}
-                  branchLocation={branchCoordinates}
-                />
-                <p className="text-xs sm:text-sm text-dark-4 mt-2">
-                  Pick your exact building/house location on the map for accurate delivery
+                <div className="rounded-[28px] border-2 border-[#F3F4F6]">
+                  <MapLocationPicker
+                    onLocationSelect={handleLocationSelect}
+                    initialAddress={addressValue}
+                    branchLocation={branchCoordinates}
+                  />
+                </div>
+                <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-4 flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37]"></span>
+                    Pick your exact house location for accurate delivery
                 </p>
               </div>
             )}
 
-            <div className="mb-5 sm:mb-6">
-              <label htmlFor="location" className="block mb-2 sm:mb-3 font-semibold text-dark text-sm sm:text-base">
-                Address <span className="text-red-600">*</span>
+            <div className="mb-8">
+              <label htmlFor="location" className={labelClass}>
+                Digital Address / Code <span className="text-[#D4AF37] ml-1">*</span>
               </label>
-
-              <input
-                type="text"
-                name="location"
-                id="location"
-                value={addressValue}
-                onChange={(e) => {
-                  // Address is read-only to prevent delivery fee manipulation
-                  // Users must use the map to select their exact location
-                }}
-                placeholder="Your delivery address"
-                required={true}
-                readOnly={true}
-                className="rounded-xl border-2 border-gray-300 bg-gray-100 placeholder:text-dark-5 w-full py-3 sm:py-3.5 px-4 sm:px-5 outline-none text-sm sm:text-base cursor-not-allowed text-gray-600"
-                onFocus={(e) => e.currentTarget.style.borderColor = 'var(--gold-crayola)'}
-                onBlur={(e) => e.currentTarget.style.borderColor = '#d1d5db'}
-              />
-              <p className="text-xs sm:text-sm text-blue-600 mt-2 font-medium">
-                📍 <strong>Address from your map pin.</strong> Includes a digital code (Plus Code or GhanaPost GPS) for precise delivery. To change, tap a different spot on the map.
-              </p>              <p className="text-xs text-gray-600 mt-1">
-                💡 <strong>Need to add building details?</strong> Use the "Special Instructions" field below.
-              </p>
-              {!branchCoordinates && (
-                <p className="text-xs sm:text-sm text-amber-600 mt-2 font-medium">
-                  Note: Delivery distance calculation is unavailable, but delivery is still available.
-                </p>
-              )}
-
-              {!locationPickerEnabled && (
-                <div className="mt-3">
-                  <p className="text-xs sm:text-sm text-blue-600 mt-2 font-medium">
-                    Please provide your complete delivery address in the text field above.
-                  </p>
-                  {deliveryBasePrice === 0 && (
-                    <div className="mt-2 rounded-lg border border-green-200 bg-green-50 px-4 py-3">
-                      <p className="text-sm text-green-800 font-semibold">
-                        ✨ Free Delivery Available
-                      </p>
-                      <p className="text-xs text-green-700">
-                        No additional charges for delivery to your location
-                      </p>
-                    </div>
-                  )}
+              <div className="relative">
+                <input
+                  type="text"
+                  name="location"
+                  id="location"
+                  value={addressValue}
+                  onChange={() => {}}
+                  placeholder="Tap the map above..."
+                  required={true}
+                  readOnly={true}
+                  className={`${inputClass} !bg-[#F9FAFB] cursor-not-allowed border-dashed`}
+                />
+                <div className="absolute right-5 top-1/2 -translate-y-1/2">
+                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2.5"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>
+                </div>
+              </div>
+              
+              {branchCoordinates && deliveryDistanceKm !== null && locationPickerEnabled && (
+                <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                   <div className="bg-[#16a34a] p-4 rounded-2xl flex flex-col justify-center">
+                      <span className="text-[9px] font-black text-white/50 uppercase tracking-widest">DRIVING DISTANCE</span>
+                      <p className="text-xl font-black text-white">{deliveryDistanceKm.toFixed(2)} km</p>
+                   </div>
+                   <div className="bg-[#16a34a] p-4 rounded-2xl flex flex-col justify-center border-l-4 border-l-[#D4AF37]">
+                      <span className="text-[9px] font-black text-white/50 uppercase tracking-widest">EST. DELIVERY FEE</span>
+                      <p className="text-xl font-black text-white">GHC {deliveryFee.toFixed(2)}</p>
+                   </div>
                 </div>
               )}
-
-              {branchCoordinates && deliveryDistanceKm !== null && locationPickerEnabled && (
-                <div className="mt-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3">
-                  <p className="text-sm text-green-800 font-semibold">
-                    Delivery distance: {deliveryDistanceKm.toFixed(2)} km
-                  </p>
-                  <p className="text-sm text-green-800 font-semibold">
-                    Delivery fee: GHC {deliveryFee.toFixed(2)}
-                  </p>
-                  {deliveryEtaMin !== null && (
-                    <p className="text-sm text-green-800 font-semibold">
-                      Estimated trip time: {deliveryEtaMin} min
-                    </p>
-                  )}
-            </div>
-          )}
-
-          {locationPickerEnabled && branchCoordinates && deliveryDistanceKm === null && (
-            <p className="text-xs sm:text-sm text-amber-700 mt-2 font-medium">
-              Pick your location from the map to calculate delivery fee automatically.
-            </p>
-          )}
-
-          <input
-            type="hidden"
-            name="deliveryFee"
-            value={deliveryFee}
-          />
-          <input
-            type="hidden"
-            name="deliveryDistanceKm"
-            value={deliveryDistanceKm !== null ? deliveryDistanceKm : ''}
-          />          
-          {/* Hidden GPS fields - sourced from map selection, updates on every pin change */}
-          <input
-            type="hidden"
-            name="gpsLatitude"
-            value={mapLatitude ?? ''}
-          />
-          <input
-            type="hidden"
-            name="gpsLongitude"
-            value={mapLongitude ?? ''}
-          />
-          <input
-            type="hidden"
-            name="gpsAccuracy"
-            value=""
-          />
-          <input
-            type="hidden"
-            name="gpsTimestamp"
-            value={mapLatitude ? new Date().toISOString() : ''}
-          />
             </div>
           </>
         )}
 
-        {/* For pickup and dine-in orders, ensure address is not required */}
+        {/* Row 3: Preparation Time & Instructions */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8">
+          <div>
+            <label htmlFor="preparationTime" className={labelClass}>
+              Desired READY TIME
+            </label>
+            <div className="relative">
+              <select
+                name="preparationTime"
+                id="preparationTime"
+                value={preparationTime}
+                onChange={(e) => setPreparationTime(e.target.value)}
+                className={`${inputClass} appearance-none cursor-pointer`}
+              >
+                <option value="15">15 minutes</option>
+                <option value="30">30 minutes</option>
+                <option value="45">45 minutes</option>
+                <option value="60">1 hour</option>
+                <option value="90">1 hour 30 minutes</option>
+                <option value="120">2 hours</option>
+              </select>
+              <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="3"><path d="M6 9l6 6 6-6"/></svg>
+              </div>
+            </div>
+            <div className="mt-3 flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+                <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">
+                    Estimate: <span className="text-[#16a34a]">{eta}</span>
+                </p>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="deliveryNotes" className={labelClass}>
+              Special Instructions
+            </label>
+            <textarea
+              name="deliveryNotes"
+              id="deliveryNotes"
+              rows={3}
+              placeholder="E.g. Extra spicy, leave at gate, etc."
+              className={`${inputClass} resize-none !h-[62px] py-4`}
+            />
+          </div>
+        </div>
+
+        {/* Hidden inputs for API persistence */}
+        <input type="hidden" name="eta" value={eta} />
+        <input type="hidden" name="deliveryFee" value={deliveryFee} />
+        <input type="hidden" name="deliveryDistanceKm" value={deliveryDistanceKm ?? ''} />
+        <input type="hidden" name="gpsLatitude" value={mapLatitude ?? ''} />
+        <input type="hidden" name="gpsLongitude" value={mapLongitude ?? ''} />
+        <input type="hidden" name="gpsAccuracy" value="" />
+        <input type="hidden" name="gpsTimestamp" value={mapLatitude ? new Date().toISOString() : ''} />
         {orderType !== 'delivery' && (
-          <input type="hidden" name="location" value={`N/A - ${orderType === 'pickup' ? 'Customer pickup' : 'Dine-in'}`} />
+          <input type="hidden" name="location" value={`N/A - ${orderType === 'pickup' ? 'PICKUP' : 'DINE-IN'}`} />
         )}
-
-        <div className="mb-5 sm:mb-6">
-          <label htmlFor="preparationTime" className="block mb-2 sm:mb-3 font-semibold text-dark text-sm sm:text-base">
-            When should your order be ready?
-          </label>
-
-          <select
-            name="preparationTime"
-            id="preparationTime"
-            value={preparationTime}
-            onChange={(e) => setPreparationTime(e.target.value)}
-            className="rounded-xl border-2 border-gray-300 bg-white w-full py-3 sm:py-3.5 px-4 sm:px-5 outline-none duration-200 focus:border-gold-crayola focus:shadow-lg text-sm sm:text-base cursor-pointer"
-            onFocus={(e) => e.currentTarget.style.borderColor = 'var(--gold-crayola)'}
-            onBlur={(e) => e.currentTarget.style.borderColor = '#d1d5db'}
-          >
-            <option value="15">15 minutes</option>
-            <option value="30">30 minutes</option>
-            <option value="45">45 minutes</option>
-            <option value="60">1 hour</option>
-            <option value="90">1 hour 30 minutes</option>
-            <option value="120">2 hours</option>
-            <option value="150">2 hours 30 minutes</option>
-            <option value="180">3 hours</option>
-          </select>
-          <p className="text-xs sm:text-sm text-dark-4 mt-2">
-            Expected delivery time: <span className="font-semibold text-dark">{eta}</span>
-          </p>
-          <input type="hidden" name="eta" value={eta} />
-        </div>
-
-        <div className="mb-5 sm:mb-6">
-          <label htmlFor="deliveryNotes" className="block mb-2 sm:mb-3 font-semibold text-dark text-sm sm:text-base">
-            Special Instructions (Optional)
-          </label>
-          <textarea
-            name="deliveryNotes"
-            id="deliveryNotes"
-            rows={3}
-            placeholder="Any special requests or instructions for your order..."
-            className="rounded-xl border-2 border-gray-300 bg-white placeholder:text-dark-5 w-full py-3 sm:py-3.5 px-4 sm:px-5 outline-none duration-200 focus:border-gold-crayola focus:shadow-lg text-sm sm:text-base resize-none"
-            onFocus={(e) => e.currentTarget.style.borderColor = 'var(--gold-crayola)'}
-            onBlur={(e) => e.currentTarget.style.borderColor = '#d1d5db'}
-          />
-        </div>
       </div>
     </div>
   );

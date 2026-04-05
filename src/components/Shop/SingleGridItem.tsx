@@ -1,7 +1,6 @@
 "use client";
 import React from "react";
 import { Product } from "@/types/product";
-import { addItemToCart } from "@/redux/features/cart-slice";
 import { addItemToWishlist } from "@/redux/features/wishlist-slice";
 import { updateproductDetails } from "@/redux/features/product-details";
 import { useDispatch } from "react-redux";
@@ -78,159 +77,102 @@ const SingleGridItem = ({ item }: { item: Product }) => {
     dispatch(updateproductDetails({ ...item }));
   };
 
-  const handleAddToCart = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    
-    if (isOutOfStock) {
-      alert('This item is currently out of stock');
-      return;
-    }
-
-    dispatch(
-      addItemToCart({
-        ...item,
-        quantity: 1,
-      })
-    );
-  };
-
-  const handleItemToWishList = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    dispatch(
-      addItemToWishlist({
-        ...item,
-        status: "available",
-        quantity: 1,
-      })
-    );
-  };
-
   const hasImage = item.imgs?.previews?.[0] && item.imgs.previews[0].trim() !== '';
-  const rating = (item as any).rating || 4.5; // Default rating if not available
+  const rating = (item as any).rating || 4.5;
 
   return (
-    <Link 
-      href={`/shop-details?id=${item.id}`} 
-      onClick={handleProductClick}
-      className="block"
-    >
-      <div className={`bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow duration-300 p-4 h-full cursor-pointer ${isOutOfStock ? 'opacity-60' : ''}`}>
-        {/* Circular Image Container with Animated Dashed Border */}
-        <div className="flex justify-center mb-4 relative">
-          <div className="relative w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center">
-            {/* Animated dashed border SVG - dashes move sequentially */}
-            <svg 
-              className="absolute inset-0 w-full h-full" 
-              viewBox="0 0 144 144"
-              xmlns="http://www.w3.org/2000/svg"
-              style={{
-                transform: 'rotate(-90deg)', // Start from top
-              }}
-            >
-              <circle
-                cx="72"
-                cy="72"
-                r="70"
-                fill="none"
-                stroke="#000000"
-                strokeWidth="2"
-                strokeDasharray="10 10"
-                strokeLinecap="round"
-                style={{
-                  strokeDashoffset: 0,
-                  animation: 'dash-move 1.5s linear infinite',
-                }}
-              />
-            </svg>
-            
+    <div className="block h-full">
+      <Link 
+        href={`/shop-details?id=${item.id}`} 
+        onClick={handleProductClick}
+        className={`bg-white rounded-[32px] shadow-sm transition-all duration-500 p-3 sm:p-5 h-full border-2 border-[#F3F4F6] flex flex-col items-center gap-4 relative overflow-hidden ${
+          isOutOfStock 
+            ? 'opacity-70 grayscale-0 cursor-not-allowed select-none bg-gray-50' 
+            : 'hover:shadow-[0_20px_50px_rgba(0,0,0,0.08)] hover:-translate-y-2 cursor-pointer group active:scale-[0.98]'
+        }`}
+      >
+        {/* Rectangular image container */}
+        <div className="flex-shrink-0 w-full relative">
+          <div className="relative w-full aspect-square flex items-center justify-center p-1">
             {/* Inner container with image */}
-            <div className="relative w-[calc(100%-8px)] h-[calc(100%-8px)] rounded-full overflow-hidden bg-gray-50 z-10">
+            <div className={`relative w-full h-full rounded-[24px] overflow-hidden bg-[#F9FAFB] z-10 ${isOutOfStock ? 'border-2 border-gray-200' : 'border-2 border-transparent'}`}>
               {hasImage ? (
                 <Image 
                   src={item.imgs.previews[0]} 
                   alt={item.title} 
                   fill
-                  className="object-cover"
-                  sizes="144px"
+                  className="object-cover group-hover:scale-110 transition-transform duration-1000 ease-out"
+                  sizes="(max-width: 768px) 50vw, 300px"
                   onError={(e) => {
                     e.currentTarget.style.display = 'none';
                   }}
                 />
               ) : (
-                <div className="w-full h-full rounded-full bg-gray-100 flex items-center justify-center">
-                  <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                <div className="w-full h-full flex flex-col items-center justify-center gap-2 opacity-30">
+                   <svg className="w-12 h-12 text-[#16a34a]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="1.5">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
                   </svg>
                 </div>
               )}
+
+              {/* Glassmorphic Overlay on hover */}
+              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 z-10 transition-colors duration-500"></div>
+
+              {/* OUT OF STOCK BANNER */}
+              {isOutOfStock && (
+                <div className="absolute inset-0 bg-[#16a34a]/60 backdrop-blur-[2px] flex items-center justify-center z-[25] p-4 text-center">
+                  <div className="bg-white text-[#16a34a] px-4 py-2 rounded-xl font-black text-[10px] uppercase tracking-[0.2em] shadow-xl transform -rotate-2">
+                    Temporarily Out
+                  </div>
+                </div>
+              )}
+
+
             </div>
-            
-            {/* Out of Stock Badge */}
-            {isOutOfStock && (
-              <div className="absolute inset-0 rounded-full bg-black/40 flex items-center justify-center z-20">
-                <span className="bg-red-600 text-white px-3 py-1 rounded-full font-bold text-sm">
-                  Out of Stock
-                </span>
-              </div>
-            )}
-            
-            {/* Optional orange dot indicator */}
-            {!isOutOfStock && (
-              <div className="absolute top-2 right-2 w-3 h-3 bg-orange-500 rounded-full border-2 border-white z-20"></div>
-            )}
           </div>
         </div>
 
-        {/* Product Name */}
-        <div className="text-center mb-2">
-          <h3 className={`font-bold text-base sm:text-lg mb-2 hover:text-red-600 transition-colors ${isOutOfStock ? 'text-gray-400' : 'text-dark'}`}>
-            {item.title}
-          </h3>
+        {/* Product Info */}
+        <div className="flex-1 flex flex-col gap-2 w-full text-center sm:text-left px-1">
+          <div className="space-y-1">
+            <span className="text-[10px] font-black text-[#D4AF37]/60 uppercase tracking-[0.2em] block">Silver Lobster Chef's Choice</span>
+            <h3 className={`font-black text-xl sm:text-2xl mb-1 transition-colors leading-tight line-clamp-2 ${isOutOfStock ? 'text-gray-400' : 'text-[#16a34a] group-hover:text-[#D4AF37]'}`}>
+              {item.title}
+            </h3>
+          </div>
+
+          <div className="flex items-center justify-center sm:justify-start gap-2 mb-1">
+            <StarRating rating={rating} />
+            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Top Rated</span>
+          </div>
+
+          <div className="flex items-center justify-between mt-auto pt-4 border-t border-dashed border-gray-200 w-full group">
+            <div className={`flex flex-col ${isOutOfStock ? 'text-gray-400' : 'text-[#16a34a]'}`}>
+              <span className="text-[9px] font-black text-gray-400 uppercase tracking-[0.2em] mb-0.5">Price</span>
+              <div className="flex items-baseline gap-1">
+                <span className="text-sm font-bold opacity-60">GHC</span>
+                <span className="text-2xl font-black tracking-tighter">
+                  {item.discountedPrice}
+                </span>
+              </div>
+            </div>
+            
+            <div 
+               className={`w-12 h-12 rounded-[18px] transition-all duration-500 flex items-center justify-center shadow-lg relative z-[5] ${
+                 isOutOfStock 
+                   ? 'bg-gray-100 text-gray-300' 
+                   : 'bg-[#16a34a] group-hover:bg-[#D4AF37] text-white group-hover:shadow-[0_10px_25px_rgba(212,175,55,0.3)] group-hover:rounded-2xl transition-all'
+               }`}
+             >
+               <svg className="w-5 h-5 transition-all duration-500 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="3">
+                 <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+               </svg>
+             </div>
+          </div>
         </div>
+      </Link>
 
-      {/* Star Rating */}
-      <div className="flex items-center justify-center gap-1 mb-2">
-        <StarRating rating={rating} />
-      </div>
-
-      {/* Price with Red Text */}
-      <div className="text-center mb-4">
-        <div className={`inline-block border-2 px-4 py-2.5 rounded-lg shadow-md ${isOutOfStock ? 'bg-gray-100 border-gray-300' : 'bg-white border-red-600'}`}>
-          <span className={`text-xl sm:text-2xl font-bold ${isOutOfStock ? 'text-gray-400' : 'text-red-600'}`}>
-            GHC {item.discountedPrice}
-          </span>
-        </div>
-      </div>
-
-      {/* ORDER NOW Button - navigate to product details or show out of stock */}
-      <button
-        onClick={handleAddToCart}
-        disabled={isOutOfStock}
-        className={`w-full font-semibold py-2.5 px-4 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2 uppercase text-sm ${
-          isOutOfStock 
-            ? 'bg-gray-300 text-gray-600 cursor-not-allowed' 
-            : 'bg-pink-500 hover:bg-pink-600 text-white cursor-pointer'
-        }`}
-      >
-        <svg
-          className="w-4 h-4"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
-          />
-        </svg>
-        {isOutOfStock ? 'Out of Stock' : 'Order Now'}
-      </button>
-      </div>
-    </Link>
+    </div>
   );
 };
 

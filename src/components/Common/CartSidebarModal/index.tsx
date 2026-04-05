@@ -1,140 +1,167 @@
 "use client";
-import React, { useEffect, useState } from "react";
-
+import Image from "next/image";
+import React, { useEffect } from "react";
 import { useCartModalContext } from "@/app/context/CartSidebarModalContext";
-import {
-  removeItemFromCart,
-  selectTotalPrice,
-} from "@/redux/features/cart-slice";
+import { removeItemFromCart, selectTotalPrice } from "@/redux/features/cart-slice";
 import { useAppSelector } from "@/redux/store";
 import { useSelector } from "react-redux";
 import SingleItem from "./SingleItem";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import EmptyCart from "./EmptyCart";
 
 const CartSidebarModal = () => {
+  const modalRef = React.useRef<HTMLDivElement>(null);
   const { isCartModalOpen, closeCartModal } = useCartModalContext();
   const cartItems = useAppSelector((state) => state.cartReducer.items);
-
   const totalPrice = useSelector(selectTotalPrice);
+  const router = useRouter();
+
+  const handleCheckout = (e: React.MouseEvent) => {
+    e.preventDefault();
+    closeCartModal(); // Always close before navigating
+    router.push("/checkout"); // Use router.push for smoother SPA navigation
+  };
+
+  const handleViewCart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    closeCartModal(); // Always close before navigating
+    router.push("/cart"); // Use router.push for smoother SPA navigation
+  };
 
   useEffect(() => {
-    // closing modal while clicking outside
-    function handleClickOutside(event) {
-      if (!event.target.closest(".modal-content")) {
-        closeCartModal();
+    function handleClickOutside(event: MouseEvent) {
+      const target = event.target as Node;
+      
+      // If modal is not open or we clicked something already removed from DOM, ignore
+      if (!isCartModalOpen || !document.contains(target)) {
+        return;
       }
+
+      // If click was inside the modal, ignore
+      if (modalRef.current && modalRef.current.contains(target)) {
+        return;
+      }
+      
+      closeCartModal();
     }
 
     if (isCartModalOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
+        document.addEventListener("mousedown", handleClickOutside);
+        document.body.style.overflow = "hidden"; // Prevent background scrolling
+    } else {
+        document.body.style.overflow = "unset";
     }
 
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
+      document.body.style.overflow = "unset";
     };
   }, [isCartModalOpen, closeCartModal]);
 
   return (
     <div
-      className={`fixed top-0 left-0 z-99999 overflow-y-auto no-scrollbar w-full h-screen bg-dark/70 ease-linear duration-300 ${isCartModalOpen ? "translate-x-0" : "translate-x-full"
-        }`}
+      className={`fixed top-0 left-0 z-[100000] w-full h-screen transition-all duration-700 ease-[cubic-bezier(0.85,0,0.15,1)] backdrop-blur-md ${
+        isCartModalOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+      }`}
+      style={{ background: "rgba(28, 39, 76, 0.4)" }} // Navy transparent background
     >
-      <div className="flex items-center justify-end">
-        <div className="w-full max-w-[500px] shadow-1 px-4 sm:px-7.5 lg:px-11 relative modal-content" style={{ backgroundColor: 'var(--eerie-black-1)' }}>
-          <div className="sticky top-0 flex items-center justify-between pb-7 pt-4 sm:pt-7.5 lg:pt-11 border-b mb-7.5" style={{ backgroundColor: 'var(--eerie-black-1)', borderColor: 'var(--black-alpha-15)' }}>
-            <h2 className="font-medium text-lg sm:text-2xl" style={{ color: 'var(--black)' }}>
-              Cart View
-            </h2>
+      <div 
+        ref={modalRef}
+        className={`fixed top-0 right-0 h-full w-full max-w-[520px] shadow-[-20px_0_60px_rgba(0,0,0,0.2)] transition-transform duration-700 ease-[cubic-bezier(0.85,0,0.15,1)] modal-content flex flex-col bg-white overflow-hidden ${
+          isCartModalOpen ? "translate-x-0" : "translate-x-full"
+        }`}
+      >
+        {/* TOP BRANDING BAR (Luxury feel) */}
+        <div className="h-2 bg-gradient-to-r from-[#16a34a] via-[#D4AF37] to-[#16a34a]"></div>
+
+        {/* HEADER */}
+        <div 
+          className="p-8 sm:p-10 flex items-center justify-between border-b"
+          style={{ borderColor: "#F1F5F9" }}
+        >
+          <div>
+            <h2 className="text-3xl font-black text-[#16a34a] tracking-tight uppercase" style={{ fontFamily: 'var(--fontFamily-forum)' }}>My Basket</h2>
+            <div className="flex items-center gap-2 mt-2">
+                <div className="px-2.5 py-0.5 rounded-full bg-[#16a34a]/5 text-[#16a34a] text-[10px] font-black uppercase tracking-[0.1em]">
+                    {cartItems.length} {cartItems.length === 1 ? 'item' : 'items'}
+                </div>
+                <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></div>
+                <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Active Order</span>
+            </div>
+          </div>
+          <button
+            onClick={() => closeCartModal()}
+            className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 hover:rotate-90 hover:bg-gray-100 group"
+            style={{ border: "2px solid #F1F5F9" }}
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="3">
+              <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </button>
+        </div>
+
+        {/* ITEMS LIST */}
+        <div className="flex-1 overflow-y-auto no-scrollbar px-6 sm:px-10 py-8">
+          <div className="flex flex-col gap-10">
+            {cartItems.length > 0 ? (
+              cartItems.map((item, key) => (
+                <div key={key} className="relative">
+                    <SingleItem
+                        item={item}
+                        removeItemFromCart={removeItemFromCart}
+                    />
+                </div>
+              ))
+            ) : (
+              <EmptyCart />
+            )}
+          </div>
+        </div>
+
+        {/* FOOTER */}
+        <div 
+          className="p-8 sm:p-10 border-t bg-white"
+          style={{ borderColor: "#F1F5F9", boxShadow: "0 -20px 40px rgba(0,0,0,0.03)" }}
+        >
+          {cartItems.length > 0 ? (
+            <>
+              <div className="flex items-center justify-between mb-10 px-2">
+                <span className="text-sm font-black uppercase tracking-[0.3em] text-gray-400">Total payable</span>
+                <span className="text-4xl font-black text-[#16a34a]">GHC {totalPrice.toFixed(2)}</span>
+              </div>
+
+              <div className="flex flex-col gap-4">
+                <button
+                  onClick={handleCheckout}
+                  className="group relative w-full h-18 py-5 rounded-2xl bg-[#D4AF37] text-white font-black text-lg uppercase tracking-widest transition-all duration-300 hover:shadow-2xl hover:shadow-[#D4AF37]/30 hover:-translate-y-1 active:scale-95 flex items-center justify-center gap-4"
+                >
+                  Checkout Now
+                  <svg className="transition-transform duration-300 group-hover:translate-x-2" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5">
+                    <path d="M5 12h14M12 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </button>
+                
+                <button
+                  onClick={handleViewCart}
+                  className="w-full py-5 rounded-2xl bg-white text-[#16a34a] font-black text-sm uppercase tracking-widest border-2 border-[#16a34a] transition-all hover:bg-[#16a34a] hover:text-white"
+                >
+                  View Full Summary
+                </button>
+              </div>
+            </>
+          ) : (
             <button
-              onClick={() => closeCartModal()}
-              aria-label="button for close modal"
-              className="flex items-center justify-center ease-in duration-150 bg-meta text-dark-5 hover:text-dark"
+               onClick={() => closeCartModal()}
+               className="w-full py-5 rounded-2xl bg-[#16a34a] text-white font-black text-sm uppercase tracking-widest transition-all hover:opacity-90"
             >
-              <svg
-                className="fill-current"
-                width="30"
-                height="30"
-                viewBox="0 0 30 30"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M12.5379 11.2121C12.1718 10.846 11.5782 10.846 11.212 11.2121C10.8459 11.5782 10.8459 12.1718 11.212 12.5379L13.6741 15L11.2121 17.4621C10.846 17.8282 10.846 18.4218 11.2121 18.7879C11.5782 19.154 12.1718 19.154 12.5379 18.7879L15 16.3258L17.462 18.7879C17.8281 19.154 18.4217 19.154 18.7878 18.7879C19.154 18.4218 19.154 17.8282 18.7878 17.462L16.3258 15L18.7879 12.5379C19.154 12.1718 19.154 11.5782 18.7879 11.2121C18.4218 10.846 17.8282 10.846 17.462 11.2121L15 13.6742L12.5379 11.2121Z"
-                  fill=""
-                />
-                <path
-                  fillRule="evenodd"
-                  clipRule="evenodd"
-                  d="M15 1.5625C7.57867 1.5625 1.5625 7.57867 1.5625 15C1.5625 22.4213 7.57867 28.4375 15 28.4375C22.4213 28.4375 28.4375 22.4213 28.4375 15C28.4375 7.57867 22.4213 1.5625 15 1.5625ZM3.4375 15C3.4375 8.61421 8.61421 3.4375 15 3.4375C21.3858 3.4375 26.5625 8.61421 26.5625 15C26.5625 21.3858 21.3858 26.5625 15 26.5625C8.61421 26.5625 3.4375 21.3858 3.4375 15Z"
-                  fill=""
-                />
-              </svg>
+               Order Some Food
             </button>
-          </div>
+          )}
 
-          <div className="h-[66vh] overflow-y-auto no-scrollbar">
-            <div className="flex flex-col gap-6">
-              {/* <!-- cart item --> */}
-              {cartItems.length > 0 ? (
-                cartItems.map((item, key) => (
-                  <SingleItem
-                    key={key}
-                    item={item}
-                    removeItemFromCart={removeItemFromCart}
-                  />
-                ))
-              ) : (
-                <EmptyCart />
-              )}
-            </div>
-          </div>
-
-          <div className="border-t pt-5 pb-4 sm:pb-7.5 lg:pb-11 mt-7.5 sticky bottom-0" style={{ backgroundColor: 'var(--eerie-black-1)', borderColor: 'var(--black-alpha-15)' }}>
-            <div className="flex items-center justify-between gap-5 mb-6">
-              <p className="font-medium text-xl" style={{ color: 'var(--black)' }}>Subtotal:</p>
-
-              <p className="font-medium text-xl" style={{ color: 'var(--black)' }}>GHC {totalPrice.toFixed(2)}</p>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <Link
-                onClick={() => closeCartModal()}
-                href="/cart"
-                className="w-full flex justify-center font-medium py-[13px] px-6 rounded-md ease-out duration-200"
-                style={{
-                  backgroundColor: 'var(--eerie-black-2)',
-                  color: 'var(--black)',
-                  border: '1px solid var(--black-alpha-15)'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = 'var(--eerie-black-3)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'var(--eerie-black-2)';
-                }}
-              >
-                Browse Cart
-              </Link>
-
-              <Link
-                onClick={() => closeCartModal()}
-                href="/checkout"
-                className="w-full flex justify-center font-medium py-[13px] px-6 rounded-md ease-out duration-200"
-                style={{
-                  backgroundColor: 'var(--black)',
-                  color: 'var(--white)'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.opacity = '0.95';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.opacity = '1';
-                }}
-              >
-                Checkout
-              </Link>
-            </div>
+          <div className="flex items-center justify-center gap-4 mt-8 opacity-30 grayscale saturate-0">
+             <Image src="/images/icons/icon-paystack.svg" alt="Paystack" width={60} height={20} className="w-auto h-4" />
+             <Image src="/images/icons/icon-visa.svg" alt="Visa" width={40} height={20} className="w-auto h-4" />
+             <Image src="/images/icons/icon-mastercard.svg" alt="Mastercard" width={40} height={20} className="w-auto h-5" />
           </div>
         </div>
       </div>

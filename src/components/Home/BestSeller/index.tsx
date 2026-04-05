@@ -133,22 +133,18 @@ const BestSeller = () => {
   }, [selectedBranch]);
 
   return (
-    <section className="overflow-hidden py-15" style={{ backgroundColor: '#ffffff' }}>
+    <section className="overflow-hidden py-10 sm:py-14" style={{ backgroundColor: '#ffffff' }}>
       <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0">
-        {/* <!-- section title --> */}
-        <div className="mb-10 flex items-center justify-between">
+        <div className="mb-8 flex items-center justify-between">
           <div>
-            <span className="flex items-center gap-2.5 font-medium text-dark mb-1.5">
-              <Image
-                src="/images/icons/icon-07.svg"
-                alt="icon"
-                width={17}
-                height={17}
-              />
+            <span className="flex items-center gap-2 text-sm font-semibold text-green-600 mb-1" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+              </svg>
               Most Popular
             </span>
-            <h2 className="font-semibold text-xl xl:text-heading-5 text-dark">
-              Customer's Choice
+            <h2 className="font-bold text-xl sm:text-2xl text-gray-900" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+              Customer&apos;s Choice
             </h2>
           </div>
         </div>
@@ -167,33 +163,14 @@ const BestSeller = () => {
           ))}
         </div>
 
-        <div className="text-center mt-12.5">
+        <div className="text-center mt-10">
           <Link
             href="/shop-without-sidebar"
-            className="btn btn-primary inline-block"
-            style={{
-              color: 'var(--gold-crayola)',
-              fontSize: '1rem',
-              fontWeight: 'var(--weight-bold)',
-              textTransform: 'uppercase',
-              letterSpacing: '2px',
-              border: '2px solid var(--gold-crayola)',
-              padding: '12px 45px',
-              position: 'relative',
-              overflow: 'hidden',
-              zIndex: 1,
-              transition: 'var(--transition-2)'
-            }}
+            className="inline-flex items-center gap-2 font-bold text-sm tracking-wide uppercase text-white py-3.5 px-10 rounded-full transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5"
+            style={{ background: 'linear-gradient(135deg, #4ade80, #16a34a)', fontFamily: "'Montserrat', sans-serif" }}
           >
-            <span className="text text-1">View All</span>
-            <span className="text text-2" aria-hidden="true" style={{
-              position: 'absolute',
-              top: '100%',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              minWidth: 'max-content',
-              color: 'var(--smoky-black-1)'
-            }}>View All</span>
+            View All
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" /></svg>
           </Link>
         </div>
       </div>

@@ -29,312 +29,93 @@ const PromoBanner = () => {
   }, []);
 
   return (
-    <section 
-      ref={sectionRef}
-      className="overflow-hidden py-20"
-      style={{ backgroundColor: 'var(--eerie-black-1)' }}
-    >
+    <section ref={sectionRef} className="overflow-hidden py-10 sm:py-16" style={{ backgroundColor: '#0f1923' }}>
       <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0">
-        {/* Main Promo Banner - Sunday Special */}
-        <div 
-          className={`relative z-1 overflow-hidden rounded-lg py-12.5 lg:py-17.5 xl:py-22.5 px-4 sm:px-7.5 lg:px-14 xl:px-19 mb-7.5 min-h-[300px] lg:min-h-[400px] transition-all duration-1000 ${
-            isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
-          }`}
-          style={{ 
-            background: 'linear-gradient(135deg, hsla(210, 4%, 9%, 1) 0%, hsla(0, 3%, 7%, 1) 100%)',
-            border: '1px solid rgba(255, 255, 255, 0.1)'
-          }}
+        {/* Main Sunday Special */}
+        <div className={`relative overflow-hidden rounded-3xl p-8 sm:p-12 lg:p-16 mb-6 min-h-[280px] lg:min-h-[360px] transition-all duration-1000 ${
+          isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
+        }`}
+          style={{ background: 'linear-gradient(135deg, #1a2332 0%, #0d1821 100%)', border: '1px solid rgba(255,255,255,0.06)' }}
         >
-          <div className="max-w-[550px] w-full relative z-10">
-            <span 
-              className="block font-medium text-xl mb-3"
-              style={{ 
-                color: 'var(--gold-crayola)',
-                fontFamily: 'var(--fontFamily-dm_sans)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.2em'
-              }}
-            >
+          <div className="max-w-[520px] w-full relative z-10">
+            <span className="inline-block text-xs sm:text-sm font-bold tracking-widest uppercase px-3 py-1 rounded-full mb-4"
+              style={{ color: '#4ade80', backgroundColor: 'rgba(74,222,128,0.1)', fontFamily: "'Montserrat', sans-serif" }}>
               This Sunday
             </span>
-
-            <h2 
-              className="font-bold text-xl lg:text-heading-4 xl:text-heading-3 mb-5"
-              style={{ 
-                color: 'var(--white)',
-                fontFamily: 'var(--fontFamily-forum)',
-                lineHeight: '1.2em'
-              }}
-            >
+            <h2 className="font-bold text-2xl sm:text-3xl lg:text-4xl text-white mb-4" style={{ fontFamily: "'Montserrat', sans-serif" }}>
               Sunday Special
             </h2>
-
-            <p 
-              className="text-lg mb-6"
-              style={{ 
-                color: 'var(--quick-silver)',
-                fontFamily: 'var(--fontFamily-dm_sans)',
-                lineHeight: '1.6em'
-              }}
-            >
-              Discover our refreshing selection of premium beverages and drinks. 
-              Perfect for your weekend enjoyment with family and friends.
+            <p className="text-base sm:text-lg mb-8 leading-relaxed" style={{ color: 'rgba(255,255,255,0.6)' }}>
+              Discover our refreshing selection of premium beverages and drinks. Perfect for your weekend enjoyment.
             </p>
-
-            <Link
-              href="/shop-with-sidebar"
-              className="btn btn-primary inline-block"
-              style={{
-                color: 'var(--gold-crayola)',
-                fontSize: '1.2rem',
-                fontWeight: 'var(--weight-bold)',
-                textTransform: 'uppercase',
-                letterSpacing: '3px',
-                border: '2px solid var(--gold-crayola)',
-                padding: '12px 45px',
-                position: 'relative',
-                overflow: 'hidden',
-                zIndex: 1,
-                transition: 'var(--transition-2)',
-                display: 'inline-block'
-              }}
-            >
-              <span className="text text-1">Explore Menu</span>
-              <span className="text text-2" aria-hidden="true" style={{
-                position: 'absolute',
-                top: '100%',
-                left: '50%',
-                transform: 'translateX(-50%)',
-                minWidth: 'max-content',
-                color: 'var(--smoky-black-1)'
-              }}>Explore Menu</span>
+            <Link href="/shop-with-sidebar" className="inline-block font-bold text-sm tracking-wide uppercase text-gray-900 py-3.5 px-10 rounded-full transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5"
+              style={{ background: 'linear-gradient(135deg, #4ade80, #22c55e)', fontFamily: "'Montserrat', sans-serif" }}>
+              Explore Menu
             </Link>
           </div>
-
-          <div 
-            className={`absolute bottom-0 right-0 lg:right-8 xl:right-16 w-[200px] sm:w-[250px] lg:w-[320px] xl:w-[380px] h-[250px] sm:h-[300px] lg:h-[380px] xl:h-[450px] -z-0 transition-all duration-1000 ${
-              isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-110'
-            }`}
-          >
-            <Image
-              src="/images/categories/drinks.jpg"
-              alt="Sunday Special Drinks"
-              fill
-              className="object-contain"
-              sizes="(max-width: 640px) 200px, (max-width: 1024px) 320px, 380px"
-              loading="lazy"
-            />
+          <div className={`absolute bottom-0 right-0 lg:right-8 w-[180px] sm:w-[240px] lg:w-[320px] h-[220px] sm:h-[280px] lg:h-[380px] transition-all duration-1000 ${
+            isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-110'
+          }`}>
+            <Image src="/images/categories/drinks.jpg" alt="Sunday Special" fill className="object-contain" sizes="(max-width: 640px) 180px, (max-width: 1024px) 240px, 320px" loading="lazy" />
           </div>
         </div>
 
-        <div className="grid gap-7.5 grid-cols-1 lg:grid-cols-2">
-          {/* Traditional Specials Banner */}
-          <div 
-            className={`relative z-1 overflow-hidden rounded-lg py-8 xl:py-12 px-4 sm:px-7.5 xl:px-10 min-h-[200px] flex items-center transition-all duration-1000 delay-200 ${
-              isVisible ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-10'
-            }`}
-            style={{ 
-              backgroundColor: 'hsla(210, 4%, 9%, 1)',
-              border: '1px solid rgba(255, 255, 255, 0.1)'
-            }}
+        <div className="grid gap-6 grid-cols-1 lg:grid-cols-2">
+          {/* Traditional Specials */}
+          <div className={`relative overflow-hidden rounded-3xl p-7 sm:p-10 flex items-center gap-6 transition-all duration-1000 delay-200 ${
+            isVisible ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-10'
+          }`}
+            style={{ background: 'linear-gradient(135deg, #1a2332 0%, #0d1821 100%)', border: '1px solid rgba(255,255,255,0.06)' }}
           >
-            <div className="flex-1 text-right pr-4 sm:pr-6">
-              <span 
-                className="block text-base sm:text-lg mb-1.5 font-medium"
-                style={{ color: 'var(--gold-crayola)' }}
-              >
+            <div className="flex-1">
+              <span className="text-xs font-bold tracking-widest uppercase mb-2 block" style={{ color: '#F8D7A1', fontFamily: "'Montserrat', sans-serif" }}>
                 Traditional Specials
               </span>
-
-              <h2 
-                className="font-bold text-lg sm:text-xl lg:text-heading-4 mb-2"
-                style={{ 
-                  color: 'var(--white)',
-                  fontFamily: 'var(--fontFamily-forum)'
-                }}
-              >
+              <h3 className="font-bold text-xl sm:text-2xl text-white mb-1.5" style={{ fontFamily: "'Montserrat', sans-serif" }}>
                 Authentic Flavors
-              </h2>
-
-              <p 
-                className="font-semibold text-sm sm:text-custom-1 mb-4"
-                style={{ color: 'var(--gold-crayola)' }}
-              >
-                Made Fresh Daily
-              </p>
-
-              <Link
-                href="/shop-with-sidebar"
-                className="btn btn-primary inline-block"
-                style={{
-                  color: 'var(--gold-crayola)',
-                  fontSize: '1rem',
-                  fontWeight: 'var(--weight-bold)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '2px',
-                  border: '2px solid var(--gold-crayola)',
-                  padding: '10px 30px',
-                  position: 'relative',
-                  overflow: 'hidden',
-                  zIndex: 1,
-                  display: 'inline-block'
-                }}
-              >
-                <span className="text text-1">Order Now</span>
-                <span className="text text-2" aria-hidden="true" style={{
-                  position: 'absolute',
-                  top: '100%',
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  minWidth: 'max-content',
-                  color: 'var(--smoky-black-1)'
-                }}>Order Now</span>
+              </h3>
+              <p className="text-sm mb-5" style={{ color: 'rgba(255,255,255,0.5)' }}>Made Fresh Daily</p>
+              <Link href="/shop-with-sidebar" className="inline-block font-bold text-xs tracking-wide uppercase text-gray-900 py-2.5 px-7 rounded-full"
+                style={{ background: 'linear-gradient(135deg, #F8D7A1, #e6b980)', fontFamily: "'Montserrat', sans-serif" }}>
+                Order Now
               </Link>
             </div>
-
-            <div 
-              className={`relative w-24 h-24 sm:w-28 sm:h-28 lg:w-32 lg:h-32 flex-shrink-0 transition-all duration-1000 delay-300 ${
-                isVisible ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-90 rotate-12'
-              }`}
-            >
-              <div className="absolute inset-0 rounded-full overflow-hidden shadow-lg ring-4" style={{ borderColor: 'var(--gold-crayola)' }}>
-                <Image
-                  src="/images/products/waakye.jpg"
-                  alt="Traditional Specials"
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 640px) 96px, (max-width: 1024px) 112px, 128px"
-                  loading="lazy"
-                />
-              </div>
+            <div className={`relative w-24 h-24 sm:w-28 sm:h-28 flex-shrink-0 rounded-2xl overflow-hidden ring-2 ring-white/10 transition-all duration-700 delay-300 ${
+              isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
+            }`}>
+              <Image src="/images/products/waakye.jpg" alt="Traditional Specials" fill className="object-cover" sizes="112px" loading="lazy" />
             </div>
           </div>
 
-          {/* Signature Dishes Banner */}
-          <div 
-            className={`relative z-1 overflow-hidden rounded-lg py-10 xl:py-16 px-4 sm:px-7.5 xl:px-10 min-h-[200px] transition-all duration-1000 delay-300 ${
-              isVisible ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-10'
-            }`}
-            style={{ 
-              backgroundColor: 'hsla(210, 4%, 9%, 1)',
-              border: '1px solid rgba(255, 255, 255, 0.1)'
-            }}
+          {/* Signature Dishes */}
+          <div className={`relative overflow-hidden rounded-3xl p-7 sm:p-10 transition-all duration-1000 delay-300 ${
+            isVisible ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-10'
+          }`}
+            style={{ background: 'linear-gradient(135deg, #1a2332 0%, #0d1821 100%)', border: '1px solid rgba(255,255,255,0.06)' }}
           >
-            <div 
-              className={`absolute top-1/2 -translate-y-1/2 right-3 sm:right-8.5 -z-1 w-[160px] sm:w-[180px] lg:w-[200px] h-[160px] sm:h-[180px] lg:h-[200px] transition-all duration-1000 delay-400 ${
-                isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
-              }`}
-            >
-              <Image
-                src="/images/products/banku.webp"
-                alt="Signature Dishes"
-                fill
-                className="object-contain rounded-lg"
-                sizes="(max-width: 640px) 160px, (max-width: 1024px) 180px, 200px"
-                loading="lazy"
-              />
+            <div className={`absolute top-1/2 -translate-y-1/2 right-4 sm:right-8 w-[140px] sm:w-[170px] h-[140px] sm:h-[170px] transition-all duration-700 delay-400 ${
+              isVisible ? 'opacity-30 scale-100' : 'opacity-0 scale-90'
+            }`}>
+              <Image src="/images/products/banku.webp" alt="Signature Dishes" fill className="object-contain rounded-lg" sizes="170px" loading="lazy" />
             </div>
-
-            <div>
-              <span 
-                className="block text-lg mb-1.5"
-                style={{ color: 'var(--gold-crayola)' }}
-              >
+            <div className="relative z-10">
+              <span className="text-xs font-bold tracking-widest uppercase mb-2 block" style={{ color: '#F8D7A1', fontFamily: "'Montserrat', sans-serif" }}>
                 Signature Dishes
               </span>
-
-              <h2 
-                className="font-bold text-xl lg:text-heading-4 mb-2.5"
-                style={{ 
-                  color: 'var(--white)',
-                  fontFamily: 'var(--fontFamily-forum)'
-                }}
-              >
-                Traditional & <span style={{ color: 'var(--gold-crayola)' }}>Delicious</span>
-              </h2>
-
-              <p 
-                className="max-w-[285px] text-custom-sm"
-                style={{ color: 'var(--quick-silver)' }}
-              >
+              <h3 className="font-bold text-xl sm:text-2xl text-white mb-1.5" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+                Traditional & <span style={{ color: '#4ade80' }}>Delicious</span>
+              </h3>
+              <p className="text-sm mb-5 max-w-[260px]" style={{ color: 'rgba(255,255,255,0.5)' }}>
                 Our signature dishes made with fresh ingredients and authentic Ghanaian flavors.
               </p>
-
-              <Link
-                href="/shop-with-sidebar"
-                className="btn btn-primary inline-block mt-7.5"
-                style={{
-                  color: 'var(--gold-crayola)',
-                  fontSize: '1rem',
-                  fontWeight: 'var(--weight-bold)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '2px',
-                  border: '2px solid var(--gold-crayola)',
-                  padding: '10px 30px',
-                  position: 'relative',
-                  overflow: 'hidden',
-                  zIndex: 1,
-                  display: 'inline-block'
-                }}
-              >
-                <span className="text text-1">Order Now</span>
-                <span className="text text-2" aria-hidden="true" style={{
-                  position: 'absolute',
-                  top: '100%',
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  minWidth: 'max-content',
-                  color: 'var(--smoky-black-1)'
-                }}>Order Now</span>
+              <Link href="/shop-with-sidebar" className="inline-block font-bold text-xs tracking-wide uppercase text-gray-900 py-2.5 px-7 rounded-full"
+                style={{ background: 'linear-gradient(135deg, #4ade80, #22c55e)', fontFamily: "'Montserrat', sans-serif" }}>
+                Order Now
               </Link>
             </div>
           </div>
         </div>
       </div>
-
-      {/* Button Hover Animation Styles */}
-      <style jsx global>{`
-        .btn {
-          display: inline-block;
-        }
-        .btn .text-1 {
-          position: relative;
-          display: inline-block;
-          transition: var(--transition-1);
-        }
-        .btn .text-2 {
-          position: absolute;
-          top: 100%;
-          left: 50%;
-          transform: translateX(-50%);
-          min-width: max-content;
-          color: var(--smoky-black-1);
-          transition: var(--transition-1);
-        }
-        .btn::before {
-          content: "";
-          position: absolute;
-          bottom: 100%;
-          left: 50%;
-          transform: translateX(-50%);
-          width: 200%;
-          height: 200%;
-          border-radius: 50%;
-          background-color: var(--gold-crayola);
-          transition: var(--transition-2);
-          z-index: -1;
-        }
-        .btn:hover::before {
-          bottom: -50%;
-        }
-        .btn:hover .text-1 {
-          transform: translateY(-40px);
-        }
-        .btn:hover .text-2 {
-          top: 50%;
-          transform: translate(-50%, -50%);
-        }
-      `}</style>
     </section>
   );
 };

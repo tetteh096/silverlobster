@@ -287,12 +287,9 @@ const MapLocationPicker = ({ onLocationSelect, initialAddress, branchLocation }:
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {/* Location Search */}
-      <div ref={searchContainerRef} className="relative">
-        <label className="block mb-1.5 text-sm font-medium text-gray-700">
-          Search for your location
-        </label>
+      <div ref={searchContainerRef} className="relative p-6 pb-2">
         <div className="relative">
           <input
             type="text"
@@ -300,17 +297,14 @@ const MapLocationPicker = ({ onLocationSelect, initialAddress, branchLocation }:
             onChange={(e) => handleSearchChange(e.target.value)}
             onFocus={() => { if (searchResults.length > 0) setShowResults(true); }}
             placeholder="Type area, street, or landmark (e.g. Ahodwo, Kumasi)"
-            className="rounded-xl border-2 border-gray-300 bg-white placeholder:text-gray-400 w-full py-3 px-4 pr-10 outline-none duration-200 focus:border-[var(--gold-crayola)] focus:shadow-lg text-sm"
+            className="w-full rounded-[20px] border-2 border-[#F3F4F6] bg-[#F9FAFB] py-4 px-6 pr-12 outline-none transition-all duration-300 focus:border-[#D4AF37] focus:bg-white focus:shadow-sm font-bold text-[#16a34a] placeholder:text-gray-400 text-sm"
           />
-          <div className="absolute right-3 top-1/2 -translate-y-1/2">
+          <div className="absolute right-5 top-1/2 -translate-y-1/2">
             {isSearching ? (
-              <svg className="animate-spin h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-              </svg>
+              <div className="w-5 h-5 border-3 border-[#D4AF37] border-t-transparent rounded-full animate-spin"></div>
             ) : (
-              <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              <svg className="h-5 w-5 text-[#16a34a]/40" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="3">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
             )}
           </div>
@@ -318,77 +312,97 @@ const MapLocationPicker = ({ onLocationSelect, initialAddress, branchLocation }:
 
         {/* Search Results Dropdown */}
         {showResults && searchResults.length > 0 && (
-          <div className="absolute z-50 w-full mt-1 bg-white border-2 border-gray-200 rounded-xl shadow-xl max-h-60 overflow-y-auto">
-            {searchResults.map((result, index) => (
-              <button
-                key={index}
-                type="button"
-                onClick={() => handleSearchSelect(result)}
-                className="w-full text-left px-4 py-3 hover:bg-amber-50 transition-colors border-b border-gray-100 last:border-b-0 text-sm"
-              >
-                <div className="flex items-start gap-2">
-                  <svg className="w-4 h-4 text-gray-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                  </svg>
-                  <span className="text-gray-800 leading-snug">{result.display_name}</span>
-                </div>
-              </button>
-            ))}
+          <div className="absolute z-50 w-[calc(100%-3rem)] left-6 mt-2 bg-white border-2 border-[#F3F4F6] rounded-[24px] shadow-[0_20px_50px_rgba(0,0,0,0.1)] max-h-60 overflow-hidden divide-y divide-gray-50 animate-fadeIn">
+            <div className="overflow-y-auto max-h-64">
+              {searchResults.map((result, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  onClick={() => handleSearchSelect(result)}
+                  className="w-full text-left px-6 py-4 hover:bg-[#F9FAFB] transition-colors flex items-center gap-4 group"
+                >
+                  <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0 group-hover:bg-[#D4AF37]/10 transition-colors">
+                    <svg className="w-4 h-4 text-gray-400 group-hover:text-[#D4AF37]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                    </svg>
+                  </div>
+                  <span className="text-sm font-bold text-[#16a34a] leading-snug">{result.display_name}</span>
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
         {searchQuery.length >= 3 && !isSearching && searchResults.length === 0 && showResults && (
-          <div className="absolute z-50 w-full mt-1 bg-white border-2 border-gray-200 rounded-xl shadow-xl p-4">
-            <p className="text-sm text-gray-500 text-center">No locations found. Try a different search term.</p>
+          <div className="absolute z-50 w-[calc(100%-3rem)] left-6 mt-2 bg-white border-2 border-[#F3F4F6] rounded-[24px] shadow-xl p-6 text-center animate-fadeIn">
+            <p className="text-xs font-black text-gray-400 uppercase tracking-widest">No matching locations found</p>
           </div>
         )}
       </div>
 
-      <div className="flex items-center gap-3 text-xs text-gray-500">
-        <div className="flex-1 border-t border-gray-200" />
-        <span>or pick directly on the map</span>
-        <div className="flex-1 border-t border-gray-200" />
+      <div className="px-6 flex items-center gap-4">
+        <div className="flex-1 h-[2px] bg-[#F3F4F6]" />
+        <span className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] whitespace-nowrap">Map Explorer</span>
+        <div className="flex-1 h-[2px] bg-[#F3F4F6]" />
       </div>
 
-      <button
-        type="button"
-        onClick={() => setShowMap(!showMap)}
-        style={{ backgroundColor: 'var(--gold-crayola)', color: 'var(--text-dark)' }}
-        className="w-full font-semibold py-3 px-4 rounded-lg transition-all duration-200 flex items-center justify-center gap-2 hover:shadow-lg active:scale-95"
-      >
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-        {showMap ? "Close Map" : "Pick Location on Map"}
-      </button>
+      <div className="px-6 pb-6">
+        <button
+          type="button"
+          onClick={() => setShowMap(!showMap)}
+          className={`w-full font-black py-4 px-6 rounded-[20px] transition-all duration-300 flex items-center justify-center gap-3 uppercase tracking-[0.2em] text-xs ${
+            showMap 
+              ? 'bg-[#F3F4F6] text-[#16a34a]' 
+              : 'bg-[#16a34a] text-white hover:bg-[#16a34a]/90 hover:shadow-lg active:scale-[0.98]'
+          }`}
+        >
+          {showMap ? (
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="3">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          ) : (
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="3">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 20l-5.447-2.724A2 2 0 013 15.382V5.618a2 2 0 011.106-1.789L9 1.106l5 2.5 5.447-2.724A2 2 0 0121 2.618v9.764a2 2 0 01-1.106 1.789L15 16.894l-5-2.5-1 0.5z" />
+            </svg>
+          )}
+          {showMap ? "Hide Map" : "Open Map View"}
+        </button>
 
-      {showMap && (
-        <div className="border-2 border-gray-300 rounded-xl overflow-hidden">
-          <Suspense fallback={<div className="h-80 bg-gray-100 flex items-center justify-center">Loading map...</div>}>
-            <LeafletMap onLocationSelect={handleLocationSelect} branchLocation={branchLocation} searchLocation={searchLocation} />
-          </Suspense>
-          <div className="p-4 bg-gray-50 border-t border-gray-300">
-            <p className="text-xs sm:text-sm text-dark font-medium">
-              🎯 <strong>Your current location is auto-detected</strong> when GPS is available. Click or search to set a different delivery location.
-            </p>
-            <p className="text-xs text-gray-600 mt-2">
-              💡 <strong>Tip:</strong> You can drag the marker to fine-tune your exact delivery spot.
-            </p>
+        {showMap && (
+          <div className="mt-6 border-2 border-[#F3F4F6] rounded-[28px] overflow-hidden bg-white animate-fadeIn">
+            <Suspense fallback={
+              <div className="h-80 flex flex-col items-center justify-center gap-4 bg-[#F9FAFB]">
+                <div className="w-8 h-8 border-4 border-[#16a34a] border-t-transparent rounded-full animate-spin"></div>
+                <span className="text-[10px] font-black text-[#16a34a] uppercase tracking-widest">Loading Live Map...</span>
+              </div>
+            }>
+              <LeafletMap onLocationSelect={handleLocationSelect} branchLocation={branchLocation} searchLocation={searchLocation} />
+            </Suspense>
+            <div className="p-6 bg-[#F9FAFB] border-t border-[#F3F4F6]">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-full bg-[#16a34a] flex items-center justify-center flex-shrink-0">
+                   <span className="text-white text-xs font-bold font-serif">i</span>
+                </div>
+                <div>
+                  <p className="text-[11px] font-black text-[#16a34a] uppercase tracking-wider leading-tight">
+                    Quick Tip: Drag marker to your exact building
+                  </p>
+                  <p className="text-[10px] text-gray-500 font-bold mt-1">
+                    Wait for the address to update below after moving the pin.
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {isLoading && (
-        <div className="flex items-center justify-center gap-2 text-sm font-medium" style={{ color: 'var(--gold-crayola)' }}>
-          <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-          </svg>
-          Getting address...
-        </div>
-      )}
+        {isLoading && (
+          <div className="mt-4 flex items-center justify-center gap-3 py-2 animate-pulse">
+            <div className="w-2 h-2 rounded-full bg-[#D4AF37]"></div>
+            <span className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em]">PINPOINTING LOCATION...</span>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

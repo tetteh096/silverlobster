@@ -19,42 +19,34 @@ export default function DashboardChrome({
   const pathname = usePathname();
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      <header
-        className="sticky top-0 z-50 border-b shadow-sm"
-        style={{
-          background: "linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%)",
-          borderColor: "rgba(212,175,55,0.3)",
-        }}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#F0F2F8]">
+      <header className="sticky top-0 z-50 bg-[#16a34a] border-b border-white/10 shadow-[0_4px_20px_rgba(22,163,74,0.3)]">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-6">
-              <Link href="/" className="flex items-center gap-3">
+              <Link href="/" className="flex items-center gap-3 flex-shrink-0">
                 <Image
                   src="/images/Logo-Silver-Lobster-150x150.png"
                   alt="Silver Lobster"
-                  width={40}
-                  height={40}
-                  className="rounded-lg"
+                  width={36}
+                  height={36}
+                  className="rounded-xl"
                 />
-                <span
-                  className="font-semibold text-xl tracking-tight"
-                  style={{ color: "var(--gold-crayola)", fontFamily: "var(--fontFamily-forum)" }}
-                >
+                <span className="font-black text-white text-base uppercase tracking-widest hidden sm:inline" style={{ fontFamily: "var(--fontFamily-forum)" }}>
                   Silver Lobster
                 </span>
               </Link>
-              <span className="text-white/60 font-medium hidden sm:inline">Orders Dashboard</span>
+              <div className="hidden sm:block w-px h-5 bg-white/20" />
+              <span className="text-white/40 font-black text-[10px] uppercase tracking-widest hidden sm:inline">Admin</span>
               <nav className="flex items-center gap-1">
                 {navLinks.map(({ href, label }) => (
                   <Link
                     key={href}
                     href={href}
-                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
                       pathname === href
-                        ? "bg-white/10 text-white"
-                        : "text-white/70 hover:text-white hover:bg-white/5"
+                        ? "bg-[#D4AF37] text-white shadow-lg shadow-[#D4AF37]/30"
+                        : "text-white/60 hover:text-white hover:bg-white/10"
                     }`}
                   >
                     {label}
@@ -62,21 +54,17 @@ export default function DashboardChrome({
                 ))}
               </nav>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <Link
                 href="/"
-                className="px-4 py-2 rounded-lg text-sm font-medium transition-colors hover:opacity-90"
-                style={{
-                  color: "var(--gold-crayola)",
-                  border: "1px solid var(--gold-crayola)",
-                }}
+                className="px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest text-white/70 border border-white/20 hover:border-white/50 hover:text-white transition-all"
               >
                 View site
               </Link>
               <button
                 type="button"
                 onClick={() => signOut({ callbackUrl: "/signin" })}
-                className="px-4 py-2 rounded-lg text-sm font-medium text-white/90 hover:text-white transition-colors"
+                className="px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest bg-white/10 text-white hover:bg-white/20 transition-all"
               >
                 Sign out
               </button>
@@ -85,7 +73,7 @@ export default function DashboardChrome({
         </div>
       </header>
 
-      <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+      <main className="max-w-[1400px] mx-auto px-4 sm:px-8 py-10 w-full">
         {children}
       </main>
     </div>

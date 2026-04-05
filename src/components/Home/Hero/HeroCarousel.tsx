@@ -11,46 +11,39 @@ import "swiper/css/effect-fade";
 
 import Image from "next/image";
 
-// Hero slide data - textPosition: "left" | "center" | "right" places text in the image's copy space
 const heroSlides = [
   {
     id: 1,
-    title: "Delicious Food",
-    subtitle: "Traditional & Authentic",
-    description: "Experience the finest dining with our carefully crafted menu",
+    title: "Welcome to KNUST's\nHome of Health\nand Tasty Food",
+    subtitle: "Silver Lobster Restaurant",
+    description: "Authentic home-style cuisine — fresh ingredients, bold flavors, delivered to your door",
     image: "/images/top-view-vegetable-soup-with-meat-inside-plate-grey.jpg",
     buttonText: "Order Now",
     buttonLink: "/shop-with-sidebar",
-    overlay: "rgba(0, 0, 0, 0.5)",
-    textPosition: "right" as const,
   },
   {
     id: 2,
-    title: "Amazing Taste",
-    subtitle: "Made to Order",
-    description: "Enjoy fresh ingredients prepared with passion and expertise",
+    title: "Taste the Best\nof Our Menu",
+    subtitle: "Made Fresh Daily",
+    description: "From jollof to banku, every dish is prepared with love and tradition",
     image: "/010bc9e0ebcdebfa3dfb2a7ff0ea4615.jpg",
     buttonText: "View Menu",
     buttonLink: "/shop-with-sidebar",
-    overlay: "rgba(0, 0, 0, 0.5)",
-    textPosition: "center" as const,
   },
   {
     id: 3,
-    title: "Delicious & Fresh",
-    subtitle: "Quality & Flavor",
-    description: "Discover a wide variety of dishes to satisfy every palate.",
+    title: "Flavors That\nFeel Like Home",
+    subtitle: "Quality & Tradition",
+    description: "Discover a wide variety of dishes to satisfy every craving",
     image: "/images/delicious-brazilian-food-composition-with-copy-space.jpg",
     buttonText: "Explore Menu",
     buttonLink: "/shop-with-sidebar",
-    overlay: "rgba(0, 0, 0, 0.4)",
-    textPosition: "left" as const,
   },
 ];
 
 const HeroCarousel = () => {
   return (
-    <div className="relative w-full hero-slider-mobile" style={{ marginTop: "0" }}>
+    <div className="relative w-full hero-slider-container">
       <Swiper
         spaceBetween={0}
         centeredSlides={true}
@@ -69,114 +62,50 @@ const HeroCarousel = () => {
         }}
         navigation={true}
         modules={[Autoplay, Pagination, Navigation, EffectFade]}
-        className="hero-fullscreen-slider"
+        className="hero-main-slider"
         loop={true}
       >
         {heroSlides.map((slide) => (
           <SwiperSlide key={slide.id}>
             <div className="relative w-full h-full">
-              {/* Background Image - object-contain on mobile (no crop), object-cover on desktop */}
-              <div className="slider-bg absolute inset-0 w-full h-full bg-gray-900">
+              {/* Background Image */}
+              <div className="slider-bg absolute inset-0 w-full h-full">
                 <Image
                   src={slide.image}
                   alt={slide.title}
                   fill
-                  className="object-cover hero-slide-image max-md:!object-contain max-md:!object-center"
+                  className="object-cover"
                   priority={slide.id === 1}
                   sizes="100vw"
                 />
-                {/* Dark Overlay - lighter on mobile so image is visible */}
-                <div
-                  className="absolute inset-0 hero-slide-overlay"
-                  style={{ backgroundColor: slide.overlay }}
-                ></div>
+                <div className="absolute inset-0 hero-overlay"></div>
               </div>
 
-              {/* Content - same position on mobile and desktop: first=right, second=center, third=left */}
-              <div
-                className={`relative z-10 w-full h-full flex items-center hero-content-mobile ${
-                  slide.textPosition === "right"
-                    ? "justify-end text-right"
-                    : slide.textPosition === "left"
-                    ? "justify-start text-left"
-                    : "justify-center text-center"
-                }`}
-              >
-                <div className={`max-w-[1170px] w-full px-4 sm:px-8 xl:px-0 max-md:px-5 ${
-                  slide.textPosition === "right" ? "ml-auto pl-4 md:pl-8 xl:pr-16" : slide.textPosition === "left" ? "mr-auto pr-4 md:pr-8 xl:pl-16" : "mx-auto"
-                }`}>
-                  {/* Subtitle - Restaurant Style with Animation */}
-                  <p className="label-2 section-subtitle slider-reveal mb-2 sm:mb-4 text-xs sm:text-sm" style={{ 
-                    color: 'var(--gold-crayola)', 
-                    fontWeight: 'var(--weight-bold)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.4em',
-                    fontFamily: 'var(--fontFamily-dm_sans)',
-                    fontSize: '1.2rem',
-                    animationDelay: '500ms'
-                  }}>
+              {/* Content */}
+              <div className="relative z-10 w-full h-full flex items-center justify-center text-center hero-content-pad">
+                <div className="max-w-[800px] w-full px-5 sm:px-8">
+                  <p className="hero-subtitle slider-reveal">
                     {slide.subtitle}
                   </p>
 
-                  {/* Main Title - Responsive size for mobile */}
-                  <h1 className="display-1 hero-title slider-reveal mb-4 sm:mb-6" style={{
-                    fontSize: 'clamp(1.75rem, 5vw + 1rem, calc(1.3rem + 6.7vw))',
-                    lineHeight: '1.1em',
-                    color: 'var(--white)',
-                    fontFamily: 'var(--fontFamily-forum)',
-                    fontWeight: 'var(--weight-regular)',
-                    animationDelay: '1000ms'
-                  }}>
+                  <h1 className="hero-main-title slider-reveal">
                     {slide.title.split('\n').map((line, i) => (
                       <span key={i}>
                         {line}
-                        {i === 0 && <br />}
+                        {i < slide.title.split('\n').length - 1 && <br />}
                       </span>
                     ))}
                   </h1>
 
-                  {/* Description - smaller on mobile */}
-                  <p className="body-2 hero-text slider-reveal mb-6 sm:mb-10" style={{
-                    fontSize: 'clamp(0.875rem, 2.5vw + 0.5rem, 2rem)',
-                    lineHeight: '1.4em',
-                    color: 'var(--white)',
-                    fontFamily: 'var(--fontFamily-dm_sans)',
-                    maxWidth: '100%',
-                    marginTop: '6px',
-                    marginBottom: '24px',
-                    animationDelay: '1.5s'
-                  }}>
+                  <p className="hero-desc slider-reveal">
                     {slide.description}
                   </p>
 
-                  {/* CTA Button - Restaurant Style with Animation */}
                   <Link
                     href={slide.buttonLink}
-                    className="btn btn-primary slider-reveal inline-block"
-                    style={{
-                      color: 'var(--gold-crayola)',
-                      fontSize: '1.2rem',
-                      fontWeight: 'var(--weight-bold)',
-                      textTransform: 'uppercase',
-                      letterSpacing: '3px',
-                      border: '2px solid var(--gold-crayola)',
-                      padding: '12px 45px',
-                      position: 'relative',
-                      overflow: 'hidden',
-                      zIndex: 1,
-                      transition: 'var(--transition-2)',
-                      animationDelay: '2s'
-                    }}
+                    className="hero-cta-btn slider-reveal"
                   >
-                    <span className="text text-1">{slide.buttonText}</span>
-                    <span className="text text-2" aria-hidden="true" style={{
-                      position: 'absolute',
-                      top: '100%',
-                      left: '50%',
-                      transform: 'translateX(-50%)',
-                      minWidth: 'max-content',
-                      color: 'var(--smoky-black-1)'
-                    }}>{slide.buttonText}</span>
+                    {slide.buttonText}
                   </Link>
                 </div>
               </div>
@@ -185,174 +114,141 @@ const HeroCarousel = () => {
         ))}
       </Swiper>
 
-      {/* Custom Styles for Swiper - Restaurant Theme with Animations */}
       <style jsx global>{`
-        /* Mobile-first hero: fixed height so image isn't cut, no full viewport */
-        .hero-slider-mobile {
-          height: 65vh;
-          min-height: 320px;
-          max-height: 500px;
+        .hero-slider-container {
+          height: 85vh;
+          min-height: 480px;
+          max-height: 700px;
         }
         @media (min-width: 640px) {
-          .hero-slider-mobile {
-            height: 75vh;
-            min-height: 420px;
-            max-height: 700px;
-          }
+          .hero-slider-container { height: 90vh; min-height: 550px; max-height: 800px; }
         }
         @media (min-width: 1024px) {
-          .hero-slider-mobile {
-            height: 100vh;
-            min-height: 600px;
-            max-height: 900px;
-          }
+          .hero-slider-container { height: 100vh; min-height: 600px; max-height: 920px; }
         }
-        .hero-content-mobile {
-          padding-top: 48px;
-          padding-bottom: 56px;
-        }
+
+        .hero-content-pad { padding-top: 80px; padding-bottom: 60px; }
         @media (min-width: 640px) {
-          .hero-content-mobile {
-            padding-top: 72px;
-            padding-bottom: 72px;
-          }
+          .hero-content-pad { padding-top: 100px; padding-bottom: 80px; }
         }
-        @media (min-width: 1024px) {
-          .hero-content-mobile {
-            padding-top: 100px;
-            padding-bottom: 80px;
-          }
+
+        .hero-main-slider { height: 100%; }
+        .hero-main-slider .swiper-slide { height: 100%; }
+
+        .hero-overlay {
+          background: linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.5) 50%, rgba(0,0,0,0.7) 100%);
         }
-        .hero-fullscreen-slider {
-          height: 100%;
+
+        .hero-subtitle {
+          font-family: 'Montserrat', sans-serif;
+          font-weight: 600;
+          font-size: 0.75rem;
+          letter-spacing: 0.35em;
+          text-transform: uppercase;
+          color: #F8D7A1;
+          margin-bottom: 16px;
         }
-        .hero-fullscreen-slider .swiper-slide {
-          height: 100%;
+        @media (min-width: 640px) { .hero-subtitle { font-size: 0.875rem; margin-bottom: 20px; } }
+        @media (min-width: 1024px) { .hero-subtitle { font-size: 1rem; } }
+
+        .hero-main-title {
+          font-family: 'Montserrat', sans-serif;
+          font-weight: 800;
+          font-size: clamp(1.75rem, 5vw + 0.5rem, 4rem);
+          line-height: 1.15;
+          color: #ffffff;
+          margin-bottom: 16px;
+          text-shadow: 0 2px 20px rgba(0,0,0,0.3);
         }
-        /* Mobile: image contained, no crop; desktop: cover */
-        @media (max-width: 767px) {
-          .hero-slide-image {
-            object-fit: contain !important;
-            object-position: center !important;
-          }
-          .hero-slide-overlay {
-            background-color: rgba(0, 0, 0, 0.35) !important;
-          }
-          .slider-bg {
-            transform: none !important;
-            background: var(--eerie-black-1) !important;
-          }
-          .hero-fullscreen-slider .swiper-slide-active .slider-bg {
-            animation: none !important;
-          }
+        @media (min-width: 640px) { .hero-main-title { margin-bottom: 20px; } }
+        @media (min-width: 1024px) { .hero-main-title { font-size: clamp(2.5rem, 4vw + 1rem, 4.5rem); margin-bottom: 24px; } }
+
+        .hero-desc {
+          font-family: 'DM Sans', sans-serif;
+          font-weight: 400;
+          font-size: 0.9rem;
+          line-height: 1.6;
+          color: rgba(255,255,255,0.85);
+          max-width: 520px;
+          margin: 0 auto 28px;
         }
-        .hero-fullscreen-slider .swiper-pagination {
-          bottom: 16px !important;
+        @media (min-width: 640px) { .hero-desc { font-size: 1.05rem; margin-bottom: 36px; } }
+        @media (min-width: 1024px) { .hero-desc { font-size: 1.15rem; } }
+
+        .hero-cta-btn {
+          display: inline-block;
+          font-family: 'Montserrat', sans-serif;
+          font-weight: 700;
+          font-size: 0.85rem;
+          letter-spacing: 0.15em;
+          text-transform: uppercase;
+          color: #1a1a1a;
+          background: linear-gradient(135deg, #4ade80 0%, #22c55e 50%, #16a34a 100%);
+          padding: 14px 40px;
+          border-radius: 50px;
+          text-decoration: none;
+          transition: all 0.3s ease;
+          box-shadow: 0 4px 20px rgba(34,197,94,0.35);
         }
-        @media (min-width: 768px) {
-          .hero-fullscreen-slider .swiper-pagination {
-            bottom: 30px !important;
-          }
+        .hero-cta-btn:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 6px 28px rgba(34,197,94,0.5);
+          background: linear-gradient(135deg, #86efac 0%, #4ade80 50%, #22c55e 100%);
         }
-        .hero-fullscreen-slider .swiper-pagination-bullet {
-          width: 12px;
-          height: 12px;
-          background: var(--gold-crayola);
-          opacity: 0.5;
-          transition: all 0.3s;
-        }
-        .hero-fullscreen-slider .swiper-pagination-bullet-active {
-          opacity: 1;
-          width: 30px;
-          border-radius: 6px;
-        }
-        .hero-fullscreen-slider .swiper-button-next,
-        .hero-fullscreen-slider .swiper-button-prev {
-          color: var(--gold-crayola);
-          background: transparent;
-          width: 45px;
-          height: 45px;
-          border: 1px solid var(--gold-crayola);
-          border-radius: 0;
-          transform: rotate(45deg);
-          transition: var(--transition-1);
-        }
-        .hero-fullscreen-slider .swiper-button-next:hover,
-        .hero-fullscreen-slider .swiper-button-prev:hover {
-          background: var(--gold-crayola);
-          color: var(--black);
-        }
-        .hero-fullscreen-slider .swiper-button-next::after,
-        .hero-fullscreen-slider .swiper-button-prev::after {
-          font-size: 2.4rem;
-          transform: rotate(-45deg);
-        }
-        
-        /* Background Image Scale Animation */
+        @media (min-width: 640px) { .hero-cta-btn { font-size: 0.9rem; padding: 16px 52px; } }
+
         .slider-bg {
-          transform: scale(1.15);
+          transform: scale(1.1);
           pointer-events: none;
           user-select: none;
         }
-        .hero-fullscreen-slider .swiper-slide-active .slider-bg {
-          animation: smoothScale 7s linear forwards;
+        .hero-main-slider .swiper-slide-active .slider-bg {
+          animation: heroScale 7s linear forwards;
         }
-        @keyframes smoothScale {
-          0% { transform: scale(1.15); }
-          100% { transform: scale(1); }
-        }
-        
-        /* Text Reveal Animation */
+        @keyframes heroScale { 0% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
         .slider-reveal {
-          transform: translateY(30px);
+          transform: translateY(28px);
           opacity: 0;
         }
-        .hero-fullscreen-slider .swiper-slide-active .slider-reveal {
-          animation: sliderReveal 1.5s ease-in-out forwards;
+        .hero-main-slider .swiper-slide-active .slider-reveal {
+          animation: heroReveal 1s ease-out forwards;
         }
-        @keyframes sliderReveal {
-          0% {
-            transform: translateY(30px);
-            opacity: 0;
-          }
-          100% {
-            transform: translateY(0);
-            opacity: 1;
-          }
+        .hero-main-slider .swiper-slide-active .hero-subtitle { animation-delay: 0.3s; }
+        .hero-main-slider .swiper-slide-active .hero-main-title { animation-delay: 0.6s; }
+        .hero-main-slider .swiper-slide-active .hero-desc { animation-delay: 0.9s; }
+        .hero-main-slider .swiper-slide-active .hero-cta-btn { animation-delay: 1.2s; }
+        @keyframes heroReveal {
+          0% { transform: translateY(28px); opacity: 0; }
+          100% { transform: translateY(0); opacity: 1; }
         }
-        
-        /* Button Hover Animation */
-        .btn::before {
-          content: "";
-          position: absolute;
-          bottom: 100%;
-          left: 50%;
-          transform: translateX(-50%);
-          width: 200%;
-          height: 200%;
-          border-radius: 50%;
-          background-color: var(--gold-crayola);
-          transition: var(--transition-2);
-          z-index: -1;
+
+        .hero-main-slider .swiper-pagination { bottom: 20px !important; }
+        @media (min-width: 768px) { .hero-main-slider .swiper-pagination { bottom: 32px !important; } }
+        .hero-main-slider .swiper-pagination-bullet {
+          width: 10px; height: 10px; background: #ffffff; opacity: 0.4; transition: all 0.3s;
         }
-        .btn:hover::before {
-          bottom: -50%;
+        .hero-main-slider .swiper-pagination-bullet-active {
+          opacity: 1; width: 28px; border-radius: 5px; background: #4ade80;
         }
-        .btn:hover .text-1 {
-          transform: translateY(-40px);
-          transition: var(--transition-1);
+
+        .hero-main-slider .swiper-button-next,
+        .hero-main-slider .swiper-button-prev {
+          color: #fff; background: rgba(255,255,255,0.1); backdrop-filter: blur(8px);
+          width: 44px; height: 44px; border-radius: 50%;
+          border: 1px solid rgba(255,255,255,0.2); transition: all 0.3s;
         }
-        .btn:hover .text-2 {
-          top: 50%;
-          transform: translate(-50%, -50%);
-          transition: var(--transition-1);
+        .hero-main-slider .swiper-button-next:hover,
+        .hero-main-slider .swiper-button-prev:hover {
+          background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.4);
         }
-        
-        @media (max-width: 768px) {
-          .hero-fullscreen-slider .swiper-button-next,
-          .hero-fullscreen-slider .swiper-button-prev {
-            display: none;
-          }
+        .hero-main-slider .swiper-button-next::after,
+        .hero-main-slider .swiper-button-prev::after {
+          font-size: 1.2rem; font-weight: bold;
+        }
+        @media (max-width: 767px) {
+          .hero-main-slider .swiper-button-next,
+          .hero-main-slider .swiper-button-prev { display: none; }
         }
       `}</style>
     </div>

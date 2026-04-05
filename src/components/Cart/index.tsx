@@ -20,8 +20,8 @@ const Cart = () => {
     }
   };
 
-  const handleRemoveItem = (id: number) => {
-    dispatch(removeItemFromCart(id));
+  const handleRemoveItem = (item: any) => {
+    dispatch(removeItemFromCart(item));
   };
 
   const handleUpdateQuantity = (id: number, quantity: number) => {
@@ -154,7 +154,7 @@ const Cart = () => {
                         </p>
                       </div>
                       <button
-                        onClick={() => handleRemoveItem(item.id)}
+                        onClick={() => handleRemoveItem(item)}
                         aria-label="Remove item"
                         className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-lg bg-red-50 border-2 border-red-200 text-red-600 hover:bg-red-100 hover:border-red-300 transition-all duration-200 shadow-sm hover:shadow-md"
                       >

@@ -57,28 +57,29 @@ export default function BranchDropdown() {
     <div className="relative w-full sm:w-auto" ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex items-center gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg transition-all duration-200 text-xs sm:text-sm font-semibold w-full sm:w-auto ${
+        className={`flex items-center gap-3 px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl transition-all duration-200 text-[13px] sm:text-sm font-black w-full sm:w-auto ${
           selectedBranch
-            ? 'bg-yellow-500 text-black hover:bg-yellow-600 shadow-md border-2 border-yellow-500'
-            : 'bg-white border-2 border-gray-400 text-gray-800 hover:border-yellow-500 hover:bg-yellow-500 hover:text-black shadow-sm'
+            ? 'bg-white border-2 border-[#16a34a] text-[#16a34a] shadow-[0_10px_22px_rgba(15,23,42,0.12)] hover:border-[#D4AF37] hover:text-[#D4AF37]'
+            : 'bg-white border-2 border-[#D7DCE4] text-[#1C274C] hover:border-[#1C274C] shadow-[0_8px_20px_rgba(15,23,42,0.08)]'
         }`}
         aria-label="Select branch"
         style={{
-          minWidth: '140px',
+          minWidth: '0',
+          minHeight: '54px',
           justifyContent: 'space-between'
         }}
       >
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
-          <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="flex items-center gap-2 sm:gap-2.5 flex-1 min-w-0">
+          <svg className="w-4 h-4 sm:w-[18px] sm:h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
-          <span className="truncate text-left">
+          <span className="truncate text-left leading-tight">
             {selectedBranch ? selectedBranch.name : 'Select Branch'}
           </span>
         </div>
         <svg
-          className={`w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+          className={`w-4 h-4 sm:w-[18px] sm:h-[18px] flex-shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`}
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -88,18 +89,18 @@ export default function BranchDropdown() {
       </button>
 
       {isOpen && (
-        <div className="absolute top-full left-0 sm:right-0 mt-2 w-full sm:w-72 bg-white rounded-lg shadow-xl border-2 border-gray-200 z-[200] max-h-96 overflow-y-auto">
+        <div className="absolute top-full left-0 sm:right-0 mt-3 w-full sm:w-80 bg-white rounded-[24px] shadow-[0_20px_45px_rgba(15,23,42,0.18)] border border-[#E8ECF2] z-[200] max-h-96 overflow-y-auto overflow-hidden">
           {loading ? (
-            <div className="p-4 text-center">
-              <div className="inline-block w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-              <p className="text-gray-600 text-sm mt-2">Loading...</p>
+            <div className="p-6 text-center">
+              <div className="inline-block w-6 h-6 border-2 border-[#1C274C] border-t-transparent rounded-full animate-spin"></div>
+              <p className="text-gray-600 text-sm font-bold mt-3">Loading branches...</p>
             </div>
           ) : stores.length === 0 ? (
-            <div className="p-4 text-center text-gray-600 text-sm">No branches available</div>
+            <div className="p-6 text-center text-gray-600 text-sm font-bold">No branches available</div>
           ) : (
             <div className="py-2">
-              <div className="px-4 py-2 border-b border-gray-200">
-                <p className="text-xs font-semibold text-gray-500 uppercase">Select Branch</p>
+              <div className="px-5 py-3 border-b border-gray-100 bg-[#F9FAFB]">
+                <p className="text-[11px] font-black text-gray-500 uppercase tracking-[0.18em]">Choose Branch</p>
               </div>
               {stores.map((store) => {
                 const isClosed = store.orderingOpen === false;
@@ -109,24 +110,24 @@ export default function BranchDropdown() {
                 <button
                   key={store.id}
                   onClick={() => handleSelectBranch(store)}
-                  className={`w-full text-left px-4 py-3 transition-colors flex items-center justify-between ${
+                  className={`w-full text-left px-5 py-4 transition-colors flex items-center justify-between ${
                     isClosed
                       ? 'bg-amber-50 hover:bg-amber-100'
-                      : `${isSelected ? 'bg-yellow-100' : ''} hover:bg-yellow-50`
+                      : `${isSelected ? 'bg-[#F4F7FB]' : ''} hover:bg-[#F9FAFB]`
                   }`}
                 >
                   <div className="flex-1 min-w-0">
-                    <p className={`font-medium text-sm truncate ${
+                    <p className={`font-black text-sm truncate ${
                       isClosed
                         ? 'text-amber-800'
                         : isSelected
-                        ? 'text-yellow-700'
+                        ? 'text-[#1C274C]'
                         : 'text-gray-900'
                     }`}>
                       {store.name}
                     </p>
                     {isClosed && (
-                      <p className="text-xs text-amber-700 truncate mt-1">
+                      <p className="text-xs text-amber-700 font-semibold truncate mt-1">
                         Opening soon
                       </p>
                     )}
@@ -137,7 +138,7 @@ export default function BranchDropdown() {
                   {isClosed ? (
                     <span className="text-xs font-semibold text-amber-700 ml-2">Closed</span>
                   ) : isSelected ? (
-                    <svg className="w-5 h-5 text-yellow-600 flex-shrink-0 ml-2" fill="currentColor" viewBox="0 0 20 20">
+                    <svg className="w-5 h-5 text-[#D4AF37] flex-shrink-0 ml-2" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                     </svg>
                   ) : null}

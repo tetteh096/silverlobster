@@ -33,48 +33,35 @@ const PriceDropdown = ({
   };
 
   return (
-    <div className="bg-white shadow-1 rounded-lg">
+    <div className="bg-white shadow-sm rounded-2xl overflow-hidden border border-gray-100 mt-6">
       <div
         onClick={() => setToggleDropdown(!toggleDropdown)}
-        className="cursor-pointer flex items-center justify-between py-3 pl-6 pr-5.5"
+        className="cursor-pointer py-4 px-6 bg-black flex items-center justify-between"
       >
-        <p className="text-dark">Price</p>
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            setToggleDropdown(!toggleDropdown);
-          }}
-          id="price-dropdown-btn"
-          aria-label="button for price dropdown"
-          className={`text-dark ease-out duration-200 ${
-            toggleDropdown && 'rotate-180'
-          }`}
+        <div className="flex items-center gap-2">
+          <div className="p-1.5 bg-white/10 rounded-md">
+            <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <h3 className="text-white font-bold text-lg">Price Filter</h3>
+        </div>
+        <svg 
+          className={`w-5 h-5 text-white transition-transform duration-300 ${toggleDropdown ? 'rotate-180' : ''}`} 
+          fill="none" 
+          stroke="currentColor" 
+          viewBox="0 0 24 24"
         >
-          <svg
-            className="fill-current"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              fillRule="evenodd"
-              clipRule="evenodd"
-              d="M4.43057 8.51192C4.70014 8.19743 5.17361 8.161 5.48811 8.43057L12 14.0122L18.5119 8.43057C18.8264 8.16101 19.2999 8.19743 19.5695 8.51192C19.839 8.82642 19.8026 9.29989 19.4881 9.56946L12.4881 15.5695C12.2072 15.8102 11.7928 15.8102 11.5119 15.5695L4.51192 9.56946C4.19743 9.29989 4.161 8.82641 4.43057 8.51192Z"
-              fill=""
-            />
-          </svg>
-        </button>
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+        </svg>
       </div>
 
-      {/* // <!-- dropdown menu --> */}
-      <div className={`p-6 ${toggleDropdown ? 'block' : 'hidden'}`}>
+      <div className={`p-8 transition-all duration-300 ${toggleDropdown ? 'block' : 'hidden'}`}>
         <div id="pricingOne">
           <div className="price-range">
             <RangeSlider
               id="range-slider-gradient"
-              className="margin-lg"
+              className="margin-lg mb-8"
               min={minPrice}
               max={maxPrice}
               step={1}
@@ -82,23 +69,21 @@ const PriceDropdown = ({
               onInput={handleSliderChange}
             />
 
-            <div className="price-amount flex items-center justify-between pt-4">
-              <div className="text-custom-xs text-dark-4 flex rounded border border-gray-3/80">
-                <span className="block border-r border-gray-3/80 px-2.5 py-1.5">
-                  GHC
-                </span>
-                <span id="minAmount" className="block px-3 py-1.5">
-                  {priceRange.from}
-                </span>
+            <div className="flex items-center justify-between pt-4 gap-4">
+              <div className="flex-1">
+                <span className="text-[10px] uppercase font-bold text-gray-400 block mb-1">Min</span>
+                <div className="flex items-center bg-gray-50 border border-gray-100 rounded-lg px-3 py-2">
+                  <span className="text-xs font-bold text-red-600 mr-2">GHC</span>
+                  <span className="text-sm font-black text-dark">{priceRange.from}</span>
+                </div>
               </div>
 
-              <div className="text-custom-xs text-dark-4 flex rounded border border-gray-3/80">
-                <span className="block border-r border-gray-3/80 px-2.5 py-1.5">
-                  GHC
-                </span>
-                <span id="maxAmount" className="block px-3 py-1.5">
-                  {priceRange.to}
-                </span>
+              <div className="flex-1 text-right">
+                <span className="text-[10px] uppercase font-bold text-gray-400 block mb-1">Max</span>
+                <div className="flex items-center justify-end bg-gray-50 border border-gray-100 rounded-lg px-3 py-2">
+                   <span className="text-xs font-bold text-red-600 mr-2">GHC</span>
+                   <span className="text-sm font-black text-dark">{priceRange.to}</span>
+                </div>
               </div>
             </div>
           </div>

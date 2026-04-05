@@ -70,9 +70,27 @@ export const cart = createSlice({
         });
       }
     },
-    removeItemFromCart: (state, action: PayloadAction<number>) => {
-      const itemId = action.payload;
-      state.items = state.items.filter((item) => item.id !== itemId);
+    removeItemFromCart: (state, action: PayloadAction<CartItem>) => {
+      const { id, selectedExtras, orderType } = action.payload;
+      
+      // Find the index of the first item that matches all criteria
+      const itemIndex = state.items.findIndex((item) => {
+        if (item.id !== id) return false;
+        
+        // Compare extras
+        const itemExtras = JSON.stringify(item.selectedExtras || []);
+        const newExtras = JSON.stringify(selectedExtras || []);
+        if (itemExtras !== newExtras) return false;
+        
+        // Compare order type
+        const itemOrderType = item.orderType || 'delivery';
+        const newOrderType = orderType || 'delivery';
+        return itemOrderType === newOrderType;
+      });
+
+      if (itemIndex !== -1) {
+        state.items.splice(itemIndex, 1);
+      }
     },
     updateCartItemQuantity: (
       state,

@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -20,56 +20,44 @@ const MobileDropdown = ({ menuItem, onClose }) => {
     <li className="list-none m-0">
       <button
         onClick={() => setDropdownToggler(!dropdownToggler)}
-        className="w-full flex items-center justify-between px-5 py-4 text-base font-medium transition-colors hover:bg-gray-100"
+        className="w-full flex items-center justify-between px-6 py-5 text-base font-bold transition-all hover:bg-gray-50"
         style={{ 
-          color: '#000000',
-          minHeight: '48px',
+          color: '#16a34a',
+          minHeight: '56px',
           backgroundColor: '#FFFFFF',
           border: 'none',
-          borderBottom: '1px solid #e5e7eb',
+          borderBottom: '1px solid #f3f4f6',
           cursor: 'pointer',
-          textAlign: 'left'
+          textAlign: 'left',
+          fontFamily: 'var(--fontFamily-forum)'
         }}
       >
-        <span>{menuItem.title}</span>
+        <span className="text-lg tracking-wide">{menuItem.title}</span>
         <svg
-          className={`fill-current transition-transform duration-200 ${dropdownToggler ? 'rotate-180' : ''}`}
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
+          className={`transition-transform duration-300 ${dropdownToggler ? 'rotate-180' : ''}`}
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
           fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          style={{ color: '#000000' }}
+          stroke="currentColor"
+          strokeWidth="2.5"
         >
-          <path
-            fillRule="evenodd"
-            clipRule="evenodd"
-            d="M2.95363 5.67461C3.13334 5.46495 3.44899 5.44067 3.65866 5.62038L7.99993 9.34147L12.3412 5.62038C12.5509 5.44067 12.8665 5.46495 13.0462 5.67461C13.2259 5.88428 13.2017 6.19993 12.992 6.37964L8.32532 10.3796C8.13808 10.5401 7.86178 10.5401 7.67453 10.3796L3.00787 6.37964C2.7982 6.19993 2.77392 5.88428 2.95363 5.67461Z"
-            fill="currentColor"
-          />
+          <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
       </button>
 
       <ul
-        className={`overflow-hidden transition-all duration-300 list-none m-0 p-0 ${
-          dropdownToggler ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'
+        className={`overflow-hidden transition-all duration-500 ease-in-out list-none m-0 p-0 ${
+          dropdownToggler ? 'max-h-[500px] opacity-100 bg-gray-50/50' : 'max-h-0 opacity-0'
         }`}
-        style={{ backgroundColor: '#FFFFFF' }}
       >
         {menuItem.submenu && menuItem.submenu.map((item, i) => (
           <li key={i} className="list-none m-0">
             <Link
               href={item.path}
               onClick={onClose}
-              className="block px-5 py-3 pl-10 text-sm font-normal transition-colors hover:bg-gray-100"
-              style={{ 
-                color: '#4b5563',
-                minHeight: '44px',
-                display: 'flex',
-                alignItems: 'center',
-                textDecoration: 'none',
-                backgroundColor: '#FFFFFF'
-              }}
+              className="block px-10 py-4 text-sm font-bold text-gray-500 hover:text-[#D4AF37] hover:bg-white transition-all border-b border-gray-100/50"
+              style={{ textDecoration: 'none' }}
             >
               {item.title}
             </Link>
@@ -89,6 +77,7 @@ const Header = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const { openCartModal } = useCartModalContext();
   const { selectedBranch } = useBranch();
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const product = useAppSelector((state) => state.cartReducer.items);
   const totalPrice = useSelector(selectTotalPrice);
@@ -108,6 +97,13 @@ const Header = () => {
     }
   };
 
+  // Focus search input when opened
+  useEffect(() => {
+    if (searchOpen && searchInputRef.current) {
+        setTimeout(() => searchInputRef.current?.focus(), 100);
+    }
+  }, [searchOpen]);
+
   // Sticky menu
   const handleStickyMenu = () => {
     if (window.scrollY >= 80) {
@@ -117,6 +113,13 @@ const Header = () => {
     }
   };
 
+  useEffect(() => {
+    window.addEventListener("scroll", handleStickyMenu);
+    return () => {
+      window.removeEventListener("scroll", handleStickyMenu);
+    };
+  }, []);
+
   // Prevent body scroll when mobile menu is open
   useEffect(() => {
     if (navigationOpen) {
@@ -124,525 +127,254 @@ const Header = () => {
     } else {
       document.body.style.overflow = "unset";
     }
-    return () => {
-      document.body.style.overflow = "unset";
-    };
   }, [navigationOpen]);
-
-  // Close search bar when clicking outside
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (searchOpen && !event.target.closest(".search-container")) {
-        setSearchOpen(false);
-      }
-    }
-
-    if (searchOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [searchOpen]);
-
-  useEffect(() => {
-    window.addEventListener("scroll", handleStickyMenu);
-    return () => {
-      window.removeEventListener("scroll", handleStickyMenu);
-    };
-  });
-
 
   return (
     <>
     <header
-      className={`fixed left-0 top-0 w-full z-[100] transition-all ease-in-out duration-300 ${
-        stickyMenu && "shadow"
+      className={`app-header fixed left-0 top-0 w-full z-[100] transition-all duration-500 ${
+        stickyMenu
+          ? "py-2.5 bg-white/96 backdrop-blur-md shadow-2xl border-b border-gray-100"
+          : "py-3 bg-[#091323]/90 backdrop-blur-xl border-b border-white/10 shadow-[0_10px_35px_rgba(0,0,0,0.25)] lg:py-5"
       }`}
-      style={{
-        backgroundColor: stickyMenu ? 'var(--eerie-black-1)' : 'rgba(255, 255, 255, 0.95)',
-        backdropFilter: stickyMenu ? 'blur(10px)' : 'none',
-        borderBottom: stickyMenu ? '1px solid var(--black-alpha-15)' : 'none',
-        top: '0'
-      }}
     >
-      <div className="max-w-[1170px] mx-auto px-4 sm:px-7.5 xl:px-0">
-        {/* <!-- header top start --> */}
-        <div
-          className={`flex flex-col lg:flex-row gap-5 items-end lg:items-center xl:justify-between ease-out duration-200 ${
-            stickyMenu ? "py-4" : "py-6"
-          }`}
-        >
-          {/* <!-- Mobile Header: Logo, Cart, Menu --> */}
-          <div className="xl:hidden flex w-full items-center justify-between py-2">
-            <Link className="flex-shrink-0" href="/" aria-label="Silver Lobster - Home">
-              <Image
-                src="/images/Logo-Silver-Lobster-150x150.png"
-                alt="Silver Lobster"
-                width={120}
-                height={120}
-                className="h-14 w-auto sm:h-16"
-                priority
-              />
-            </Link>
-
-            <div className="flex items-center gap-2 sm:gap-3">
-              {/* Branch Dropdown - Mobile */}
-              <div className="xl:hidden flex-shrink-0 flex-1 min-w-0">
-                <BranchDropdown />
-              </div>
-              
-              {/* Search Icon Button - Mobile */}
-              <button
-                onClick={() => setSearchOpen(!searchOpen)}
-                className="p-2.5 rounded-full transition-all duration-200 hover:bg-gray-2 search-container"
-                aria-label="Search"
-                style={{ minWidth: '44px', minHeight: '44px' }}
-              >
-                <svg
-                  className="fill-current"
-                  width="22"
-                  height="22"
-                  viewBox="0 0 18 18"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  style={{ color: 'var(--black)' }}
-                >
-                  <path
-                    d="M17.2687 15.6656L12.6281 11.8969C14.5406 9.28123 14.3437 5.5406 11.9531 3.1781C10.6875 1.91248 8.99995 1.20935 7.19995 1.20935C5.39995 1.20935 3.71245 1.91248 2.44683 3.1781C-0.168799 5.79373 -0.168799 10.0687 2.44683 12.6844C3.71245 13.95 5.39995 14.6531 7.19995 14.6531C8.91558 14.6531 10.5187 14.0062 11.7843 12.8531L16.4812 16.65C16.5937 16.7344 16.7343 16.7906 16.875 16.7906C17.0718 16.7906 17.2406 16.7062 17.3531 16.5656C17.5781 16.2844 17.55 15.8906 17.2687 15.6656ZM7.19995 13.3875C5.73745 13.3875 4.38745 12.825 3.34683 11.7844C1.20933 9.64685 1.20933 6.18748 3.34683 4.0781C4.38745 3.03748 5.73745 2.47498 7.19995 2.47498C8.66245 2.47498 10.0125 3.03748 11.0531 4.0781C13.1906 6.2156 13.1906 9.67498 11.0531 11.7844C10.0406 12.825 8.66245 13.3875 7.19995 13.3875Z"
-                    fill="currentColor"
-                  />
-                </svg>
-              </button>
-
-              {/* Cart Button - Mobile (Icon Only) */}
-              <button
-                onClick={handleOpenCartModal}
-                className="relative p-2.5 rounded-full transition-all duration-200 hover:bg-gray-2"
-                aria-label="Cart"
-                style={{ minWidth: '44px', minHeight: '44px' }}
-              >
-                <svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  style={{ color: 'var(--black)' }}
-                >
-                  <path
-                    fillRule="evenodd"
-                    clipRule="evenodd"
-                    d="M1.29266 2.7512C1.43005 2.36044 1.8582 2.15503 2.24896 2.29242L2.55036 2.39838C3.16689 2.61511 3.69052 2.79919 4.10261 3.00139C4.54324 3.21759 4.92109 3.48393 5.20527 3.89979C5.48725 4.31243 5.60367 4.76515 5.6574 5.26153C5.66124 5.29706 5.6648 5.33321 5.66809 5.36996L17.1203 5.36996C17.9389 5.36995 18.7735 5.36993 19.4606 5.44674C19.8103 5.48584 20.1569 5.54814 20.4634 5.65583C20.7639 5.76141 21.0942 5.93432 21.3292 6.23974C21.711 6.73613 21.7777 7.31414 21.7416 7.90034C21.7071 8.45845 21.5686 9.15234 21.4039 9.97723L21.3935 10.0295L21.3925 10.0341L20.8836 12.5033C20.7339 13.2298 20.6079 13.841 20.4455 14.3231C20.2731 14.8346 20.0341 15.2842 19.6076 15.6318C19.1811 15.9793 18.6925 16.1226 18.1568 16.1882C17.6518 16.25 17.0278 16.25 16.2862 16.25L10.8804 16.25C9.53464 16.25 8.44479 16.25 7.58656 16.1283C6.69032 16.0012 5.93752 15.7285 5.34366 15.1022C4.79742 14.526 4.50529 13.9144 4.35897 13.0601C4.22191 12.2598 4.20828 11.2125 4.20828 9.75996V7.03832C4.20828 6.29837 4.20726 5.80316 4.16611 5.42295C4.12678 5.0596 4.05708 4.87818 3.96682 4.74609C3.87876 4.61723 3.74509 4.4968 3.44186 4.34802C3.11902 4.18961 2.68026 4.03406 2.01266 3.79934L1.75145 3.7075C1.36068 3.57012 1.15527 3.14197 1.29266 2.7512ZM5.70828 6.86996L5.70828 9.75996C5.70828 11.249 5.72628 12.1578 5.83744 12.8068C5.93933 13.4018 6.11202 13.7324 6.43219 14.0701C6.70473 14.3576 7.08235 14.5418 7.79716 14.6432C8.53783 14.7482 9.5209 14.75 10.9377 14.75H16.2406C17.0399 14.75 17.5714 14.7487 17.9746 14.6993C18.3573 14.6525 18.5348 14.571 18.66 14.469C18.7853 14.3669 18.9009 14.2095 19.024 13.8441C19.1537 13.4592 19.2623 12.9389 19.4237 12.156L19.9225 9.73591L19.9229 9.73369C20.1005 8.84376 20.217 8.2515 20.2444 7.80793C20.2704 7.38648 20.2043 7.23927 20.1429 7.15786C20.1367 7.15259 20.0931 7.11565 19.9661 7.07101C19.8107 7.01639 19.5895 6.97049 19.2939 6.93745C18.6991 6.87096 17.9454 6.86996 17.089 6.86996H5.70828Z"
-                    fill="currentColor"
-                  />
-                </svg>
-                {product.length > 0 && (
-                  <span className="absolute -top-1 -right-1 flex items-center justify-center font-bold text-xs text-black bg-yellow-500 rounded-full w-5 h-5">
-                    {product.length}
-                  </span>
-                )}
-              </button>
-
-              {/* Hamburger Menu Button - Mobile */}
-              <button
-                onClick={() => setNavigationOpen(!navigationOpen)}
-                className="p-2.5 rounded-full transition-all duration-200 hover:bg-gray-2"
-                aria-label="Toggle menu"
-                style={{ minWidth: '44px', minHeight: '44px' }}
-              >
-                <div className="w-6 h-5 flex flex-col justify-between">
-                  <span
-                    className={`block h-0.5 w-full rounded-full transition-all duration-300 ${
-                      navigationOpen ? 'rotate-45 translate-y-2' : ''
-                    }`}
-                    style={{ backgroundColor: 'var(--black)' }}
-                  ></span>
-                  <span
-                    className={`block h-0.5 w-full rounded-full transition-all duration-300 ${
-                      navigationOpen ? 'opacity-0' : ''
-                    }`}
-                    style={{ backgroundColor: 'var(--black)' }}
-                  ></span>
-                  <span
-                    className={`block h-0.5 w-full rounded-full transition-all duration-300 ${
-                      navigationOpen ? '-rotate-45 -translate-y-2' : ''
-                    }`}
-                    style={{ backgroundColor: 'var(--black)' }}
-                  ></span>
-                </div>
-              </button>
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-8 xl:px-12">
+        <div className="flex items-center justify-between gap-3 md:gap-10">
+          
+          {/* LOGO SECTION */}
+          <Link href="/" className="flex-shrink-0 relative group">
+            <div className={`transition-all duration-500 ${stickyMenu ? 'scale-75' : 'scale-100'}`}>
+                <Image
+                    src="/images/Logo-Silver-Lobster-150x150.png"
+                    alt="Silver Lobster"
+                    width={180}
+                    height={180}
+                    className="h-16 sm:h-[4.5rem] md:h-20 w-auto"
+                    priority
+                />
             </div>
+            {!stickyMenu && (
+                <div className="hidden lg:block absolute -bottom-6 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent transform scale-x-0 group-hover:scale-x-100 transition-transform duration-500"></div>
+            )}
+          </Link>
+
+          <div className="flex-1 min-w-0 max-w-[250px] sm:max-w-[320px] lg:hidden">
+            <BranchDropdown />
           </div>
 
-          {/* <!-- Desktop Header Top Left --> */}
-          <div className="hidden xl:flex xl:w-auto flex-col sm:flex-row w-full sm:justify-between sm:items-center gap-5 sm:gap-10">
-            <Link className="flex-shrink-0" href="/" aria-label="Silver Lobster - Home">
-              <Image
-                src="/images/Logo-Silver-Lobster-150x150.png"
-                alt="Silver Lobster"
-                width={150}
-                height={150}
-                className="h-14 w-auto xl:h-20"
-                priority
-              />
-            </Link>
-
-            <div className="max-w-[475px] w-full">
-              <form onSubmit={handleSearchSubmit}>
-                <div className="flex items-center">
-                  <div className="relative w-full">
-                    <input
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      value={searchQuery}
-                      type="search"
-                      name="search"
-                      id="search"
-                      placeholder="Search for food..."
-                      autoComplete="off"
-                      className="custom-search w-full rounded-lg bg-gray-1 border border-gray-3 py-3 pl-5 pr-12 outline-none ease-in duration-200 focus:border-gold-crayola focus:shadow-md"
-                      style={{ 
-                        borderRadius: '12px',
-                        fontSize: '15px'
-                      }}
-                    />
-
-                    <button
-                      type="submit"
-                      id="search-btn"
-                      aria-label="Search"
-                      className="flex items-center justify-center absolute right-4 top-1/2 -translate-y-1/2 ease-in duration-200 hover:opacity-70"
-                      style={{ color: 'var(--gold-crayola)' }}
-                    >
-                      <svg
-                        className="fill-current"
-                        width="20"
-                        height="20"
-                        viewBox="0 0 18 18"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <path
-                          d="M17.2687 15.6656L12.6281 11.8969C14.5406 9.28123 14.3437 5.5406 11.9531 3.1781C10.6875 1.91248 8.99995 1.20935 7.19995 1.20935C5.39995 1.20935 3.71245 1.91248 2.44683 3.1781C-0.168799 5.79373 -0.168799 10.0687 2.44683 12.6844C3.71245 13.95 5.39995 14.6531 7.19995 14.6531C8.91558 14.6531 10.5187 14.0062 11.7843 12.8531L16.4812 16.65C16.5937 16.7344 16.7343 16.7906 16.875 16.7906C17.0718 16.7906 17.2406 16.7062 17.3531 16.5656C17.5781 16.2844 17.55 15.8906 17.2687 15.6656ZM7.19995 13.3875C5.73745 13.3875 4.38745 12.825 3.34683 11.7844C1.20933 9.64685 1.20933 6.18748 3.34683 4.0781C4.38745 3.03748 5.73745 2.47498 7.19995 2.47498C8.66245 2.47498 10.0125 3.03748 11.0531 4.0781C13.1906 6.2156 13.1906 9.67498 11.0531 11.7844C10.0406 12.825 8.66245 13.3875 7.19995 13.3875Z"
-                          fill="currentColor"
-                        />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-              </form>
-            </div>
-          </div>
-
-          {/* <!-- Mobile Search Bar (Expandable) --> */}
-          {searchOpen && (
-            <div className="xl:hidden w-full animate-slideDown search-container">
-              <form className="w-full" onSubmit={handleSearchSubmit}>
-                <div className="relative">
-                  <input
+          {/* DESKTOP SEARCH BAR - THE "HIDDEN" SEARCH FIXED AND ENHANCED */}
+          <div className="hidden lg:flex flex-1 max-w-xl">
+             <form onSubmit={handleSearchSubmit} className="w-full relative group">
+                <input
+                    ref={searchInputRef}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     value={searchQuery}
-                    type="search"
-                    name="search-mobile"
-                    id="search-mobile"
-                    placeholder="Search for food..."
-                    autoComplete="off"
-                    className="custom-search w-full rounded-xl bg-gray-1 border border-gray-3 py-3 pl-5 pr-12 outline-none focus:border-gold-crayola focus:shadow-md"
-                    style={{ 
-                      borderRadius: '12px',
-                      fontSize: '15px'
-                    }}
-                  />
-                    <button
-                      type="button"
-                      onClick={() => setSearchOpen(false)}
-                      aria-label="Close search"
-                      className="absolute right-4 top-1/2 -translate-y-1/2 p-1.5 rounded-full hover:bg-gray-2 transition-colors"
-                      style={{ color: 'var(--gold-crayola)' }}
+                    type="text"
+                    placeholder="Search for your favorite dishes..."
+                    className={`w-full h-14 pl-14 pr-6 rounded-full border-2 transition-all duration-300 outline-none font-bold ${
+                      stickyMenu
+                      ? "bg-gray-100/80 border-transparent text-[#16a34a] placeholder:text-gray-400 focus:bg-white focus:border-[#16a34a] focus:ring-4 focus:ring-[#16a34a]/5"
+                      : "bg-white/96 border-white/20 text-[#16a34a] placeholder:text-gray-500 shadow-[0_10px_25px_rgba(0,0,0,0.18)] focus:bg-white focus:border-[#D4AF37] focus:ring-4 focus:ring-white/15"
+                    }`}
+                />
+                  <div className={`absolute left-5 top-1/2 -translate-y-1/2 transition-colors duration-300 ${stickyMenu ? "text-gray-400 group-focus-within:text-[#D4AF37]" : "text-[#D4AF37] group-focus-within:text-[#16a34a]"}`}>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                        <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+                    </svg>
+                </div>
+                {searchQuery && (
+                    <button 
+                        onClick={() => setSearchQuery("")}
+                        type="button"
+                      className={`absolute right-5 top-1/2 -translate-y-1/2 transition-colors ${stickyMenu ? "text-gray-400 hover:text-[#D4AF37]" : "text-[#16a34a]/45 hover:text-[#D4AF37]"}`}
                     >
-                      <svg
-                        className="fill-current"
-                        width="20"
-                        height="20"
-                        viewBox="0 0 18 18"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <path
-                          d="M17.2687 15.6656L12.6281 11.8969C14.5406 9.28123 14.3437 5.5406 11.9531 3.1781C10.6875 1.91248 8.99995 1.20935 7.19995 1.20935C5.39995 1.20935 3.71245 1.91248 2.44683 3.1781C-0.168799 5.79373 -0.168799 10.0687 2.44683 12.6844C3.71245 13.95 5.39995 14.6531 7.19995 14.6531C8.91558 14.6531 10.5187 14.0062 11.7843 12.8531L16.4812 16.65C16.5937 16.7344 16.7343 16.7906 16.875 16.7906C17.0718 16.7906 17.2406 16.7062 17.3531 16.5656C17.5781 16.2844 17.55 15.8906 17.2687 15.6656ZM7.19995 13.3875C5.73745 13.3875 4.38745 12.825 3.34683 11.7844C1.20933 9.64685 1.20933 6.18748 3.34683 4.0781C4.38745 3.03748 5.73745 2.47498 7.19995 2.47498C8.66245 2.47498 10.0125 3.03748 11.0531 4.0781C13.1906 6.2156 13.1906 9.67498 11.0531 11.7844C10.0406 12.825 8.66245 13.3875 7.19995 13.3875Z"
-                          fill="currentColor"
-                        />
-                      </svg>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                            <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" strokeLinejoin="round"/>
+                        </svg>
                     </button>
-                </div>
-              </form>
-            </div>
-          )}
-
-          {/* <!-- Desktop Header Top Right --> */}
-          <div className="hidden xl:flex w-full lg:w-auto items-center gap-7.5">
-            <div className="hidden xl:flex items-center gap-3.5">
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  fillRule="evenodd"
-                  clipRule="evenodd"
-                  d="M4.7177 3.09215C5.94388 1.80121 7.9721 2.04307 8.98569 3.47665L10.2467 5.26014C11.0574 6.4068 10.9889 8.00097 10.0214 9.01965L9.7765 9.27743C9.77582 9.27921 9.7751 9.28115 9.77436 9.28323C9.76142 9.31959 9.7287 9.43538 9.7609 9.65513C9.82765 10.1107 10.1793 11.0364 11.607 12.5394C13.0391 14.0472 13.9078 14.4025 14.3103 14.4679C14.484 14.4961 14.5748 14.4716 14.6038 14.4614L15.0124 14.0312C15.8862 13.1113 17.2485 12.9301 18.347 13.5623L20.2575 14.662C21.8904 15.6019 22.2705 17.9011 20.9655 19.275L19.545 20.7705C19.1016 21.2373 18.497 21.6358 17.75 21.7095C15.9261 21.8895 11.701 21.655 7.27161 16.9917C3.13844 12.6403 2.35326 8.85538 2.25401 7.00615L2.92011 6.9704L2.25401 7.00615C2.20497 6.09248 2.61224 5.30879 3.1481 4.74464L4.7177 3.09215ZM7.7609 4.34262C7.24855 3.61797 6.32812 3.57473 5.80528 4.12518L4.23568 5.77767C3.90429 6.12656 3.73042 6.52646 3.75185 6.92576C3.83289 8.43558 4.48307 11.8779 8.35919 15.9587C12.4234 20.2375 16.1676 20.3584 17.6026 20.2167C17.8864 20.1887 18.1783 20.0313 18.4574 19.7375L19.8779 18.2419C20.4907 17.5968 20.3301 16.4345 19.5092 15.962L17.5987 14.8624C17.086 14.5673 16.4854 14.6584 16.1 15.0642L15.6445 15.5437L15.1174 15.043C15.6445 15.5438 15.6438 15.5445 15.6432 15.5452L15.6417 15.5467L15.6388 15.5498L15.6324 15.5562L15.6181 15.5704C15.6078 15.5803 15.5959 15.5913 15.5825 15.6031C15.5556 15.6266 15.5223 15.6535 15.4824 15.6819C15.4022 15.7387 15.2955 15.8012 15.1606 15.8544C14.8846 15.9633 14.5201 16.0216 14.0699 15.9485C13.1923 15.806 12.0422 15.1757 10.5194 13.5724C8.99202 11.9644 8.40746 10.7647 8.27675 9.87259C8.21022 9.41852 8.26346 9.05492 8.36116 8.78035C8.40921 8.64533 8.46594 8.53766 8.51826 8.4559C8.54435 8.41514 8.56922 8.381 8.5912 8.35322C8.60219 8.33933 8.61246 8.32703 8.62182 8.31627L8.63514 8.30129L8.64125 8.29465L8.64415 8.29154L8.64556 8.29004C8.64625 8.28931 8.64694 8.28859 9.17861 8.79357L8.64695 8.28858L8.93376 7.98662C9.3793 7.51755 9.44403 6.72317 9.02189 6.1261L7.7609 4.34262Z"
-                  fill="#3C50E0"
-                />
-                <path
-                  d="M13.2595 1.88008C13.3257 1.47119 13.7122 1.19381 14.1211 1.26001C14.1464 1.26485 14.2279 1.28007 14.2705 1.28958C14.3559 1.30858 14.4749 1.33784 14.6233 1.38106C14.9201 1.46751 15.3347 1.60991 15.8323 1.83805C16.8286 2.2948 18.1544 3.09381 19.5302 4.46961C20.906 5.84541 21.705 7.17122 22.1617 8.1675C22.3899 8.66511 22.5323 9.07972 22.6187 9.3765C22.6619 9.5249 22.6912 9.64393 22.7102 9.72926C22.7197 9.77193 22.7267 9.80619 22.7315 9.8315L22.7373 9.86269C22.8034 10.2716 22.5286 10.6741 22.1197 10.7403C21.712 10.8063 21.3279 10.5303 21.2601 10.1233C21.258 10.1124 21.2522 10.083 21.2461 10.0553C21.2337 9.99994 21.2124 9.91212 21.1786 9.79597C21.1109 9.56363 20.9934 9.2183 20.7982 8.79262C20.4084 7.94232 19.7074 6.76813 18.4695 5.53027C17.2317 4.2924 16.0575 3.59141 15.2072 3.20158C14.7815 3.00642 14.4362 2.88889 14.2038 2.82122C14.0877 2.78739 13.9417 2.75387 13.8863 2.74154C13.4793 2.67372 13.1935 2.2878 13.2595 1.88008Z"
-                  fill="#3C50E0"
-                />
-                <path
-                  fillRule="evenodd"
-                  clipRule="evenodd"
-                  d="M13.4861 5.32955C13.5999 4.93128 14.015 4.70066 14.4133 4.81445L14.2072 5.53559C14.4133 4.81445 14.4136 4.81455 14.414 4.81465L14.4147 4.81486L14.4162 4.81531L14.4196 4.81628L14.4273 4.81859L14.4471 4.82476C14.4622 4.82958 14.481 4.83586 14.5035 4.84383C14.5484 4.85976 14.6077 4.88243 14.6805 4.91363C14.8262 4.97607 15.0253 5.07249 15.2698 5.2172C15.7593 5.50688 16.4275 5.98806 17.2124 6.77303C17.9974 7.558 18.4786 8.22619 18.7683 8.71565C18.913 8.96016 19.0094 9.15923 19.0718 9.30491C19.103 9.37772 19.1257 9.43708 19.1416 9.48199C19.1496 9.50444 19.1559 9.52327 19.1607 9.53835L19.1669 9.55814L19.1692 9.56589L19.1702 9.56922L19.1706 9.57075L19.1708 9.57148C19.1709 9.57184 19.171 9.57219 18.4499 9.77823L19.171 9.57219C19.2848 9.97047 19.0542 10.3856 18.6559 10.4994C18.261 10.6122 17.8496 10.3864 17.7317 9.99438L17.728 9.9836C17.7227 9.96858 17.7116 9.93899 17.6931 9.89579C17.6561 9.80946 17.589 9.66823 17.4774 9.47963C17.2544 9.10289 16.8517 8.53364 16.1518 7.83369C15.4518 7.13374 14.8826 6.73103 14.5058 6.50806C14.3172 6.39645 14.176 6.32935 14.0897 6.29235C14.0465 6.27383 14.0169 6.2628 14.0019 6.25747L13.9911 6.25377C13.599 6.13589 13.3733 5.72445 13.4861 5.32955Z"
-                  fill="#3C50E0"
-                />
-              </svg>
-
-              <div>
-                <span className="block text-2xs text-dark-4 uppercase">
-                  24/7 SUPPORT
-                </span>
-                <p className="font-medium text-custom-sm text-dark">
-                  0241175180 / 0241175835 / 0241175927
-                </p>
-              </div>
-            </div>
-
-            {/* <!-- divider --> */}
-            <span className="hidden xl:block w-px h-7.5 bg-gray-4"></span>
-
-            <div className="hidden xl:flex items-center gap-4">
-              {/* Branch Dropdown - Desktop */}
-              <div className="flex-shrink-0">
-                <BranchDropdown />
-              </div>
-              
-              <button
-                onClick={handleOpenCartModal}
-                className="flex items-center gap-2.5 px-4 py-2 rounded-md transition-all duration-200"
-                style={{
-                  backgroundColor: 'var(--eerie-black-1)',
-                  color: 'var(--black)',
-                  border: '1px solid var(--black-alpha-15)'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = 'var(--eerie-black-2)';
-                  e.currentTarget.style.transform = 'translateY(-2px)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'var(--eerie-black-1)';
-                  e.currentTarget.style.transform = 'translateY(0)';
-                }}
-              >
-                <span className="inline-block relative">
-                  <svg
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      d="M15.5433 9.5172C15.829 9.21725 15.8174 8.74252 15.5174 8.45686C15.2175 8.17119 14.7428 8.18277 14.4571 8.48272L12.1431 10.9125L11.5433 10.2827C11.2576 9.98277 10.7829 9.97119 10.483 10.2569C10.183 10.5425 10.1714 11.0173 10.4571 11.3172L11.6 12.5172C11.7415 12.6658 11.9378 12.75 12.1431 12.75C12.3483 12.75 12.5446 12.6658 12.6862 12.5172L15.5433 9.5172Z"
-                      fill="var(--black)"
-                    />
-                    <path
-                      fillRule="evenodd"
-                      clipRule="evenodd"
-                      d="M1.29266 2.7512C1.43005 2.36044 1.8582 2.15503 2.24896 2.29242L2.55036 2.39838C3.16689 2.61511 3.69052 2.79919 4.10261 3.00139C4.54324 3.21759 4.92109 3.48393 5.20527 3.89979C5.48725 4.31243 5.60367 4.76515 5.6574 5.26153C5.66124 5.29706 5.6648 5.33321 5.66809 5.36996L17.1203 5.36996C17.9389 5.36995 18.7735 5.36993 19.4606 5.44674C19.8103 5.48584 20.1569 5.54814 20.4634 5.65583C20.7639 5.76141 21.0942 5.93432 21.3292 6.23974C21.711 6.73613 21.7777 7.31414 21.7416 7.90034C21.7071 8.45845 21.5686 9.15234 21.4039 9.97723L21.3935 10.0295L21.3925 10.0341L20.8836 12.5033C20.7339 13.2298 20.6079 13.841 20.4455 14.3231C20.2731 14.8346 20.0341 15.2842 19.6076 15.6318C19.1811 15.9793 18.6925 16.1226 18.1568 16.1882C17.6518 16.25 17.0278 16.25 16.2862 16.25L10.8804 16.25C9.53464 16.25 8.44479 16.25 7.58656 16.1283C6.69032 16.0012 5.93752 15.7285 5.34366 15.1022C4.79742 14.526 4.50529 13.9144 4.35897 13.0601C4.22191 12.2598 4.20828 11.2125 4.20828 9.75996V7.03832C4.20828 6.29837 4.20726 5.80316 4.16611 5.42295C4.12678 5.0596 4.05708 4.87818 3.96682 4.74609C3.87876 4.61723 3.74509 4.4968 3.44186 4.34802C3.11902 4.18961 2.68026 4.03406 2.01266 3.79934L1.75145 3.7075C1.36068 3.57012 1.15527 3.14197 1.29266 2.7512ZM5.70828 6.86996L5.70828 9.75996C5.70828 11.249 5.72628 12.1578 5.83744 12.8068C5.93933 13.4018 6.11202 13.7324 6.43219 14.0701C6.70473 14.3576 7.08235 14.5418 7.79716 14.6432C8.53783 14.7482 9.5209 14.75 10.9377 14.75H16.2406C17.0399 14.75 17.5714 14.7487 17.9746 14.6993C18.3573 14.6525 18.5348 14.571 18.66 14.469C18.7853 14.3669 18.9009 14.2095 19.024 13.8441C19.1537 13.4592 19.2623 12.9389 19.4237 12.156L19.9225 9.73591L19.9229 9.73369C20.1005 8.84376 20.217 8.2515 20.2444 7.80793C20.2704 7.38648 20.2043 7.23927 20.1429 7.15786C20.1367 7.15259 20.0931 7.11565 19.9661 7.07101C19.8107 7.01639 19.5895 6.97049 19.2939 6.93745C18.6991 6.87096 17.9454 6.86996 17.089 6.86996H5.70828Z"
-                      fill="var(--black)"
-                    />
-                    <path
-                      fillRule="evenodd"
-                      clipRule="evenodd"
-                      d="M5.2502 19.5C5.2502 20.7426 6.25756 21.75 7.5002 21.75C8.74285 21.75 9.7502 20.7426 9.7502 19.5C9.7502 18.2573 8.74285 17.25 7.5002 17.25C6.25756 17.25 5.2502 18.2573 5.2502 19.5ZM7.5002 20.25C7.08599 20.25 6.7502 19.9142 6.7502 19.5C6.7502 19.0857 7.08599 18.75 7.5002 18.75C7.91442 18.75 8.2502 19.0857 8.2502 19.5C8.2502 19.9142 7.91442 20.25 7.5002 20.25Z"
-                      fill="var(--black)"
-                    />
-                    <path
-                      fillRule="evenodd"
-                      clipRule="evenodd"
-                      d="M14.25 19.5001C14.25 20.7427 15.2574 21.7501 16.5 21.7501C17.7426 21.7501 18.75 20.7427 18.75 19.5001C18.75 18.2574 17.7426 17.2501 16.5 17.2501C15.2574 17.2501 14.25 18.2574 14.25 19.5001ZM16.5 20.2501C16.0858 20.2501 15.75 19.9143 15.75 19.5001C15.75 19.0859 16.0858 18.7501 16.5 18.7501C16.9142 18.7501 17.25 19.0859 17.25 19.5001C17.25 19.9143 16.9142 20.2501 16.5 20.2501Z"
-                      fill="var(--black)"
-                    />
-                  </svg>
-
-                  <span className="flex items-center justify-center font-medium text-2xs absolute -right-2 -top-2.5 bg-yellow-500 text-black w-4.5 h-4.5 rounded-full font-bold">
-                    {product.length}
-                  </span>
-                </span>
-
-                <div>
-                  <span className="block text-2xs uppercase" style={{ color: 'var(--davys-grey)' }}>
-                    cart
-                  </span>
-                  <p className="font-medium text-custom-sm" style={{ color: 'var(--black)' }}>
-                    GHC {totalPrice.toFixed(2)}
-                  </p>
-                </div>
-              </button>
-            </div>
+                )}
+             </form>
           </div>
-        </div>
-        {/* <!-- header top end --> */}
-      </div>
 
-      {/* Mobile Menu Overlay */}
-      {navigationOpen && (
-        <div
-          className="xl:hidden fixed inset-0 bg-black bg-opacity-50 z-[150] transition-opacity duration-300"
-          onClick={() => setNavigationOpen(false)}
-        ></div>
-      )}
+          {/* ACTION BUTTONS (Cart, Support, Mobile Menu) */}
+          <div className="flex items-center gap-2 md:gap-5">
+            {/* SUPPORT (Desktop Only) */}
+            <div className={`hidden xl:flex items-center gap-4 px-6 ${stickyMenu ? "border-r border-gray-200" : "border-r border-white/15"}`}>
+              <div className={`w-12 h-12 rounded-full flex items-center justify-center ${stickyMenu ? "bg-[#D4AF37]/10 text-[#D4AF37]" : "bg-white/10 text-white"}`}>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.81 12.81 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/>
+                    </svg>
+                </div>
+                <div className="flex flex-col">
+                <span className={`text-[10px] font-black uppercase tracking-widest ${stickyMenu ? "text-gray-400" : "text-white"}`}>Order by Phone</span>
+                <span className={`text-sm font-bold ${stickyMenu ? "text-[#16a34a]" : "text-white"}`}>0241175180</span>
+                </div>
+            </div>
 
-      {/* Mobile Menu */}
-      <div
-        className={`xl:hidden fixed top-0 right-0 h-full w-[85%] max-w-[320px] z-[200] transform transition-transform duration-300 ease-in-out shadow-2xl ${
-          navigationOpen ? "translate-x-0" : "translate-x-full"
-        }`}
-        aria-hidden={!navigationOpen}
-        style={{
-          willChange: 'transform',
-          backfaceVisibility: 'hidden',
-          backgroundColor: '#FFFFFF',
-          background: '#FFFFFF',
-        }}
-      >
-        <div className="flex flex-col h-full" style={{ backgroundColor: '#FFFFFF' }}>
-          {/* Mobile Menu Header */}
-          <div className="flex items-center justify-between p-5 border-b border-gray-3" style={{ backgroundColor: '#FFFFFF' }}>
-            <Link href="/" onClick={() => setNavigationOpen(false)} aria-label="Silver Lobster - Home">
-              <Image
-                src="/images/Logo-Silver-Lobster-150x150.png"
-                alt="Silver Lobster"
-                width={120}
-                height={120}
-                className="h-14 w-auto"
-              />
-            </Link>
-            <button
-              onClick={() => setNavigationOpen(false)}
-              className="p-2 rounded-full hover:bg-gray-2 transition-colors"
-              aria-label="Close menu"
-              style={{ minWidth: '44px', minHeight: '44px' }}
+            {/* BRANCH SELECTOR */}
+            <div className="hidden lg:block">
+                <BranchDropdown />
+            </div>
+
+            {/* SEARCH BUTTON (Mobile/Tablet Only) */}
+             <button
+                onClick={() => setSearchOpen(!searchOpen)}
+               className="lg:hidden w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center transition-all overflow-hidden relative group bg-white/15 text-white border border-white/20 shadow-[0_6px_18px_rgba(0,0,0,0.2)] hover:bg-white hover:text-[#16a34a]"
             >
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                style={{ color: 'var(--black)' }}
-              >
-                <path
-                  d="M18 6L6 18M6 6L18 18"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+                </svg>
+            </button>
+
+            {/* CART BUTTON */}
+            <button
+                onClick={handleOpenCartModal}
+              className="group relative flex items-center justify-center md:justify-start gap-3 w-12 h-12 sm:w-14 sm:h-14 md:w-auto md:h-14 md:px-6 rounded-2xl md:rounded-full bg-[#16a34a] text-white overflow-hidden transition-all shadow-[0_10px_24px_rgba(22,163,74,0.22)] md:hover:pr-8 hover:shadow-xl hover:shadow-[#16a34a]/20"
+            >
+                <div className="relative">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                        <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4H6z"/><path d="M3 6h18M16 10a4 4 0 01-8 0"/>
+                    </svg>
+                    {product.length > 0 && (
+                  <span className="absolute -top-2 -right-2 min-w-[1.35rem] h-[1.35rem] px-1 bg-[#D4AF37] text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-lg">
+                            {product.length}
+                        </span>
+                    )}
+                </div>
+                <div className="hidden md:flex flex-col items-start translate-y-0.5">
+                    <span className="text-[10px] font-black uppercase tracking-widest opacity-60 leading-none mb-1">Basket</span>
+                    <span className="text-sm font-bold leading-none">GHC {totalPrice.toFixed(2)}</span>
+                </div>
+                <div className="hidden group-hover:block transition-all duration-300 transform translate-x-2">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                        <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                </div>
+            </button>
+
+            {/* MOBILE MENU TOGGLE */}
+            <button
+                onClick={() => setNavigationOpen(true)}
+              className="lg:hidden w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex flex-col items-center justify-center gap-1.5 transition-all bg-white/15 border border-white/20 shadow-[0_6px_18px_rgba(0,0,0,0.2)] hover:bg-white group"
+            >
+              <span className="w-6 h-0.5 rounded-full bg-white group-hover:bg-[#16a34a]"></span>
+              <span className="w-4 h-0.5 rounded-full self-start ml-3 bg-white group-hover:bg-[#16a34a]"></span>
+              <span className="w-6 h-0.5 rounded-full bg-white group-hover:bg-[#16a34a]"></span>
             </button>
           </div>
-
-          {/* Mobile Menu Content */}
-          <nav className="flex-1 overflow-y-auto bg-white">
-            <ul className="flex flex-col list-none m-0 p-0">
-              {menuData?.map((menuItem, i) =>
-                menuItem.submenu ? (
-                  <MobileDropdown key={i} menuItem={menuItem} onClose={() => setNavigationOpen(false)} />
-                ) : (
-                  <li key={i} className="list-none m-0 border-b border-gray-200">
-                    <Link
-                      href={menuItem.path}
-                      onClick={() => setNavigationOpen(false)}
-                      className={`flex items-center px-5 py-4 text-base font-medium transition-colors min-h-[48px] no-underline ${
-                        pathname === menuItem.path || (menuItem.path === "/shop-with-sidebar" && pathname?.startsWith("/shop")) ? "text-[var(--gold-crayola)] bg-amber-50/50" : "text-dark hover:bg-gray-100 hover:text-[var(--gold-crayola)]"
-                      }`}
-                    >
-                      {menuItem.title}
-                    </Link>
-                  </li>
-                )
-              )}
-              <li className="list-none m-0 border-b border-gray-200">
-                <Link
-                  href="/wishlist"
-                  onClick={() => setNavigationOpen(false)}
-                  className="flex items-center gap-2 px-5 py-4 text-base font-medium text-dark min-h-[48px] no-underline hover:bg-gray-100 hover:text-[var(--gold-crayola)] transition-colors"
-                >
-                  <svg className="fill-current shrink-0" width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M5.97441 12.6073L6.43872 12.0183L5.97441 12.6073ZM7.99992 3.66709L7.45955 4.18719C7.60094 4.33408 7.79604 4.41709 7.99992 4.41709C8.2038 4.41709 8.3989 4.33408 8.54028 4.18719L7.99992 3.66709ZM10.0254 12.6073L10.4897 13.1962L10.0254 12.6073ZM6.43872 12.0183C5.41345 11.21 4.33627 10.4524 3.47904 9.48717C2.64752 8.55085 2.08325 7.47831 2.08325 6.0914H0.583252C0.583252 7.94644 1.3588 9.35867 2.35747 10.4832C3.33043 11.5788 4.57383 12.4582 5.51009 13.1962L6.43872 12.0183ZM2.08325 6.0914C2.08325 4.75102 2.84027 3.63995 3.85342 3.17683C4.81929 2.73533 6.15155 2.82823 7.45955 4.18719L8.54028 3.14699C6.84839 1.38917 4.84732 1.07324 3.22983 1.8126C1.65962 2.53035 0.583252 4.18982 0.583252 6.0914H2.08325ZM5.51009 13.1962C5.84928 13.4636 6.22932 13.7618 6.61834 13.9891C7.00711 14.2163 7.47619 14.4167 7.99992 14.4167V12.9167C7.85698 12.9167 7.65939 12.8601 7.37512 12.694C7.0911 12.5281 6.79171 12.2965 6.43872 12.0183L5.51009 13.1962ZM10.4897 13.1962C11.426 12.4582 12.6694 11.5788 13.6424 10.4832C14.641 9.35867 15.4166 7.94644 15.4166 6.0914H13.9166C13.9166 7.47831 13.3523 8.55085 12.5208 9.48717C11.6636 10.4524 10.5864 11.21 9.56112 12.0183L10.4897 13.1962ZM15.4166 6.0914C15.4166 4.18982 14.3402 2.53035 12.77 1.8126C11.1525 1.07324 9.15145 1.38917 7.45955 3.14699L8.54028 4.18719C9.84828 2.82823 11.1805 2.73533 12.1464 3.17683C13.1596 3.63995 13.9166 4.75102 13.9166 6.0914H15.4166ZM9.56112 12.0183C9.20813 12.2965 8.90874 12.5281 8.62471 12.694C8.34044 12.8601 8.14285 12.9167 7.99992 12.9167V14.4167C8.52365 14.4167 8.99273 14.2163 9.3815 13.9891C9.77052 13.7618 10.1506 13.4636 10.4897 13.1962L9.56112 12.0183Z" fill="currentColor" /></svg>
-                  Wishlist
-                </Link>
-              </li>
-            </ul>
-            {/* Order now CTA at bottom of nav */}
-            <div className="p-5 border-t border-gray-200">
-              <Link
-                href="/shop-with-sidebar"
-                onClick={() => setNavigationOpen(false)}
-                className="block w-full text-center py-3.5 px-5 rounded-xl font-semibold text-white text-base transition-all hover:opacity-90"
-                style={{ backgroundColor: "var(--gold-crayola)" }}
-              >
-                Order now
-              </Link>
-            </div>
-          </nav>
         </div>
       </div>
 
-      {/* Desktop nav bar: links + Order CTA + Wishlist */}
-      <div className="border-t border-gray-200 hidden xl:block bg-white/50">
-        <div className="max-w-[1170px] mx-auto px-4 sm:px-7.5 xl:px-0">
-          <div className="flex items-center justify-between gap-6">
-            <nav className="flex items-center gap-8 py-4">
+      {/* EXPANDABLE MOBILE SEARCH BAR */}
+      {searchOpen && (
+          <div className="lg:hidden absolute top-full left-0 w-full p-4 bg-white shadow-2xl border-t border-gray-100 animate-slide-down">
+            <form onSubmit={handleSearchSubmit} className="relative">
+                <input
+                    ref={searchInputRef}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    value={searchQuery}
+                    type="text"
+                    placeholder="Search dishes..."
+                className="w-full h-16 pl-14 pr-6 rounded-2xl bg-gray-50 border-2 border-[#16a34a] font-bold text-[15px]"
+                />
+                <div className="absolute left-5 top-1/2 -translate-y-1/2 text-[#16a34a]">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                        <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+                    </svg>
+                </div>
+            </form>
+        </div>
+      )}
+
+      {/* NAVIGATION BAR (Desktop Only) */}
+      <div className={`hidden lg:block transition-all duration-500 overflow-hidden ${stickyMenu ? 'max-h-0 opacity-0 pointer-events-none' : 'max-h-24 opacity-100 border-t border-white/10 bg-white/5 backdrop-blur-sm'}`}>
+        <div className="max-w-[1400px] mx-auto px-12">
+            <nav className="flex items-center justify-center gap-12 py-5">
               {menuData?.map((menuItem, i) =>
                 menuItem.submenu ? (
-                  <Dropdown key={i} menuItem={menuItem} stickyMenu={stickyMenu} />
+                  <div key={i}>
+                    <Dropdown menuItem={menuItem} stickyMenu={stickyMenu} />
+                  </div>
                 ) : (
                   <Link
                     key={i}
                     href={menuItem.path}
-                    className={`relative text-base font-semibold text-dark transition-colors duration-200 py-1 after:absolute after:left-0 after:bottom-0 after:h-0.5 after:w-0 after:bg-[var(--gold-crayola)] after:transition-all after:duration-200 hover:after:w-full ${
-                      pathname === menuItem.path || (menuItem.path === "/shop-with-sidebar" && pathname?.startsWith("/shop")) ? "after:w-full text-[var(--gold-crayola)]" : "hover:text-[var(--gold-crayola)]"
+                    className={`text-sm font-black uppercase tracking-[0.2em] transition-all duration-300 relative py-2 group ${
+                      pathname === menuItem.path || (menuItem.path === "/shop-with-sidebar" && pathname?.startsWith("/shop")) ? "text-[#D4AF37]" : "text-white hover:text-[#D4AF37]"
                     }`}
                   >
                     {menuItem.title}
+                    <span className={`absolute bottom-0 left-0 h-0.5 bg-[#D4AF37] transition-all duration-300 ${pathname === menuItem.path ? 'w-full' : 'w-0 group-hover:w-full'}`}></span>
                   </Link>
                 )
               )}
+              {/* Extra links common in premium restaurants */}
+              <Link href="/wishlist" className="text-sm font-black uppercase tracking-[0.2em] text-white hover:text-[#D4AF37] transition-colors">Wishlist</Link>
             </nav>
-            <div className="flex items-center gap-4">
-              <Link
-                href="/shop-with-sidebar"
-                className="px-5 py-2.5 rounded-lg font-semibold text-sm text-white transition-all duration-200 hover:opacity-90 hover:shadow-md"
-                style={{ backgroundColor: "var(--gold-crayola)" }}
-              >
-                Order now
-              </Link>
-              <Link
-                href="/wishlist"
-                className="flex items-center gap-2 font-medium text-base text-dark transition-colors duration-200 hover:text-[var(--gold-crayola)]"
-              >
-                <svg className="fill-current shrink-0" width="20" height="20" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M5.97441 12.6073L6.43872 12.0183L5.97441 12.6073ZM7.99992 3.66709L7.45955 4.18719C7.60094 4.33408 7.79604 4.41709 7.99992 4.41709C8.2038 4.41709 8.3989 4.33408 8.54028 4.18719L7.99992 3.66709ZM10.0254 12.6073L10.4897 13.1962L10.0254 12.6073ZM6.43872 12.0183C5.41345 11.21 4.33627 10.4524 3.47904 9.48717C2.64752 8.55085 2.08325 7.47831 2.08325 6.0914H0.583252C0.583252 7.94644 1.3588 9.35867 2.35747 10.4832C3.33043 11.5788 4.57383 12.4582 5.51009 13.1962L6.43872 12.0183ZM2.08325 6.0914C2.08325 4.75102 2.84027 3.63995 3.85342 3.17683C4.81929 2.73533 6.15155 2.82823 7.45955 4.18719L8.54028 3.14699C6.84839 1.38917 4.84732 1.07324 3.22983 1.8126C1.65962 2.53035 0.583252 4.18982 0.583252 6.0914H2.08325ZM5.51009 13.1962C5.84928 13.4636 6.22932 13.7618 6.61834 13.9891C7.00711 14.2163 7.47619 14.4167 7.99992 14.4167V12.9167C7.85698 12.9167 7.65939 12.8601 7.37512 12.694C7.0911 12.5281 6.79171 12.2965 6.43872 12.0183L5.51009 13.1962ZM10.4897 13.1962C11.426 12.4582 12.6694 11.5788 13.6424 10.4832C14.641 9.35867 15.4166 7.94644 15.4166 6.0914H13.9166C13.9166 7.47831 13.3523 8.55085 12.5208 9.48717C11.6636 10.4524 10.5864 11.21 9.56112 12.0183L10.4897 13.1962ZM15.4166 6.0914C15.4166 4.18982 14.3402 2.53035 12.77 1.8126C11.1525 1.07324 9.15145 1.38917 7.45955 3.14699L8.54028 4.18719C9.84828 2.82823 11.1805 2.73533 12.1464 3.17683C13.1596 3.63995 13.9166 4.75102 13.9166 6.0914H15.4166ZM9.56112 12.0183C9.20813 12.2965 8.90874 12.5281 8.62471 12.694C8.34044 12.8601 8.14285 12.9167 7.99992 12.9167V14.4167C8.52365 14.4167 8.99273 14.2163 9.3815 13.9891C9.77052 13.7618 10.1506 13.4636 10.4897 13.1962L9.56112 12.0183Z" fill="currentColor" />
-                </svg>
-                Wishlist
-              </Link>
-            </div>
-          </div>
         </div>
       </div>
     </header>
+
+    {/* MOBILE SIDENAV OVERLAY */}
+    <div 
+        className={`fixed inset-0 z-[1000] transition-all duration-500 bg-[#16a34a]/40 backdrop-blur-sm ${navigationOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+        onClick={() => setNavigationOpen(false)}
+    ></div>
+
+    {/* MOBILE SIDENAV CONTENT */}
+    <div className={`fixed top-0 right-0 h-full w-[320px] z-[1001] bg-white shadow-[-20px_0_60px_rgba(0,0,0,0.1)] transition-transform duration-500 ease-out ${navigationOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+        <div className="flex flex-col h-full">
+            <div className="p-8 border-b border-gray-100 flex items-center justify-between">
+                <Image src="/images/Logo-Silver-Lobster-150x150.png" alt="Logo" width={100} height={100} className="h-10 w-auto" />
+                <button onClick={() => setNavigationOpen(false)} className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-[#16a34a]">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                        <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <nav className="flex-1 overflow-y-auto pt-4">
+                <ul className="flex flex-col">
+                    {menuData?.map((menuItem, i) => (
+                        menuItem.submenu ? (
+                            <MobileDropdown key={i} menuItem={menuItem} onClose={() => setNavigationOpen(false)} />
+                        ) : (
+                            <li key={i}>
+                                <Link 
+                                    href={menuItem.path} 
+                                    onClick={() => setNavigationOpen(false)}
+                                    className={`block px-8 py-5 text-xl font-black text-[#16a34a] border-b border-gray-50 transition-all ${pathname === menuItem.path ? 'bg-gray-50 text-[#D4AF37]' : 'hover:bg-gray-50'}`}
+                                    style={{ fontFamily: 'var(--fontFamily-forum)' }}
+                                >
+                                    {menuItem.title}
+                                </Link>
+                            </li>
+                        )
+                    ))}
+                    <li>
+                        <Link 
+                            href="/wishlist" 
+                            onClick={() => setNavigationOpen(false)}
+                            className="block px-8 py-5 text-xl font-black text-[#16a34a] border-b border-gray-50 hover:bg-gray-50 transition-all"
+                            style={{ fontFamily: 'var(--fontFamily-forum)' }}
+                        >
+                            My Wishlist
+                        </Link>
+                    </li>
+                </ul>
+            </nav>
+
+            <div className="p-8 bg-gray-50">
+                <Link 
+                    href="/shop-with-sidebar" 
+                    onClick={() => setNavigationOpen(false)}
+                    className="block w-full py-5 rounded-2xl bg-[#D4AF37] text-white text-center font-black uppercase tracking-widest text-xs shadow-xl shadow-[#D4AF37]/20"
+                >
+                    Order Now
+                </Link>
+            </div>
+        </div>
+    </div>
     </>
   );
 };

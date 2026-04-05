@@ -8,7 +8,8 @@ import SpecialDish from '@/components/SpecialDish';
 import BranchSelector from '@/components/BranchSelector';
 import Menu from '@/components/Menu';
 import Testimonials from '@/components/Testimonials';
-import Features from '@/components/Features';
+import Promotions from '@/components/Promotions';
+import Recommended from '@/components/Recommended';
 import Events from '@/components/Events';
 import Footer from '@/components/Footer';
 import CartSidebar from '@/components/CartSidebar';
@@ -29,8 +30,9 @@ export default function Home() {
           <About />
           <SpecialDish />
           <Menu />
+          <Promotions />
+          <Recommended />
           <Testimonials />
-          <Features />
           <Events />
         </article>
       </main>

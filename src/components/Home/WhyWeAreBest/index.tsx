@@ -49,77 +49,73 @@ const features = [
 
 const WhyWeAreBest = () => {
   return (
-    <section className="overflow-hidden py-20 sm:py-28 lg:py-32 bg-gray-2">
+    <section className="overflow-hidden py-16 sm:py-24" style={{ backgroundColor: '#f8f9fa' }}>
       <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0">
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 lg:gap-12 items-center">
           {/* Left: image */}
           <div className="lg:col-span-3 relative flex justify-center">
             <AnimatedWrapper animation="fade-in-up" delay={0}>
-              <div className="relative w-full rounded-2xl overflow-hidden bg-gray-100 shadow-lg min-h-[320px] flex items-center justify-center">
+              <div className="relative w-full rounded-3xl overflow-hidden bg-gray-100 shadow-lg min-h-[320px] flex items-center justify-center">
                 <Image
                   src="/images/Healthy-Burgers-1.png"
-                  alt="Ghanaian food — jollof, waakye, banku and more. Authentic taste of Ghana."
+                  alt="Ghanaian food — jollof, waakye, banku and more"
                   width={600}
                   height={500}
                   className="w-full h-auto object-contain"
                   sizes="(max-width: 1024px) 100vw, 55vw"
                   priority
                 />
-                <div className="absolute top-4 left-4 flex items-center gap-2 px-3 py-2 rounded-full bg-white/95 text-gray-800 font-medium shadow-sm">
-                  <span className="flex items-center gap-1 text-amber-700">
-                    <svg className="w-4 h-4 text-amber-500 fill-amber-500" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
-                    4.9 — Loved in Ghana
-                  </span>
+                <div className="absolute top-4 left-4 flex items-center gap-2 px-3 py-2 rounded-full bg-white/95 text-gray-800 font-semibold shadow-sm text-sm" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+                  <svg className="w-4 h-4 text-amber-500 fill-amber-500" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
+                  4.9 — Loved in Ghana
                 </div>
               </div>
             </AnimatedWrapper>
           </div>
 
           {/* Right: content */}
-          <div className="lg:col-span-2 max-w-4xl">
-          <AnimatedWrapper animation="fade-in-up" delay={100}>
-            <h2 className="font-bold text-4xl sm:text-5xl xl:text-6xl 2xl:text-7xl text-dark mb-6 sm:mb-8" style={{ fontFamily: "var(--fontFamily-forum)" }}>
-              Authentic Ghanaian Food in Town
-            </h2>
-            <p className="text-dark-4 text-xl sm:text-2xl lg:text-3xl mb-10 sm:mb-12 leading-relaxed max-w-3xl">
-              Real taste of Ghana — jollof, waakye, banku, and more. We're proud to serve our community and bring the best of African flavours to your door. Akwaaba — you're welcome here.
-            </p>
-          </AnimatedWrapper>
+          <div className="lg:col-span-2">
+            <AnimatedWrapper animation="fade-in-up" delay={100}>
+              <h2 className="font-extrabold text-3xl sm:text-4xl xl:text-5xl text-gray-900 mb-5 sm:mb-7 leading-tight" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+                Authentic Ghanaian Food in Town
+              </h2>
+              <p className="text-gray-500 text-base sm:text-lg mb-8 sm:mb-10 leading-relaxed">
+                Real taste of Ghana — jollof, waakye, banku, and more. We&apos;re proud to serve our community and bring the best of African flavours to your door.
+              </p>
+            </AnimatedWrapper>
 
-          <ul className="space-y-8 sm:space-y-10 mb-10 sm:mb-14">
-            {features.map((feature, index) => {
-              const Icon = feature.icon;
-              return (
-                <li key={index}>
-                  <AnimatedWrapper animation="fade-in-up" delay={100 + index * 150}>
-                    <div className="flex gap-5 sm:gap-6 items-start">
-                      <div
-                        className="flex items-center justify-center w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex-shrink-0 text-white"
-                        style={{ backgroundColor: "#dc2626" }}
-                      >
-                        <Icon className="w-10 h-10 sm:w-12 sm:h-12" />
+            <ul className="space-y-6 sm:space-y-8 mb-8 sm:mb-10">
+              {features.map((feature, index) => {
+                const Icon = feature.icon;
+                return (
+                  <li key={index}>
+                    <AnimatedWrapper animation="fade-in-up" delay={100 + index * 150}>
+                      <div className="flex gap-4 sm:gap-5 items-start">
+                        <div className="flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex-shrink-0 text-white"
+                          style={{ background: 'linear-gradient(135deg, #16a34a, #15803d)' }}>
+                          <Icon className="w-7 h-7 sm:w-8 sm:h-8" />
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-lg sm:text-xl text-gray-900 mb-1" style={{ fontFamily: "'Montserrat', sans-serif" }}>{feature.title}</h3>
+                          <p className="text-gray-500 text-sm sm:text-base leading-relaxed">{feature.description}</p>
+                        </div>
                       </div>
-                      <div>
-                        <h3 className="font-semibold text-2xl sm:text-3xl lg:text-4xl text-dark mb-2 sm:mb-3">{feature.title}</h3>
-                        <p className="text-dark-4 text-lg sm:text-xl lg:text-2xl leading-relaxed">{feature.description}</p>
-                      </div>
-                    </div>
-                  </AnimatedWrapper>
-                </li>
-              );
-            })}
-          </ul>
+                    </AnimatedWrapper>
+                  </li>
+                );
+              })}
+            </ul>
 
-          <AnimatedWrapper animation="fade-in-up" delay={550}>
-            <Link
-              href="/shop-with-sidebar"
-              className="inline-flex items-center gap-3 font-semibold text-white text-xl sm:text-2xl py-5 px-12 sm:py-6 sm:px-14 rounded-2xl ease-out duration-200 hover:shadow-lg hover:opacity-95 transition-all"
-              style={{ backgroundColor: "#166534" }}
-            >
-              Order Now
-              <svg className="w-7 h-7 sm:w-8 sm:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-            </Link>
-          </AnimatedWrapper>
+            <AnimatedWrapper animation="fade-in-up" delay={550}>
+              <Link
+                href="/shop-with-sidebar"
+                className="inline-flex items-center gap-2 font-bold text-sm tracking-wide uppercase text-white py-4 px-10 rounded-full ease-out duration-300 hover:shadow-lg hover:-translate-y-0.5 transition-all"
+                style={{ background: 'linear-gradient(135deg, #4ade80, #16a34a)', fontFamily: "'Montserrat', sans-serif" }}
+              >
+                Order Now
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" /></svg>
+              </Link>
+            </AnimatedWrapper>
           </div>
         </div>
       </div>

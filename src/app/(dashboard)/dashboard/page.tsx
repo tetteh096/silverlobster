@@ -277,130 +277,141 @@ export default function DashboardPage() {
 
   return (
     <>
-      <div className="mb-6">
-        <h1 className="text-2xl font-semibold text-gray-800">Transactions</h1>
-        <p className="text-gray-500 text-sm mt-1">Search and filter orders, then use pagination to browse.</p>
+      {/* PAGE HEADER */}
+      <div className="mb-8">
+        <p className="text-xs font-black uppercase tracking-[0.25em] text-[#D4AF37] mb-1">Admin Panel</p>
+        <h1 className="text-4xl font-black text-[#16a34a] uppercase tracking-tight">Transactions</h1>
+        <p className="text-gray-500 text-sm mt-1 font-medium">Search, filter and manage all incoming orders.</p>
       </div>
 
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
-        <div className="flex-1 min-w-[200px]">
-          <label className="block text-xs font-medium text-gray-500 mb-1">Search</label>
-          <input
-            type="text"
-            value={searchRef}
-            onChange={(e) => { setSearchRef(e.target.value); setPage(1); }}
-            placeholder="Ref, branch, or customer name..."
-            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-gray-500 mb-1">From date</label>
-          <input
-            type="date"
-            value={dateFrom}
-            onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
-            className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-gray-500 mb-1">To date</label>
-          <input
-            type="date"
-            value={dateTo}
-            onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
-            className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
-          />
-        </div>
-        <div className="flex items-center gap-4">
-          <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={hangingOnly}
-              onChange={(e) => setHangingOnly(e.target.checked)}
-              className="rounded border-gray-400 text-amber-600 focus:ring-amber-500"
-            />
-            Failed to post only
-          </label>
-          <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-600">Per page</label>
-            <select
-              value={pageSize}
-              onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
-              className="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
-            >
-              {PAGE_SIZE_OPTIONS.map((n) => (
-                <option key={n} value={n}>{n}</option>
-              ))}
-            </select>
+      {/* STATS STRIP */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+        {[
+          { label: "Total", value: transactions.length, color: "#16a34a", bg: "#EFF1F8" },
+          { label: "Posted", value: transactions.filter(t => t.firebase_posted).length, color: "#166534", bg: "#dcfce7" },
+          { label: "Pending", value: transactions.filter(t => t.status === "pending_payment").length, color: "#854d0e", bg: "#fef9c3" },
+          { label: "Failed", value: transactions.filter(t => !t.firebase_posted && t.status !== "pending_payment").length, color: "#991b1b", bg: "#fee2e2" },
+        ].map(s => (
+          <div key={s.label} className="rounded-2xl p-5 shadow-sm border border-white" style={{ backgroundColor: s.bg }}>
+            <span className="text-[10px] font-black uppercase tracking-widest block mb-1" style={{ color: s.color, opacity: 0.7 }}>{s.label}</span>
+            <span className="text-3xl font-black" style={{ color: s.color }}>{s.value}</span>
           </div>
-          <button
-            type="button"
-            onClick={handleExportCSV}
-            disabled={filtered.length === 0}
-            className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            Export CSV
-          </button>
+        ))}
+      </div>
+
+      {/* FILTER BAR */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
+          <div className="flex-1 min-w-[200px]">
+            <label className="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">Search</label>
+            <div className="relative">
+              <svg className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}/></svg>
+              <input
+                type="text"
+                value={searchRef}
+                onChange={(e) => { setSearchRef(e.target.value); setPage(1); }}
+                placeholder="Ref, branch, or customer name..."
+                className="w-full rounded-xl border border-gray-200 bg-gray-50 pl-10 pr-4 py-3 text-sm text-gray-800 placeholder-gray-400 focus:border-[#16a34a] focus:outline-none focus:ring-2 focus:ring-[#16a34a]/10 font-medium"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">From date</label>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
+              className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-800 focus:border-[#16a34a] focus:outline-none focus:ring-2 focus:ring-[#16a34a]/10 font-medium"
+            />
+          </div>
+          <div>
+            <label className="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">To date</label>
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
+              className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-800 focus:border-[#16a34a] focus:outline-none focus:ring-2 focus:ring-[#16a34a]/10 font-medium"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 cursor-pointer bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm font-bold text-gray-600 hover:border-[#16a34a] transition-colors">
+              <input
+                type="checkbox"
+                checked={hangingOnly}
+                onChange={(e) => setHangingOnly(e.target.checked)}
+                className="rounded border-gray-300 text-[#D4AF37] focus:ring-[#D4AF37]"
+              />
+              Failed only
+            </label>
+            <div className="flex items-center gap-2">
+              <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Per page</label>
+              <select
+                value={pageSize}
+                onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+                className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-3 text-sm text-gray-800 focus:border-[#16a34a] focus:outline-none font-bold"
+              >
+                {PAGE_SIZE_OPTIONS.map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+            </div>
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              disabled={filtered.length === 0}
+              className="flex items-center gap-2 rounded-xl border-2 border-[#16a34a] bg-[#16a34a] px-5 py-3 text-sm font-black text-white uppercase tracking-widest hover:bg-[#15803d] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              Export CSV
+            </button>
+          </div>
         </div>
       </div>
 
       {error && (
-        <div className="mb-6 p-4 rounded-lg bg-red-50 border border-red-200 text-red-700">
+        <div className="mb-6 p-5 rounded-2xl bg-red-50 border-2 border-red-200 text-red-700 font-bold flex items-center gap-3">
+          <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-20">
+        <div className="flex items-center justify-center py-32">
           <div className="text-center">
-            <div
-              className="inline-block w-10 h-10 border-2 rounded-full animate-spin mb-4"
-              style={{ borderColor: "var(--gold-crayola)", borderTopColor: "transparent" }}
-            />
-            <p className="text-dark-4">Loading transactions…</p>
+            <div className="inline-block w-14 h-14 border-4 border-[#16a34a] border-t-[#D4AF37] rounded-full animate-spin mb-6" />
+            <p className="text-[#16a34a] font-black uppercase tracking-widest text-sm">Loading transactions…</p>
           </div>
         </div>
       ) : transactions.length === 0 ? (
-        <div className="rounded-2xl border border-gray-200 bg-white p-12 text-center shadow-sm">
-          <p className="text-gray-500 text-lg">No transactions found.</p>
+        <div className="rounded-2xl border-2 border-dashed border-gray-200 bg-white p-16 text-center">
+          <svg className="w-14 h-14 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <p className="text-gray-400 font-black uppercase tracking-widest text-sm">No transactions found.</p>
           {hangingOnly && (
-            <button
-              type="button"
-              onClick={() => setHangingOnly(false)}
-              className="mt-4 text-amber-600 hover:underline font-medium"
-            >
-              Show all transactions
-            </button>
+            <button type="button" onClick={() => setHangingOnly(false)} className="mt-4 text-[#D4AF37] font-black uppercase tracking-widest text-xs hover:underline">Show all transactions</button>
           )}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-gray-200 bg-white p-12 text-center shadow-sm">
-          <p className="text-gray-500 text-lg">No transactions match your filters.</p>
-          <button
-            type="button"
-            onClick={() => { setSearchRef(""); setDateFrom(""); setDateTo(""); setPage(1); }}
-            className="mt-4 text-amber-600 hover:underline font-medium"
-          >
-            Clear filters
-          </button>
+        <div className="rounded-2xl border-2 border-dashed border-gray-200 bg-white p-16 text-center">
+          <svg className="w-14 h-14 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}/></svg>
+          <p className="text-gray-400 font-black uppercase tracking-widest text-sm mb-4">No transactions match your filters.</p>
+          <button type="button" onClick={() => { setSearchRef(""); setDateFrom(""); setDateTo(""); setPage(1); }} className="px-6 py-3 rounded-xl bg-[#16a34a] text-white font-black uppercase tracking-widest text-xs">Clear filters</button>
         </div>
       ) : (
-        <div className="rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <div className="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px]" style={{ tableLayout: "auto" }}>
               <thead>
-                <tr className="border-b border-gray-200 bg-gray-50/80">
-                  <th className="text-left py-4 px-5 font-semibold text-gray-700 w-12">#</th>
-                  <th className="text-left py-4 px-5 font-semibold text-gray-700">Branch</th>
-                  <th className="text-left py-4 px-5 font-semibold text-gray-700">Date</th>
-                  <th className="text-left py-4 px-5 font-semibold text-gray-700 min-w-[220px]">Order</th>
-                  <th className="text-left py-4 px-5 font-semibold text-gray-700">Customer</th>
-                  <th className="text-left py-4 px-5 font-semibold text-gray-700">Amount</th>
-                  <th className="text-left py-4 px-5 font-semibold text-gray-700">Status</th>
-                  <th className="text-left py-4 px-5 font-semibold text-gray-700">Actions</th>
+                <tr className="border-b-2 border-gray-100 bg-[#16a34a]">
+                  <th className="text-left py-4 px-5 text-[10px] font-black uppercase tracking-widest text-white/60 w-12">#</th>
+                  <th className="text-left py-4 px-5 text-[10px] font-black uppercase tracking-widest text-white/60">Branch</th>
+                  <th className="text-left py-4 px-5 text-[10px] font-black uppercase tracking-widest text-white/60">Date</th>
+                  <th className="text-left py-4 px-5 text-[10px] font-black uppercase tracking-widest text-white/60 min-w-[220px]">Order</th>
+                  <th className="text-left py-4 px-5 text-[10px] font-black uppercase tracking-widest text-white/60">Customer</th>
+                  <th className="text-left py-4 px-5 text-[10px] font-black uppercase tracking-widest text-white/60">Amount</th>
+                  <th className="text-left py-4 px-5 text-[10px] font-black uppercase tracking-widest text-white/60">Status</th>
+                  <th className="text-left py-4 px-5 text-[10px] font-black uppercase tracking-widest text-white/60">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -412,32 +423,32 @@ export default function DashboardPage() {
                   return (
                     <tr
                       key={tx.paymentReference}
-                      className="border-b border-gray-100 hover:bg-gray-50/70 transition-colors"
+                      className="border-b border-gray-50 hover:bg-[#F5F7FF] transition-colors group"
                     >
-                      <td className="py-4 px-5 text-gray-500 font-medium tabular-nums">{rowNum}</td>
-                      <td className="py-4 px-5 text-gray-800 font-medium" title={`Ref: ${txId}`}>
+                      <td className="py-4 px-5 text-gray-400 font-black text-xs tabular-nums">{rowNum}</td>
+                      <td className="py-4 px-5 font-black text-[#16a34a] text-sm" title={`Ref: ${txId}`}>
                         {formatBranchName(tx.storeID || "")}
                       </td>
-                      <td className="py-4 px-5 text-gray-800 whitespace-nowrap">{formatDate(tx.createdAt)}</td>
-                      <td className="py-4 px-5 text-gray-800 text-sm min-w-[220px] max-w-[320px]" title={getOrderName(tx)}>
+                      <td className="py-4 px-5 text-gray-500 font-bold text-sm whitespace-nowrap">{formatDate(tx.createdAt)}</td>
+                      <td className="py-4 px-5 text-gray-700 font-medium text-sm min-w-[220px] max-w-[300px]" title={getOrderName(tx)}>
                         {getOrderName(tx)}
                       </td>
-                      <td className="py-4 px-5 text-gray-800">{tx.formData?.customerName || "—"}</td>
-                      <td className="py-4 px-5 font-semibold text-gray-800">
+                      <td className="py-4 px-5 font-bold text-gray-800 text-sm">{tx.formData?.customerName || "—"}</td>
+                      <td className="py-4 px-5 font-black text-[#16a34a]">
                         GHC {typeof tx.paymentAmount === "number" ? tx.paymentAmount.toFixed(2) : tx.paymentAmount}
                       </td>
                       <td className="py-4 px-5">
                         {isPosted ? (
-                          <span className="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium" style={{ backgroundColor: "#dcfce7", color: "#166534" }}>
-                            Posted
+                          <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-black uppercase tracking-widest" style={{ backgroundColor: "#dcfce7", color: "#166534" }}>
+                            <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block"></span>Posted
                           </span>
                         ) : isPending ? (
-                          <span className="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium" style={{ backgroundColor: "#fef9c3", color: "#854d0e" }}>
-                            Pending payment
+                          <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-black uppercase tracking-widest" style={{ backgroundColor: "#fef9c3", color: "#854d0e" }}>
+                            <span className="w-1.5 h-1.5 rounded-full bg-yellow-500 inline-block animate-pulse"></span>Pending
                           </span>
                         ) : (
-                          <span className="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium" style={{ backgroundColor: "#fee2e2", color: "#991b1b" }}>
-                            Failed to post
+                          <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-black uppercase tracking-widest" style={{ backgroundColor: "#fee2e2", color: "#991b1b" }}>
+                            <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block"></span>Failed
                           </span>
                         )}
                       </td>
@@ -446,23 +457,23 @@ export default function DashboardPage() {
                           <button
                             type="button"
                             onClick={() => setOpenMenuId(openMenuId === txId ? null : txId)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 shadow-sm"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border-2 border-[#16a34a]/20 bg-white text-xs font-black uppercase tracking-widest text-[#16a34a] hover:border-[#16a34a] hover:bg-[#16a34a] hover:text-white transition-all shadow-sm"
                           >
                             Actions
-                            <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                               <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
                             </svg>
                           </button>
                           {openMenuId === txId && (
                             <div
-                              className="absolute right-0 z-50 mt-1 w-48 rounded-md shadow-lg bg-white ring-1 ring-black/5 divide-y divide-gray-100 focus:outline-none"
+                              className="absolute right-0 z-50 mt-2 w-52 rounded-2xl shadow-xl bg-white border border-gray-100 overflow-hidden"
                               onMouseLeave={() => setOpenMenuId(null)}
                             >
-                              <div className="py-1">
+                              <div className="p-1">
                                 <button
                                   type="button"
                                   onClick={() => { setSelected(tx); setOpenMenuId(null); }}
-                                  className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                                  className="w-full text-left px-4 py-3 text-sm font-bold text-[#16a34a] hover:bg-gray-50 rounded-xl"
                                 >
                                   View details
                                 </button>
@@ -471,8 +482,8 @@ export default function DashboardPage() {
                                     type="button"
                                     onClick={() => { handlePostToFirebase(tx.paymentReference); setOpenMenuId(null); }}
                                     disabled={posting === tx.paymentReference}
-                                    className="w-full text-left px-4 py-2 text-sm disabled:opacity-50"
-                                    style={{ color: "var(--gold-crayola)" }}
+                                    className="w-full text-left px-4 py-3 text-sm font-bold hover:bg-gray-50 rounded-xl disabled:opacity-50"
+                                    style={{ color: "#854d0e" }}
                                   >
                                     {posting === tx.paymentReference ? "Posting…" : "Post to Firebase"}
                                   </button>
@@ -482,33 +493,32 @@ export default function DashboardPage() {
                                     <button
                                       type="button"
                                       onClick={() => { setConfirmingPending(tx); setManualRef(""); setManualReason("payment_confirmed_dashboard"); setOpenMenuId(null); }}
-                                      className="w-full text-left px-4 py-2 text-sm"
-                                      style={{ color: "var(--gold-crayola)" }}
+                                      className="w-full text-left px-4 py-3 text-sm font-bold hover:bg-gray-50 rounded-xl"
+                                      style={{ color: "#854d0e" }}
                                     >
                                       Confirm payment
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => { setConfirmingPending(tx); setManualRef(""); setManualReason("payment_confirmed_dashboard"); setOpenMenuId(null); }}
-                                      className="w-full text-left px-4 py-2 text-sm"
-                                      style={{ color: "#16a34a" }}
+                                      className="w-full text-left px-4 py-3 text-sm font-bold hover:bg-gray-50 rounded-xl"
+                                      style={{ color: "#166534" }}
                                     >
                                       Confirm &amp; post
                                     </button>
                                   </>
                                 )}
                               </div>
-                              <div className="py-1">
+                              <div className="border-t border-gray-100 p-1">
                                 <button
                                   type="button"
                                   onClick={() => { handleDelete(tx); setOpenMenuId(null); }}
                                   disabled={deleting === txId}
-                                  className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
+                                  className="w-full text-left px-4 py-3 text-sm font-bold text-red-600 hover:bg-red-50 rounded-xl disabled:opacity-50"
                                 >
                                   {deleting === txId ? "Deleting…" : "Delete"}
                                 </button>
                               </div>
-
                             </div>
                           )}
                         </div>
@@ -519,188 +529,171 @@ export default function DashboardPage() {
               </tbody>
             </table>
           </div>
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-4 border-t border-gray-100 bg-gray-50/50">
-            <p className="text-sm text-gray-600">
-              Showing <span className="font-medium text-gray-800">{totalFiltered === 0 ? 0 : start + 1}</span>
-              –<span className="font-medium text-gray-800">{Math.min(start + pageSize, totalFiltered)}</span>
-              {" "}of <span className="font-medium text-gray-800">{totalFiltered}</span>
-              {totalFiltered !== transactions.length && ` (filtered from ${transactions.length})`}
+          {/* PAGINATION */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-6 py-5 border-t border-gray-100 bg-gray-50/50">
+            <p className="text-sm font-bold text-gray-400">
+              Showing <span className="text-[#16a34a] font-black">{totalFiltered === 0 ? 0 : start + 1}</span>
+              {" – "}<span className="text-[#16a34a] font-black">{Math.min(start + pageSize, totalFiltered)}</span>
+              {" of "}<span className="text-[#16a34a] font-black">{totalFiltered}</span>
+              {totalFiltered !== transactions.length && <span className="text-gray-400"> (filtered from {transactions.length})</span>}
             </p>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => goToPage(1)}
-                disabled={currentPage <= 1}
-                className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-              >
-                First
-              </button>
-              <button
-                type="button"
-                onClick={() => goToPage(currentPage - 1)}
-                disabled={currentPage <= 1}
-                className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-              >
-                Previous
-              </button>
-              <span className="px-2 text-sm text-gray-600">
-                Page <span className="font-medium text-gray-800">{currentPage}</span> of <span className="font-medium text-gray-800">{totalPages}</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => goToPage(currentPage + 1)}
-                disabled={currentPage >= totalPages}
-                className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-              >
-                Next
-              </button>
-              <button
-                type="button"
-                onClick={() => goToPage(totalPages)}
-                disabled={currentPage >= totalPages}
-                className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-              >
-                Last
-              </button>
+              {[
+                { label: "«", action: () => goToPage(1), disabled: currentPage <= 1 },
+                { label: "‹", action: () => goToPage(currentPage - 1), disabled: currentPage <= 1 },
+                { label: "›", action: () => goToPage(currentPage + 1), disabled: currentPage >= totalPages },
+                { label: "»", action: () => goToPage(totalPages), disabled: currentPage >= totalPages },
+              ].map((b, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={b.action}
+                  disabled={b.disabled}
+                  className="w-10 h-10 rounded-xl border-2 border-gray-200 bg-white font-black text-[#16a34a] text-lg hover:border-[#16a34a] hover:bg-[#16a34a] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                >
+                  {b.label}
+                </button>
+              ))}
+              <div className="px-4 py-2 rounded-xl bg-[#16a34a] text-white text-sm font-black">
+                {currentPage} / {totalPages}
+              </div>
             </div>
           </div>
         </div>
       )}
 
+      {/* TRANSACTION DETAIL MODAL */}
       {selected && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-md"
           onClick={() => setSelected(null)}
           role="dialog"
           aria-modal="true"
-          aria-label="Transaction details"
         >
           <div
-            className="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+            className="bg-white rounded-[32px] shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between rounded-t-2xl">
-              <h2 className="text-xl font-semibold text-dark">Transaction details</h2>
+            {/* Modal Header */}
+            <div className="sticky top-0 bg-[#16a34a] rounded-t-[32px] px-8 py-6 flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-widest text-white/50 mb-1">Order Record</p>
+                <h2 className="text-xl font-black text-white uppercase tracking-tight">Transaction Details</h2>
+              </div>
               <button
                 type="button"
                 onClick={() => setSelected(null)}
-                className="p-2 rounded-full hover:bg-gray-100 text-dark-4"
-                aria-label="Close"
+                className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-colors"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
-            <div className="p-6 space-y-6">
-              <section>
-                <h3 className="text-sm font-semibold text-dark-4 uppercase tracking-wider mb-2">Order</h3>
-                <p className="text-dark font-medium">{getOrderName(selected)}</p>
-              </section>
-              <section>
-                <h3 className="text-sm font-semibold text-dark-4 uppercase tracking-wider mb-2">Transaction ID</h3>
-                <p className="font-mono text-dark break-all">{selected._id?.toString() || selected.paymentReference}</p>
-                <p className="text-sm text-dark-4 mt-1">Paystack reference: {selected.paymentReference}</p>
-              </section>
-
-              <section>
-                <h3 className="text-sm font-semibold text-dark-4 uppercase tracking-wider mb-2">Paystack / Payment</h3>
-                <ul className="space-y-1 text-dark">
-                  <li>Amount: GHC {typeof selected.paymentAmount === "number" ? selected.paymentAmount.toFixed(2) : selected.paymentAmount}</li>
-                  <li>Original amount: GHC {typeof selected.originalAmount === "number" ? selected.originalAmount.toFixed(2) : selected.originalAmount}</li>
-                  <li>Voucher discount: GHC {typeof selected.voucherDiscount === "number" ? selected.voucherDiscount.toFixed(2) : selected.voucherDiscount}</li>
-                  <li>Payment type: {selected.paymentType}</li>
-                  {selected.promoCode && <li>Promo: {selected.promoCode} {selected.promoName && `(${selected.promoName})`}</li>}
-                  <li>Status: {selected.firebase_posted ? "Posted to Firebase" : "Not posted"}</li>
-                  {selected.firebase_error && (
-                    <li className="text-red-600 text-sm mt-2">Error: {selected.firebase_error}</li>
-                  )}
-                </ul>
-              </section>
-
-              <section>
-                <h3 className="text-sm font-semibold text-dark-4 uppercase tracking-wider mb-2">Order / Customer</h3>
-                <ul className="space-y-1 text-dark">
-                  <li>Name: {selected.formData?.customerName}</li>
-                  <li>Phone: {selected.formData?.phone}</li>
-                  <li>Email: {selected.formData?.email}</li>
-                  <li>Location: {selected.formData?.location}</li>
-                  <li>Order type: {selected.formData?.orderType}</li>
-                  {selected.formData?.deliveryNotes && <li>Notes: {selected.formData.deliveryNotes}</li>}
-                  <li>Store ID: {selected.storeID}</li>
-                </ul>
-              </section>
-
-              {/* GPS Location Section */}
-              {(selected.formData?.gpsLatitude && selected.formData?.gpsLongitude) && (
-                <section>
-                  <h3 className="text-sm font-semibold text-dark-4 uppercase tracking-wider mb-2">GPS Location</h3>
-                  <div className="text-dark">
-                    {Number(selected.formData.gpsLatitude).toFixed(6)}, {Number(selected.formData.gpsLongitude).toFixed(6)}
-                  </div>
-                </section>
-              )}
-
-              <section>
-                <h3 className="text-sm font-semibold text-dark-4 uppercase tracking-wider mb-2">Items</h3>
-                <ul className="space-y-2">
+            <div className="p-8 space-y-6">
+              {/* Items */}
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3">Items Ordered</p>
+                <div className="rounded-2xl border border-gray-100 overflow-hidden">
                   {(selected.cartItems || []).map((item, i) => (
-                    <li key={i} className="flex justify-between text-dark border-b border-gray-100 pb-2">
-                      <span>
-                        {item.title} × {item.quantity}
+                    <div key={i} className="flex justify-between items-center px-5 py-4 border-b border-gray-50 last:border-0 hover:bg-gray-50">
+                      <div>
+                        <span className="font-black text-[#16a34a] text-sm block">{item.title} <span className="text-gray-400">× {item.quantity}</span></span>
                         {(item.selectedExtras || []).length > 0 && (
-                          <span className="text-dark-4 text-sm ml-1">
-                            ({item.selectedExtras!.map((e) => e.name).join(", ")})
-                          </span>
+                          <span className="text-xs text-gray-400 font-medium">{item.selectedExtras!.map((e) => e.name).join(", ")}</span>
                         )}
-                      </span>
-                      <span className="font-medium">
+                      </div>
+                      <span className="font-black text-[#16a34a] text-sm">
                         GHC {((item.discountedPrice + (item.selectedExtras || []).reduce((s, e) => s + (e.price || 0), 0)) * item.quantity).toFixed(2)}
                       </span>
-                    </li>
+                    </div>
                   ))}
-                </ul>
-              </section>
+                  <div className="flex justify-between items-center px-5 py-4 bg-[#16a34a]">
+                    <span className="font-black text-white/60 text-[10px] uppercase tracking-widest">Total Paid</span>
+                    <span className="font-black text-white text-lg">GHC {typeof selected.paymentAmount === "number" ? selected.paymentAmount.toFixed(2) : selected.paymentAmount}</span>
+                  </div>
+                </div>
+              </div>
 
-              <div className="pt-4 border-t flex flex-col sm:flex-row gap-3">
+              {/* Two column info */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="rounded-2xl bg-gray-50 p-5 border border-gray-100">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3">Customer</p>
+                  <ul className="space-y-1.5 text-sm">
+                    <li className="font-black text-[#16a34a]">{selected.formData?.customerName || "—"}</li>
+                    <li className="text-gray-500">{selected.formData?.phone || "—"}</li>
+                    <li className="text-gray-500">{selected.formData?.email || "—"}</li>
+                    <li className="text-gray-500 capitalize">{selected.formData?.orderType || "—"}</li>
+                    {selected.formData?.location && <li className="text-gray-500 text-xs leading-snug">{selected.formData.location}</li>}
+                    {selected.formData?.deliveryNotes && <li className="text-gray-500 italic text-xs">{selected.formData.deliveryNotes}</li>}
+                  </ul>
+                </div>
+                <div className="rounded-2xl bg-gray-50 p-5 border border-gray-100">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3">Payment</p>
+                  <ul className="space-y-1.5 text-sm">
+                    <li><span className="text-gray-400">Type:</span> <span className="font-bold text-[#16a34a]">{selected.paymentType || "—"}</span></li>
+                    <li><span className="text-gray-400">Original:</span> <span className="font-bold text-[#16a34a]">GHC {typeof selected.originalAmount === "number" ? selected.originalAmount.toFixed(2) : selected.originalAmount}</span></li>
+                    {(selected.voucherDiscount ?? 0) > 0 && <li><span className="text-gray-400">Discount:</span> <span className="font-bold text-green-600">−GHC {typeof selected.voucherDiscount === "number" ? selected.voucherDiscount.toFixed(2) : selected.voucherDiscount}</span></li>}
+                    {selected.promoCode && <li><span className="text-gray-400">Promo:</span> <span className="font-bold text-[#16a34a]">{selected.promoCode}</span></li>}
+                    <li><span className="text-gray-400">Status:</span> <span className={`font-black ${selected.firebase_posted ? "text-green-600" : "text-red-600"}`}>{selected.firebase_posted ? "Posted ✓" : "Not posted"}</span></li>
+                    {selected.firebase_error && <li className="text-red-500 text-xs">{selected.firebase_error}</li>}
+                  </ul>
+                </div>
+              </div>
+
+              {/* IDs */}
+              <div className="rounded-2xl bg-gray-50 p-5 border border-gray-100">
+                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">Transaction ID</p>
+                <p className="font-mono text-xs text-[#16a34a] break-all">{selected._id?.toString() || selected.paymentReference}</p>
+                <p className="font-mono text-xs text-gray-400 mt-1 break-all">Ref: {selected.paymentReference}</p>
+              </div>
+
+              {/* GPS */}
+              {(selected.formData?.gpsLatitude && selected.formData?.gpsLongitude) && (
+                <div className="rounded-2xl bg-gray-50 p-5 border border-gray-100">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">GPS</p>
+                  <p className="font-mono text-sm text-[#16a34a]">{Number(selected.formData.gpsLatitude).toFixed(6)}, {Number(selected.formData.gpsLongitude).toFixed(6)}</p>
+                </div>
+              )}
+
+              {/* Action buttons */}
+              <div className="pt-2 flex flex-col sm:flex-row gap-3">
                 {selected.status === "paid" && !selected.firebase_posted && (
                   <button
                     type="button"
                     onClick={() => handlePostToFirebase(selected.paymentReference)}
                     disabled={posting === selected.paymentReference}
-                    className="flex-1 py-3 rounded-lg font-semibold text-white disabled:opacity-50 transition-opacity"
-                    style={{ backgroundColor: "var(--gold-crayola)", color: "var(--black)" }}
+                    className="flex-1 py-4 rounded-2xl font-black text-white text-sm uppercase tracking-widest disabled:opacity-50 transition-all hover:-translate-y-0.5"
+                    style={{ backgroundColor: "#854d0e" }}
                   >
                     {posting === selected.paymentReference ? "Posting…" : "Post to Firebase"}
                   </button>
                 )}
                 {selected.status === "pending_payment" && (
-                  <div className="flex gap-2">
+                  <>
                     <button
                       type="button"
                       onClick={() => { setSelected(null); setConfirmingPending(selected); setManualRef(""); setManualReason("payment_confirmed_dashboard"); }}
-                      className="flex-1 py-3 rounded-lg font-semibold disabled:opacity-50 transition-opacity border-2"
-                      style={{ borderColor: "var(--gold-crayola)", color: "var(--gold-crayola)", background: "transparent" }}
+                      className="flex-1 py-4 rounded-2xl font-black text-sm uppercase tracking-widest border-2 border-[#16a34a] text-[#16a34a] hover:bg-[#16a34a] hover:text-white transition-all"
                     >
                       Confirm payment
                     </button>
                     <button
                       type="button"
                       onClick={() => { setSelected(null); setConfirmingPending(selected); setManualRef(""); setManualReason("payment_confirmed_dashboard"); }}
-                      className="flex-1 py-3 rounded-lg font-semibold text-white transition-opacity"
-                      style={{ backgroundColor: "var(--gold-crayola)", color: "var(--black)" }}
+                      className="flex-1 py-4 rounded-2xl font-black text-sm uppercase tracking-widest bg-[#16a34a] text-white hover:bg-[#15803d] transition-all"
                     >
                       Confirm &amp; post
                     </button>
-                  </div>
+                  </>
                 )}
                 <button
                   type="button"
                   onClick={() => handleDelete(selected)}
                   disabled={deleting !== null}
-                  className="py-3 px-6 rounded-lg font-semibold bg-red-100 text-red-700 hover:bg-red-200 disabled:opacity-50 transition-colors"
+                  className="py-4 px-6 rounded-2xl font-black text-sm uppercase tracking-widest bg-red-50 text-red-600 hover:bg-red-100 disabled:opacity-50 transition-all border-2 border-red-100"
                 >
-                  {deleting ? "Deleting…" : "Delete transaction"}
+                  {deleting ? "Deleting…" : "Delete"}
                 </button>
               </div>
             </div>
@@ -708,78 +701,81 @@ export default function DashboardPage() {
         </div>
       )}
 
+      {/* CONFIRM PAYMENT MODAL */}
       {confirmingPending && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-md"
           onClick={() => !manualPosting && setConfirmingPending(null)}
           role="dialog"
           aria-modal="true"
-          aria-label="Confirm payment and post"
         >
           <div
-            className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6"
+            className="bg-white rounded-[32px] shadow-2xl max-w-md w-full overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-xl font-semibold text-gray-800 mb-2">Confirm payment</h2>
-            <p className="text-sm text-gray-500 mb-4">
-              Enter the Paystack reference after verifying payment. Then choose:
-              <br /><span className="font-medium text-gray-700">Confirm only</span> — marks as paid, stays on dashboard (kitchen not notified).
-              <br /><span className="font-medium text-gray-700">Confirm &amp; post</span> — marks as paid and sends to kitchen immediately.
-            </p>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Paystack transaction / reference ID *</label>
-                <input
-                  type="text"
-                  value={manualRef}
-                  onChange={(e) => setManualRef(e.target.value)}
-                  placeholder="e.g. PSK_xxxx... or full reference from Paystack"
-                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
-                  disabled={manualPosting}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Reason *</label>
-                <select
-                  value={manualReason}
-                  onChange={(e) => setManualReason(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
-                  disabled={manualPosting}
-                >
-                  <option value="payment_confirmed_dashboard">Payment confirmed (Paystack dashboard)</option>
-                  <option value="payment_confirmed_email">Payment confirmed (customer email)</option>
-                  <option value="payment_confirmed_customer">Payment confirmed (customer)</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
+            <div className="bg-[#16a34a] px-8 py-6">
+              <p className="text-[10px] font-black uppercase tracking-widest text-white/50 mb-1">Manual Action</p>
+              <h2 className="text-xl font-black text-white uppercase">Confirm Payment</h2>
             </div>
-            <div className="mt-6 flex gap-3">
-              <button
-                type="button"
-                onClick={() => handleManualConfirmOnly()}
-                disabled={manualPosting || manualRef.trim().length < 5}
-                className="flex-1 py-3 rounded-lg font-semibold disabled:opacity-50 border-2"
-                style={{ borderColor: "var(--gold-crayola)", color: "var(--gold-crayola)", background: "transparent" }}
-              >
-                {manualPosting ? "Saving…" : "Confirm only"}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleManualConfirmAndPost()}
-                disabled={manualPosting || manualRef.trim().length < 5}
-                className="flex-1 py-3 rounded-lg font-semibold text-white disabled:opacity-50"
-                style={{ backgroundColor: "var(--gold-crayola)", color: "var(--black)" }}
-              >
-                {manualPosting ? "Posting…" : "Confirm & post"}
-              </button>
-              <button
-                type="button"
-                onClick={() => !manualPosting && setConfirmingPending(null)}
-                disabled={manualPosting}
-                className="py-3 px-4 rounded-lg font-semibold border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-              >
-                Cancel
-              </button>
+            <div className="p-8">
+              <p className="text-sm text-gray-500 font-medium mb-6 leading-relaxed">
+                Enter the Paystack reference after verifying payment in the Paystack dashboard.
+                <br /><span className="font-bold text-[#16a34a]">Confirm only</span> — marks as paid, kitchen not notified.
+                <br /><span className="font-bold text-[#16a34a]">Confirm &amp; post</span> — marks paid and sends to kitchen.
+              </p>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">Paystack Reference *</label>
+                  <input
+                    type="text"
+                    value={manualRef}
+                    onChange={(e) => setManualRef(e.target.value)}
+                    placeholder="e.g. PSK_xxxx or full Paystack reference"
+                    className="w-full rounded-xl border-2 border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-800 placeholder-gray-400 focus:border-[#16a34a] focus:outline-none font-medium"
+                    disabled={manualPosting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">Reason *</label>
+                  <select
+                    value={manualReason}
+                    onChange={(e) => setManualReason(e.target.value)}
+                    className="w-full rounded-xl border-2 border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-800 focus:border-[#16a34a] focus:outline-none font-bold"
+                    disabled={manualPosting}
+                  >
+                    <option value="payment_confirmed_dashboard">Confirmed via Paystack dashboard</option>
+                    <option value="payment_confirmed_email">Confirmed via customer email</option>
+                    <option value="payment_confirmed_customer">Confirmed by customer</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+              </div>
+              <div className="mt-6 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleManualConfirmOnly()}
+                  disabled={manualPosting || manualRef.trim().length < 5}
+                  className="flex-1 py-4 rounded-2xl font-black text-sm uppercase tracking-widest border-2 border-[#16a34a] text-[#16a34a] hover:bg-[#16a34a] hover:text-white disabled:opacity-40 transition-all"
+                >
+                  {manualPosting ? "Saving…" : "Confirm only"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleManualConfirmAndPost()}
+                  disabled={manualPosting || manualRef.trim().length < 5}
+                  className="flex-1 py-4 rounded-2xl font-black text-sm uppercase tracking-widest bg-[#16a34a] text-white hover:bg-[#15803d] disabled:opacity-40 transition-all"
+                >
+                  {manualPosting ? "Posting…" : "Confirm & post"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => !manualPosting && setConfirmingPending(null)}
+                  disabled={manualPosting}
+                  className="py-4 px-5 rounded-2xl font-black text-sm border-2 border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-40"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
           </div>
         </div>

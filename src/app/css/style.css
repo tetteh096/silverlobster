@@ -264,7 +264,7 @@
     }
     
     /* Prevent fixed elements from causing layout issues */
-    header {
+    .app-header {
       position: fixed !important;
       left: 0 !important;
       right: 0 !important;
@@ -458,24 +458,22 @@ input[type='search']::-webkit-search-results-decoration {
   #HEADER
 \*-----------------------------------*/
 
-header {
-  background-color: var(--eerie-black-1);
+.app-header {
   color: var(--black);
   transition: var(--transition-1);
 }
 
-header.shadow {
-  background-color: var(--eerie-black-1);
+.app-header.shadow {
   box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
   border-bottom: 1px solid var(--black-alpha-15);
 }
 
 /* Navigation link hover underline */
-header .group {
+.app-header nav .group {
   position: relative;
 }
 
-header .group::before {
+.app-header nav .group::before {
   content: '';
   position: absolute;
   left: 0;
@@ -487,7 +485,7 @@ header .group::before {
   transition: var(--transition-1);
 }
 
-header .group:hover::before {
+.app-header nav .group:hover::before {
   width: 100%;
 }
 

@@ -1,4 +1,4 @@
-import Home from "@/components/Home";
+import Home2 from "@/components/Home2";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <>
-      <Home />
+      <Home2 />
     </>
   );
 }

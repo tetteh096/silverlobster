@@ -2,6 +2,8 @@
 import React, { use, useEffect, useState } from "react";
 import Breadcrumb from "../Common/Breadcrumb";
 import Image from "next/image";
+import { useCartModalContext } from "@/app/context/CartSidebarModalContext";
+import { toast } from "react-hot-toast";
 import { useAppSelector, useAppDispatch } from "@/redux/store";
 import { useBranch } from "@/app/context/BranchContext";
 import { useSearchParams } from "next/navigation";
@@ -20,117 +22,59 @@ const ShopDetails = () => {
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(false);
   const [apiProduct, setApiProduct] = useState<any>(null);
-  const [menuItem, setMenuItem] = useState<MenuItem | null>(null); // Store full MenuItem with attributes
-  const [selectedExtras, setSelectedExtras] = useState<SelectedExtra[]>([]); // Track selected extras
-  const [validationError, setValidationError] = useState<string>(''); // Track validation errors
+  const [menuItem, setMenuItem] = useState<MenuItem | null>(null);
+  const [selectedExtras, setSelectedExtras] = useState<SelectedExtra[]>([]);
+  const [validationError, setValidationError] = useState<string>('');
   const dispatch = useAppDispatch();
+  const { openCartModal } = useCartModalContext();
 
   const [activeTab, setActiveTab] = useState("tabOne");
+  const [isAdding, setIsAdding] = useState(false);
+  const [flyPos, setFlyPos] = useState({ x: 0, y: 0 });
 
   const tabs = [
-    {
-      id: "tabOne",
-      title: "Description",
-    },
-    {
-      id: "tabTwo",
-      title: "Additional Information",
-    },
-    {
-      id: "tabThree",
-      title: "Reviews",
-    },
+    { id: "tabOne", title: "Description" },
+    { id: "tabTwo", title: "Additional Information" },
+    { id: "tabThree", title: "Reviews" },
   ];
 
-  // Fetch product from API if productId is in URL
   useEffect(() => {
     async function fetchProduct() {
-      if (!productIdFromUrl) {
-        console.log('⚠️ No product ID in URL');
-        return;
-      }
-      
-      if (!selectedBranch) {
-        console.log('⚠️ No branch selected');
-        return;
-      }
-
+      if (!productIdFromUrl) return;
+      if (!selectedBranch) return;
       try {
         setLoading(true);
-        console.log(`🔍 Fetching product ${productIdFromUrl} from branch ${selectedBranch.id}`);
         const response = await fetch(`/api/menu?storeID=${selectedBranch.id}`);
         const data = await response.json();
-
         if (data.success && data.menu) {
-          console.log(`✅ Menu loaded: ${data.menu.length} items`);
-          console.log(`🔍 Looking for product ID: ${productIdFromUrl} (type: ${typeof productIdFromUrl})`);
-          
-          // Find the MenuItem (with attributes) first - try both string and number matching
           const foundMenuItem = data.menu.find((item: MenuItem) => {
             const itemIdStr = item.id.toString();
             const itemIdNum = parseInt(item.id);
             const urlIdNum = parseInt(productIdFromUrl || '');
             return itemIdStr === productIdFromUrl || itemIdNum === urlIdNum || itemIdStr === urlIdNum.toString();
           });
-          
-          console.log(`📦 Found MenuItem:`, foundMenuItem ? `Yes - ${foundMenuItem.name}` : 'No');
-          
-          if (foundMenuItem) {
-            setMenuItem(foundMenuItem);
-            console.log('✅ MenuItem set:', foundMenuItem.name);
-          }
-          
-          // Also get transformed product for display - try both string and number matching
+          if (foundMenuItem) setMenuItem(foundMenuItem);
+
           const transformedProducts = transformMenuItemsToProducts(data.menu);
           const foundProduct = transformedProducts.find((p: any) => {
             const pIdStr = p.id.toString();
             const urlIdNum = parseInt(productIdFromUrl || '');
             return pIdStr === productIdFromUrl || p.id === urlIdNum || pIdStr === urlIdNum.toString();
           });
-          
-          console.log(`📦 Found transformed product:`, foundProduct ? `Yes - ${foundProduct.title}` : 'No');
-          
-          if (foundProduct) {
-            console.log('✅ Product found:', foundProduct.title);
-            setApiProduct(foundProduct);
-          } else {
-            console.error('❌ Product not found!');
-            console.log('Available product IDs (first 10):', transformedProducts.slice(0, 10).map((p: any) => ({ id: p.id, title: p.title })));
-            console.log('Looking for:', productIdFromUrl);
-          }
-        } else {
-          console.error('❌ Failed to load menu:', data);
+          if (foundProduct) setApiProduct(foundProduct);
         }
       } catch (error) {
-        console.error('❌ Error fetching product:', error);
+        console.error('Error fetching product:', error);
       } finally {
         setLoading(false);
       }
     }
-
     fetchProduct();
   }, [productIdFromUrl, selectedBranch]);
 
   const alreadyExist = localStorage.getItem("productDetails");
-  const productFromStorage = useAppSelector(
-    (state) => state.productDetailsReducer.value
-  );
-
-  // Use API product if available, otherwise use Redux/localStorage
+  const productFromStorage = useAppSelector((state) => state.productDetailsReducer.value);
   const product = apiProduct || (alreadyExist ? JSON.parse(alreadyExist) : productFromStorage);
-  
-  // Debug logging
-  useEffect(() => {
-    console.log('🔍 ShopDetails State:', {
-      productIdFromUrl,
-      selectedBranch: selectedBranch?.id,
-      loading,
-      hasApiProduct: !!apiProduct,
-      hasMenuItem: !!menuItem,
-      productTitle: product?.title,
-      productId: product?.id
-    });
-  }, [productIdFromUrl, selectedBranch, loading, apiProduct, menuItem, product]);
 
   useEffect(() => {
     if (product && product.title) {
@@ -138,16 +82,11 @@ const ShopDetails = () => {
     }
   }, [product]);
 
-
-  // Handle extra selection
   const handleExtraToggle = (extra: any, attributeIndex: number, optionIndex?: number, isRadio: boolean = false) => {
     setSelectedExtras(prev => {
-      // Check if this extra is already selected
       const existingIndex = prev.findIndex(
         e => e.attributeIndex === attributeIndex && e.optionIndex === optionIndex
       );
-
-      // Compute price and name (needed for "included vs priced" logic)
       const extraPrice = typeof extra === 'object'
         ? (extra.priceChange !== undefined && extra.priceChange !== null ? Number(extra.priceChange) : (parseFloat(extra.price) || 0))
         : 0;
@@ -157,43 +96,25 @@ const ShopDetails = () => {
 
       let newExtras;
       if (existingIndex >= 0) {
-        // Remove if already selected (toggle off)
         newExtras = prev.filter((_, idx) => idx !== existingIndex);
       } else {
-        // When adding a new selection:
         let filteredPrev: typeof prev;
         if (isRadio) {
-          // All options free (e.g. Plate/Pack): only one choice per attribute
           filteredPrev = prev.filter(e => e.attributeIndex !== attributeIndex);
         } else {
-          // Attribute has priced options (e.g. Protein): only ONE included allowed, MULTIPLE priced allowed
           if (extraPrice === 0) {
-            // New selection is "included" — remove any other included selection in this attribute
             filteredPrev = prev.filter(e => !(e.attributeIndex === attributeIndex && e.price === 0));
           } else {
-            // New selection is priced — allow multiple, don't remove others
             filteredPrev = prev;
           }
         }
-
-        newExtras = [...filteredPrev, {
-          name: extraName,
-          price: extraPrice,
-          attributeIndex,
-          optionIndex,
-        }];
+        newExtras = [...filteredPrev, { name: extraName, price: extraPrice, attributeIndex, optionIndex }];
       }
-
-      // Clear validation error when user makes a selection
-      if (validationError) {
-        setValidationError('');
-      }
-
+      if (validationError) setValidationError('');
       return newExtras;
     });
   };
 
-  // Calculate total price including extras
   const calculateTotalPrice = () => {
     if (!product) return 0;
     const basePrice = product.price || product.discountedPrice || 0;
@@ -201,114 +122,89 @@ const ShopDetails = () => {
     return (basePrice + extrasTotal) * quantity;
   };
 
-  // Check if all required options/extras are selected
   const validateRequiredOptions = (): boolean => {
-    if (!menuItem?.attributes || menuItem.attributes.length === 0) {
-      return true; // No options required
-    }
-
-    // Check if all attributes have at least one option selected
+    if (!menuItem?.attributes || menuItem.attributes.length === 0) return true;
     for (let attributeIndex = 0; attributeIndex < menuItem.attributes.length; attributeIndex++) {
-      const hasSelection = selectedExtras.some(
-        extra => extra.attributeIndex === attributeIndex
-      );
-      
-      if (!hasSelection) {
-        return false; // This attribute has no selection
-      }
+      const hasSelection = selectedExtras.some(extra => extra.attributeIndex === attributeIndex);
+      if (!hasSelection) return false;
     }
-
-    return true; // All attributes have selections
+    return true;
   };
 
-  // Handle add to cart
-  const handleAddToCart = () => {
+  const handleAddToCart = (e: React.MouseEvent) => {
     if (!product) return;
     
-    // Check if product is out of stock
+    setFlyPos({ x: e.clientX, y: e.clientY });
+    
     const quantityAvailable = product.quantityAvailable || 0;
     if (quantityAvailable <= 0) {
-      setValidationError('This item is currently out of stock.');
+      toast.error('This item is currently out of stock.');
       return;
     }
-
-    // Check if requested quantity exceeds available quantity
     if (quantity > quantityAvailable) {
-      setValidationError(`Only ${quantityAvailable} item(s) available. Please reduce the quantity.`);
+      setValidationError(`Only ${quantityAvailable} item(s) available.`);
       return;
     }
-    
-    // Validate that all required options/extras are selected
     if (!validateRequiredOptions()) {
       setValidationError('Please select all required options before adding to cart.');
-      // Scroll to the options section
       setTimeout(() => {
         const optionsSection = document.querySelector('[data-options-section]');
-        if (optionsSection) {
-          optionsSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
+        if (optionsSection) optionsSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 100);
       return;
     }
-
-    // Clear any previous validation errors
+    
     setValidationError('');
+    setIsAdding(true);
+    setTimeout(() => setIsAdding(false), 1000);
+
+    dispatch(addItemToCart({
+      id: product.id,
+      title: product.title,
+      price: product.price,
+      discountedPrice: product.price,
+      quantity: quantity,
+      imgs: product.imgs,
+      selectedExtras: selectedExtras.length > 0 ? selectedExtras : undefined,
+    }));
     
-    dispatch(
-      addItemToCart({
-        id: product.id,
-        title: product.title,
-        price: product.price,
-        discountedPrice: product.price, // Use base price
-        quantity: quantity,
-        imgs: product.imgs,
-        selectedExtras: selectedExtras.length > 0 ? selectedExtras : undefined,
-      })
-    );
-    
-    // Show success message or notification
-    alert(`Added ${quantity} ${product.title}${selectedExtras.length > 0 ? ' with extras' : ''} to cart!`);
+    toast.success(`${quantity} × ${product.title} added to cart!`, {
+      style: { borderRadius: '12px', background: '#16a34a', color: '#fff', fontWeight: 'bold', fontSize: '14px' },
+      iconTheme: { primary: '#D4AF37', secondary: '#fff' },
+    });
   };
 
-  // Show loading state
   if (loading) {
     return (
       <>
         <Breadcrumb title={"Shop Details"} pages={["shop details"]} />
-        <section className="overflow-hidden relative pb-20 pt-5 lg:pt-20 xl:pt-28">
-          <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0">
-            <div className="text-center py-20">
-              <p className="text-dark">Loading product details...</p>
-            </div>
+        <section className="py-20">
+          <div className="max-w-[1170px] w-full mx-auto px-4 text-center">
+            <p className="text-dark text-lg">Loading product details...</p>
           </div>
         </section>
       </>
     );
   }
 
-  // Show error/not found state
   if (!loading && (!product || !product.title || product.title === "")) {
     return (
       <>
         <Breadcrumb title={"Shop Details"} pages={["shop details"]} />
-        <section className="overflow-hidden relative pb-20 pt-5 lg:pt-20 xl:pt-28">
-          <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0">
-            <div className="text-center py-20">
-              <p className="text-dark mb-4">
-                {!selectedBranch 
-                  ? "Please select a branch first" 
-                  : productIdFromUrl 
-                    ? `Product not found (ID: ${productIdFromUrl})` 
-                    : "No product selected"}
-              </p>
-              {!selectedBranch ? (
-                <p className="text-dark-4 mb-4">Use the branch selector in the header to choose a branch</p>
-              ) : (
-                <Link href="/shop-with-sidebar" className="text-blue hover:underline">
-                  Return to shop
-                </Link>
-              )}
-            </div>
+        <section className="py-20">
+          <div className="max-w-[1170px] w-full mx-auto px-4 text-center">
+            <p className="text-dark mb-4">
+              {!selectedBranch
+                ? "Please select a branch first"
+                : productIdFromUrl
+                  ? `Product not found (ID: ${productIdFromUrl})`
+                  : "No product selected"}
+            </p>
+            {!selectedBranch ? (
+              <p className="text-dark-4 mb-4">Use the branch selector in the header to choose a branch</p>
+            ) : (
+              <Link href="/shop-with-sidebar" className="text-blue hover:underline">Return to shop</Link>
+            )}
           </div>
         </section>
       </>
@@ -321,818 +217,440 @@ const ShopDetails = () => {
 
       {product && product.title ? (
         <>
-          <section className="overflow-hidden relative pb-20 pt-5 lg:pt-20 xl:pt-28">
-            <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0">
-              <div className="flex flex-col lg:flex-row gap-7.5 xl:gap-17.5">
-                <div className="lg:max-w-[570px] w-full">
-                  <div className="lg:min-h-[512px] rounded-lg shadow-1 bg-gray-2 p-4 sm:p-7.5 relative flex items-center justify-center">
+          {/* ===== PREMIUM PRODUCT DETAIL ===== */}
+          <section className="py-10 lg:py-16 bg-white">
+            <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-8 xl:px-16">
+              <div className="flex flex-col lg:flex-row gap-10 xl:gap-20">
+
+                {/* LEFT: IMAGE */}
+                <div className="w-full lg:w-[45%] flex-shrink-0">
+                  <div
+                    className="w-full aspect-square rounded-3xl shadow-xl flex items-center justify-center overflow-hidden relative"
+                    style={{ background: "#F9FAFB", border: "1px solid #E5E7EB" }}
+                  >
                     {product.imgs?.previews?.[previewImg] ? (
                       <Image
                         src={product.imgs.previews[previewImg]}
                         alt={product.title}
-                        width={500}
-                        height={500}
-                        className="object-contain"
+                        fill
+                        className="object-contain p-8"
                       />
                     ) : (
-                      <div className="flex items-center justify-center w-full h-full">
-                        <div className="text-center">
-                          <svg className="w-24 h-24 mx-auto text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                          </svg>
-                          <p className="text-gray-500">No image available</p>
-                        </div>
+                      <div className="flex flex-col items-center justify-center gap-4">
+                        <svg className="w-32 h-32" style={{ color: "#9CA3AF" }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        <span className="text-xl font-medium" style={{ color: "#6B7280" }}>No image available</span>
+                      </div>
+                    )}
+                    {product?.quantityAvailable !== undefined && product.quantityAvailable <= 0 && (
+                      <div className="absolute top-5 left-5 bg-red text-white font-black text-sm uppercase tracking-widest px-4 py-2 rounded-full shadow-lg">
+                        SOLD OUT
                       </div>
                     )}
                   </div>
 
-                  {/* ?  &apos;border-blue &apos; :  &apos;border-transparent&apos; */}
-                  <div className="flex flex-wrap sm:flex-nowrap gap-4.5 mt-6">
-                    {product.imgs?.thumbnails.map((item, key) => (
-                      <button
-                        onClick={() => setPreviewImg(key)}
-                        key={key}
-                        className={`flex items-center justify-center w-15 sm:w-25 h-15 sm:h-25 overflow-hidden rounded-lg bg-gray-2 shadow-1 ease-out duration-200 border-2 hover:border-blue ${key === previewImg
-                          ? "border-blue"
-                          : "border-transparent"
-                          }`}
-                      >
-                        <Image
-                          width={50}
-                          height={50}
-                          src={item}
-                          alt="thumbnail"
-                        />
-                      </button>
-                    ))}
-                  </div>
+                  {product.imgs?.thumbnails && product.imgs.thumbnails.length > 0 && (
+                    <div className="flex gap-3 mt-5 flex-wrap">
+                      {product.imgs.thumbnails.map((thumb: string, key: number) => (
+                        <button
+                          key={key}
+                          onClick={() => setPreviewImg(key)}
+                          className="w-20 h-20 rounded-2xl overflow-hidden border-2 transition-all duration-200 flex-shrink-0"
+                          style={key === previewImg
+                            ? { borderColor: "#16a34a", boxShadow: "0 4px 12px rgba(22,163,74,0.2)", transform: "scale(1.05)" }
+                            : { borderColor: "#E5E7EB" }
+                          }
+                        >
+                          <Image src={thumb} alt={`thumbnail ${key + 1}`} width={80} height={80} className="object-cover w-full h-full" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
-                {/* <!-- product content --> */}
-                <div className="max-w-[539px] w-full">
-                  <div className="flex items-center justify-between mb-3">
-                    <h2 className="font-semibold text-xl sm:text-2xl xl:text-custom-3 text-dark">
+                {/* RIGHT: INFO */}
+                <div className="flex-1 flex flex-col gap-6">
+
+                  {/* Title */}
+                  <div>
+                    <span className="text-sm font-bold text-yellow uppercase tracking-[0.3em] block mb-2">Authentic Taste</span>
+                    <h1 className="text-4xl sm:text-5xl font-black text-dark leading-tight tracking-tight mb-4">
                       {product.title}
-                    </h2>
+                    </h1>
+                    {product?.quantityAvailable !== undefined && product.quantityAvailable > 0 ? (
+                      <span
+                        className="inline-flex items-center gap-2 font-bold text-sm px-4 py-2 rounded-full"
+                        style={{ background: "#DAF8E6", color: "#1A8245", border: "1px solid #82E6AC" }}
+                      >
+                        <span className="w-2.5 h-2.5 rounded-full animate-pulse inline-block" style={{ background: "#22AD5C" }}></span>
+                        In Stock
+                      </span>
+                    ) : (
+                      <span
+                        className="inline-flex items-center gap-2 font-bold text-sm px-4 py-2 rounded-full"
+                        style={{ background: "#FEF3F3", color: "#E10E0E", border: "1px solid #FBC0C0" }}
+                      >
+                        <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: "#D4AF37" }}></span>
+                        Out of Stock
+                      </span>
+                    )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-5.5 mb-4.5">
-                    <div className="flex items-center gap-2.5">
-                      {/* <!-- stars --> */}
-                      <div className="flex items-center gap-1">
-                        <svg
-                          className="fill-[#FFA645]"
-                          width="18"
-                          height="18"
-                          viewBox="0 0 18 18"
-                          fill="none"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <g clipPath="url(#clip0_375_9172)">
-                            <path
-                              d="M16.7906 6.72187L11.7 5.93438L9.39377 1.09688C9.22502 0.759375 8.77502 0.759375 8.60627 1.09688L6.30002 5.9625L1.23752 6.72187C0.871891 6.77812 0.731266 7.25625 1.01252 7.50938L4.69689 11.3063L3.82502 16.6219C3.76877 16.9875 4.13439 17.2969 4.47189 17.0719L9.05627 14.5687L13.6125 17.0719C13.9219 17.2406 14.3156 16.9594 14.2313 16.6219L13.3594 11.3063L17.0438 7.50938C17.2688 7.25625 17.1563 6.77812 16.7906 6.72187Z"
-                              fill=""
-                            />
-                          </g>
-                          <defs>
-                            <clipPath id="clip0_375_9172">
-                              <rect width="18" height="18" fill="white" />
-                            </clipPath>
-                          </defs>
-                        </svg>
-
-                        <svg
-                          className="fill-[#FFA645]"
-                          width="18"
-                          height="18"
-                          viewBox="0 0 18 18"
-                          fill="none"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <g clipPath="url(#clip0_375_9172)">
-                            <path
-                              d="M16.7906 6.72187L11.7 5.93438L9.39377 1.09688C9.22502 0.759375 8.77502 0.759375 8.60627 1.09688L6.30002 5.9625L1.23752 6.72187C0.871891 6.77812 0.731266 7.25625 1.01252 7.50938L4.69689 11.3063L3.82502 16.6219C3.76877 16.9875 4.13439 17.2969 4.47189 17.0719L9.05627 14.5687L13.6125 17.0719C13.9219 17.2406 14.3156 16.9594 14.2313 16.6219L13.3594 11.3063L17.0438 7.50938C17.2688 7.25625 17.1563 6.77812 16.7906 6.72187Z"
-                              fill=""
-                            />
-                          </g>
-                          <defs>
-                            <clipPath id="clip0_375_9172">
-                              <rect width="18" height="18" fill="white" />
-                            </clipPath>
-                          </defs>
-                        </svg>
-
-                        <svg
-                          className="fill-[#FFA645]"
-                          width="18"
-                          height="18"
-                          viewBox="0 0 18 18"
-                          fill="none"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <g clipPath="url(#clip0_375_9172)">
-                            <path
-                              d="M16.7906 6.72187L11.7 5.93438L9.39377 1.09688C9.22502 0.759375 8.77502 0.759375 8.60627 1.09688L6.30002 5.9625L1.23752 6.72187C0.871891 6.77812 0.731266 7.25625 1.01252 7.50938L4.69689 11.3063L3.82502 16.6219C3.76877 16.9875 4.13439 17.2969 4.47189 17.0719L9.05627 14.5687L13.6125 17.0719C13.9219 17.2406 14.3156 16.9594 14.2313 16.6219L13.3594 11.3063L17.0438 7.50938C17.2688 7.25625 17.1563 6.77812 16.7906 6.72187Z"
-                              fill=""
-                            />
-                          </g>
-                          <defs>
-                            <clipPath id="clip0_375_9172">
-                              <rect width="18" height="18" fill="white" />
-                            </clipPath>
-                          </defs>
-                        </svg>
-
-                        <svg
-                          className="fill-[#FFA645]"
-                          width="18"
-                          height="18"
-                          viewBox="0 0 18 18"
-                          fill="none"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <g clipPath="url(#clip0_375_9172)">
-                            <path
-                              d="M16.7906 6.72187L11.7 5.93438L9.39377 1.09688C9.22502 0.759375 8.77502 0.759375 8.60627 1.09688L6.30002 5.9625L1.23752 6.72187C0.871891 6.77812 0.731266 7.25625 1.01252 7.50938L4.69689 11.3063L3.82502 16.6219C3.76877 16.9875 4.13439 17.2969 4.47189 17.0719L9.05627 14.5687L13.6125 17.0719C13.9219 17.2406 14.3156 16.9594 14.2313 16.6219L13.3594 11.3063L17.0438 7.50938C17.2688 7.25625 17.1563 6.77812 16.7906 6.72187Z"
-                              fill=""
-                            />
-                          </g>
-                          <defs>
-                            <clipPath id="clip0_375_9172">
-                              <rect width="18" height="18" fill="white" />
-                            </clipPath>
-                          </defs>
-                        </svg>
-
-                        <svg
-                          className="fill-[#FFA645]"
-                          width="18"
-                          height="18"
-                          viewBox="0 0 18 18"
-                          fill="none"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <g clipPath="url(#clip0_375_9172)">
-                            <path
-                              d="M16.7906 6.72187L11.7 5.93438L9.39377 1.09688C9.22502 0.759375 8.77502 0.759375 8.60627 1.09688L6.30002 5.9625L1.23752 6.72187C0.871891 6.77812 0.731266 7.25625 1.01252 7.50938L4.69689 11.3063L3.82502 16.6219C3.76877 16.9875 4.13439 17.2969 4.47189 17.0719L9.05627 14.5687L13.6125 17.0719C13.9219 17.2406 14.3156 16.9594 14.2313 16.6219L13.3594 11.3063L17.0438 7.50938C17.2688 7.25625 17.1563 6.77812 16.7906 6.72187Z"
-                              fill=""
-                            />
-                          </g>
-                          <defs>
-                            <clipPath id="clip0_375_9172">
-                              <rect width="18" height="18" fill="white" />
-                            </clipPath>
-                          </defs>
-                        </svg>
+                  {/* Price Card */}
+                  <div
+                    className="rounded-3xl p-6"
+                    style={{ background: "linear-gradient(135deg, #16a34a 0%, #374151 100%)" }}
+                  >
+                    <div className="flex items-end justify-between flex-wrap gap-4">
+                      <div>
+                        <p className="text-sm font-medium uppercase tracking-widest mb-1" style={{ color: "#9CA3AF" }}>Price</p>
+                        <p className="text-5xl font-black tracking-tight" style={{ color: "#ffffff" }}>
+                          GHC {product.price?.toFixed(2)}
+                        </p>
                       </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      {(product?.quantityAvailable !== undefined && product.quantityAvailable > 0) ? (
-                        <>
-                          <svg
-                            width="20"
-                            height="20"
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                          >
-                            <g clipPath="url(#clip0_375_9221)">
-                              <path
-                                d="M10 0.5625C4.78125 0.5625 0.5625 4.78125 0.5625 10C0.5625 15.2188 4.78125 19.4688 10 19.4688C15.2188 19.4688 19.4688 15.2188 19.4688 10C19.4688 4.78125 15.2188 0.5625 10 0.5625ZM10 18.0625C5.5625 18.0625 1.96875 14.4375 1.96875 10C1.96875 5.5625 5.5625 1.96875 10 1.96875C14.4375 1.96875 18.0625 5.59375 18.0625 10.0312C18.0625 14.4375 14.4375 18.0625 10 18.0625Z"
-                                fill="#22AD5C"
-                              />
-                              <path
-                                d="M12.6875 7.09374L8.9688 10.7187L7.2813 9.06249C7.00005 8.78124 6.56255 8.81249 6.2813 9.06249C6.00005 9.34374 6.0313 9.78124 6.2813 10.0625L8.2813 12C8.4688 12.1875 8.7188 12.2812 8.9688 12.2812C9.2188 12.2812 9.4688 12.1875 9.6563 12L13.6875 8.12499C13.9688 7.84374 13.9688 7.40624 13.6875 7.12499C13.4063 6.84374 12.9688 6.84374 12.6875 7.09374Z"
-                                fill="#22AD5C"
-                              />
-                            </g>
-                            <defs>
-                              <clipPath id="clip0_375_9221">
-                                <rect width="20" height="20" fill="white" />
-                              </clipPath>
-                            </defs>
-                          </svg>
-                          <span className="text-green"> In Stock </span>
-                        </>
-                      ) : (
-                        <>
-                          <svg
-                            width="20"
-                            height="20"
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                          >
-                            <circle cx="10" cy="10" r="9" stroke="#DC2626" strokeWidth="2"/>
-                            <path d="M7 7L13 13M13 7L7 13" stroke="#DC2626" strokeWidth="2" strokeLinecap="round"/>
-                          </svg>
-                          <span className="text-red"> Out of Stock </span>
-                        </>
+                      {menuItem?.attributes && menuItem.attributes.length > 0 && selectedExtras.length > 0 && (
+                        <div className="text-right">
+                          <p className="text-sm font-medium mb-1" style={{ color: "#9CA3AF" }}>Selected Extras</p>
+                          <p className="text-2xl font-bold text-yellow">
+                            +GHC {selectedExtras.reduce((sum, e) => sum + e.price, 0).toFixed(2)}
+                          </p>
+                        </div>
                       )}
                     </div>
-                  </div>
-
-                  <h3 className="font-medium text-custom-1 mb-4.5">
-                    <span className="text-sm sm:text-base text-dark">
-                      Base Price: GHC {product.price.toFixed(2)}
-                    </span>
-                    {menuItem?.attributes && menuItem.attributes.length > 0 && (
-                      <div className="mt-2">
-                        <span className="text-sm text-dark">
-                          Extras: GHC {selectedExtras.reduce((sum, e) => sum + e.price, 0).toFixed(2)}
-                        </span>
-                      </div>
-                    )}
-                    <div className="mt-2">
-                      <span className="text-lg font-semibold text-blue">
-                        Total: GHC {calculateTotalPrice().toFixed(2)}
+                    <div
+                      className="mt-4 pt-4 flex items-center justify-between"
+                      style={{ borderTop: "1px solid rgba(255,255,255,0.15)" }}
+                    >
+                      <span className="font-medium" style={{ color: "#D1D5DB" }}>
+                        Total ({quantity} item{quantity > 1 ? 's' : ''})
+                      </span>
+                      <span className="text-3xl font-black" style={{ color: "#ffffff" }}>
+                        GHC {calculateTotalPrice().toFixed(2)}
                       </span>
                     </div>
-                  </h3>
+                  </div>
 
-                  <ul className="flex flex-col gap-2">
-                    <li className="flex items-center gap-2.5">
-                      <svg
-                        width="20"
-                        height="20"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <path
-                          d="M13.3589 8.35863C13.603 8.11455 13.603 7.71882 13.3589 7.47475C13.1149 7.23067 12.7191 7.23067 12.4751 7.47475L8.75033 11.1995L7.5256 9.97474C7.28152 9.73067 6.8858 9.73067 6.64172 9.97474C6.39764 10.2188 6.39764 10.6146 6.64172 10.8586L8.30838 12.5253C8.55246 12.7694 8.94819 12.7694 9.19227 12.5253L13.3589 8.35863Z"
-                          fill="#3C50E0"
-                        />
-                        <path
-                          fillRule="evenodd"
-                          clipRule="evenodd"
-                          d="M10.0003 1.04169C5.05277 1.04169 1.04199 5.05247 1.04199 10C1.04199 14.9476 5.05277 18.9584 10.0003 18.9584C14.9479 18.9584 18.9587 14.9476 18.9587 10C18.9587 5.05247 14.9479 1.04169 10.0003 1.04169ZM2.29199 10C2.29199 5.74283 5.74313 2.29169 10.0003 2.29169C14.2575 2.29169 17.7087 5.74283 17.7087 10C17.7087 14.2572 14.2575 17.7084 10.0003 17.7084C5.74313 17.7084 2.29199 14.2572 2.29199 10Z"
-                          fill="#3C50E0"
-                        />
-                      </svg>
-                    </li>
-                  </ul>
+                  {/* Customise Options */}
+                  {menuItem?.attributes && menuItem.attributes.length > 0 && (
+                    <div className="flex flex-col gap-6" data-options-section>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-xl font-black text-dark">Customise Your Order</h3>
+                        <span className="bg-red text-white text-xs font-bold px-2 py-0.5 rounded-full uppercase tracking-wide">Required</span>
+                      </div>
 
-                  <form onSubmit={(e) => e.preventDefault()}>
-                    {/* Product Options & Extras */}
-                    {menuItem?.attributes && menuItem.attributes.length > 0 && (
-                      <div className="flex flex-col gap-4.5 border-y border-gray-3 mt-7.5 mb-9 py-9" data-options-section>
-                        <div className="flex items-center gap-2 mb-4">
-                          <h3 className="font-medium text-lg text-dark">Product Options & Extras</h3>
-                          <span className="text-red-600 font-semibold">*</span>
-                          <span className="text-sm text-dark-4">(Required)</span>
+                      {validationError && (
+                        <div
+                          className="rounded-xl p-4 flex items-start gap-3"
+                          style={{ background: "#FFFBEA", borderLeft: "4px solid #D4AF37" }}
+                        >
+                          <svg className="w-5 h-5 flex-shrink-0 mt-0.5" style={{ color: "#D4AF37" }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                          <p className="font-semibold text-sm" style={{ color: "#E10E0E" }}>{validationError}</p>
                         </div>
-                        {validationError && (
-                          <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-4">
-                            <p className="text-red-600 text-sm font-medium flex items-center gap-2">
-                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                              </svg>
-                              {validationError}
-                            </p>
-                          </div>
-                        )}
-                        
-                        {menuItem.attributes.map((attribute: any, attributeIndex: number) => {
-                          // Handle different attribute structures
-                          const attributeName = attribute.name || attribute.title || `Option ${attributeIndex + 1}`;
-                          
-                          // Handle options - can be array, comma-separated string, or single value
-                          let options: any[] = [];
-                          if (attribute.options) {
-                            if (Array.isArray(attribute.options)) {
-                              options = attribute.options;
-                            } else if (typeof attribute.options === 'string') {
-                              // Split comma-separated string into array
-                              options = attribute.options.split(',').map((opt: string) => opt.trim());
-                            } else {
-                              options = [attribute.options];
-                            }
-                          } else if (Array.isArray(attribute)) {
-                            options = attribute;
-                          } else {
-                            options = [attribute];
-                          }
-                          
-                          // Check if this attribute has a selection
-                          const hasSelection = selectedExtras.some(
-                            e => e.attributeIndex === attributeIndex
-                          );
-                          // Single select (radio) when all options are free; multi select (checkbox) when any option has a price
-                          const getOptPrice = (o: any) => typeof o === 'object'
-                            ? (o.priceChange !== undefined && o.priceChange !== null ? Number(o.priceChange) : (parseFloat(o.price) || 0))
-                            : 0;
-                          const hasPricedOption = options.some((o: any) => getOptPrice(o) > 0);
-                          const isRadio = !hasPricedOption;
-                          
-                          return (
-                            <div key={attributeIndex} className="flex flex-col gap-3">
-                              <div className="min-w-[120px]">
-                                <h4 className={`font-medium ${!hasSelection ? 'text-red-600' : 'text-dark'}`}>
-                                  {attributeName}:
-                                  {!hasSelection && <span className="text-red-600 ml-1">*</span>}
-                                </h4>
-                              </div>
+                      )}
 
-                              <div className="flex flex-wrap items-center gap-4">
-                                {options.map((option: any, optionIndex: number) => {
-                                  // API shape: { value, priceChange }; legacy: { name, price }
-                                  const optionName = typeof option === 'object'
-                                    ? (option.value ?? option.name ?? option.title ?? option.label ?? 'Option')
-                                    : String(option);
-                                  const optionPrice = getOptPrice(option);
-                                  const optionId = `attr-${attributeIndex}-opt-${optionIndex}`;
-                                  const isSelected = selectedExtras.some(
-                                    e => e.attributeIndex === attributeIndex && e.optionIndex === optionIndex
-                                  );
+                      {menuItem.attributes.map((attribute: any, attributeIndex: number) => {
+                        const attributeName = attribute.name || attribute.title || `Option ${attributeIndex + 1}`;
+                        let options: any[] = [];
+                        if (attribute.options) {
+                          if (Array.isArray(attribute.options)) options = attribute.options;
+                          else if (typeof attribute.options === 'string') options = attribute.options.split(',').map((opt: string) => opt.trim());
+                          else options = [attribute.options];
+                        } else if (Array.isArray(attribute)) {
+                          options = attribute;
+                        } else {
+                          options = [attribute];
+                        }
+                        const getOptPrice = (o: any) => typeof o === 'object'
+                          ? (o.priceChange !== undefined && o.priceChange !== null ? Number(o.priceChange) : (parseFloat(o.price) || 0))
+                          : 0;
+                        const hasPricedOption = options.some((o: any) => getOptPrice(o) > 0);
+                        const isRadio = !hasPricedOption;
+                        const hasSelection = selectedExtras.some(e => e.attributeIndex === attributeIndex);
 
-                                  return (
-                                    <label
-                                      key={optionIndex}
-                                      htmlFor={optionId}
-                                      className="flex cursor-pointer select-none items-center gap-2"
-                                    >
-                                      <div className="relative">
-                                        <input
-                                          type={isRadio ? "radio" : "checkbox"}
-                                          name={isRadio ? `attribute-${attributeIndex}` : undefined}
-                                          id={optionId}
-                                          className="sr-only"
-                                          checked={isSelected}
-                                          onChange={() => handleExtraToggle(option, attributeIndex, optionIndex, isRadio)}
-                                        />
-
-                                        <div
-                                          className={`flex h-4 w-4 items-center justify-center rounded border ${
-                                            isSelected
-                                              ? "border-blue bg-blue"
-                                              : "border-gray-4"
-                                          }`}
-                                        >
-                                          <span className={isSelected ? "opacity-100" : "opacity-0"}>
-                                            <svg
-                                              width="24"
-                                              height="24"
-                                              viewBox="0 0 24 24"
-                                              fill="none"
-                                              xmlns="http://www.w3.org/2000/svg"
-                                            >
-                                              <rect
-                                                x="4"
-                                                y="4.00006"
-                                                width="16"
-                                                height="16"
-                                                rx="4"
-                                                fill="#3C50E0"
-                                              />
-                                              <path
-                                                fillRule="evenodd"
-                                                clipRule="evenodd"
-                                                d="M16.3103 9.25104C16.471 9.41178 16.5612 9.62978 16.5612 9.85707C16.5612 10.0844 16.471 10.3024 16.3103 10.4631L12.0243 14.7491C11.8635 14.9098 11.6455 15.0001 11.4182 15.0001C11.191 15.0001 10.973 14.9098 10.8122 14.7491L8.24062 12.1775C8.08448 12.0158 7.99808 11.7993 8.00003 11.5745C8.00199 11.3498 8.09214 11.1348 8.25107 10.9759C8.41 10.8169 8.62499 10.7268 8.84975 10.7248C9.0745 10.7229 9.29103 10.8093 9.4527 10.9654L11.4182 12.931L15.0982 9.25104C15.2589 9.09034 15.4769 9.00006 15.7042 9.00006C15.9315 9.00006 16.1495 9.09034 16.3103 9.25104Z"
-                                                fill="white"
-                                              />
-                                            </svg>
-                                          </span>
-                                        </div>
-                                      </div>
-                                      <span className="text-dark">
-                                        {optionName}
-                                        {optionPrice > 0 ? (
-                                          <span className="text-blue ml-1">(+GHC {optionPrice.toFixed(2)})</span>
-                                        ) : hasPricedOption ? (
-                                          <span className="text-dark-4 ml-1">(Included)</span>
-                                        ) : null}
-                                      </span>
-                                    </label>
-                                  );
-                                })}
-                              </div>
+                        return (
+                          <div key={attributeIndex} className="flex flex-col gap-3">
+                            <div className="flex items-center gap-2">
+                              <h4
+                                className="text-lg font-bold"
+                                style={{ color: !hasSelection ? "#D4AF37" : "#16a34a" }}
+                              >
+                                {attributeName}
+                              </h4>
+                              {!hasSelection && (
+                                <span className="text-sm font-semibold" style={{ color: "#D4AF37" }}>* Select one</span>
+                              )}
                             </div>
-                          );
-                        })}
-
-                        {/* Show selected extras summary */}
-                        {selectedExtras.length > 0 && (
-                          <div className="mt-4 pt-4 border-t border-gray-3">
-                            <p className="text-sm text-dark mb-2">Selected Extras:</p>
-                            <ul className="list-disc list-inside text-sm text-dark-4">
-                              {selectedExtras.map((extra, idx) => (
-                                <li key={idx}>
-                                  {extra.name} {extra.price > 0 && `(+GHC ${extra.price.toFixed(2)})`}
-                                </li>
-                              ))}
-                            </ul>
+                            <div className="flex flex-wrap gap-2">
+                              {options.map((option: any, optionIndex: number) => {
+                                const optionName = typeof option === 'object'
+                                  ? (option.value ?? option.name ?? option.title ?? option.label ?? 'Option')
+                                  : String(option);
+                                const optionPrice = getOptPrice(option);
+                                const isSelected = selectedExtras.some(
+                                  e => e.attributeIndex === attributeIndex && e.optionIndex === optionIndex
+                                );
+                                return (
+                                  <button
+                                    key={optionIndex}
+                                    type="button"
+                                    onClick={() => handleExtraToggle(option, attributeIndex, optionIndex, isRadio)}
+                                    className="px-5 py-3 rounded-2xl font-semibold text-sm border-2 transition-all duration-200 cursor-pointer flex items-center gap-2"
+                                    style={isSelected
+                                      ? { background: "#16a34a", borderColor: "#16a34a", color: "#ffffff", transform: "scale(1.05)", boxShadow: "0 4px 12px rgba(22,163,74,0.3)" }
+                                      : { background: "#ffffff", borderColor: "#D1D5DB", color: "#374151" }
+                                    }
+                                  >
+                                    {optionName}
+                                    {optionPrice > 0 && (
+                                      <span style={{ fontSize: "11px", fontWeight: 700, color: isSelected ? "#FBBF24" : "#D4AF37" }}>
+                                        +GHC {optionPrice.toFixed(2)}
+                                      </span>
+                                    )}
+                                    {optionPrice === 0 && hasPricedOption && (
+                                      <span style={{ fontSize: "11px", color: isSelected ? "#9CA3AF" : "#6B7280" }}>incl.</span>
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
                           </div>
-                        )}
-                      </div>
-                    )}
+                        );
+                      })}
 
-                    <div className="flex flex-wrap items-center gap-4.5">
-                      <div className="flex items-center rounded-md border border-gray-3">
-                        <button
-                          aria-label="button for remove product"
-                          className="flex items-center justify-center w-12 h-12 ease-out duration-200 hover:text-blue"
-                          onClick={() =>
-                            quantity > 1 && setQuantity(quantity - 1)
-                          }
-                        >
-                          <svg
-                            className="fill-current"
-                            width="20"
-                            height="20"
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                          >
-                            <path
-                              d="M3.33301 10.0001C3.33301 9.53984 3.7061 9.16675 4.16634 9.16675H15.833C16.2932 9.16675 16.6663 9.53984 16.6663 10.0001C16.6663 10.4603 16.2932 10.8334 15.833 10.8334H4.16634C3.7061 10.8334 3.33301 10.4603 3.33301 10.0001Z"
-                              fill=""
-                            />
-                          </svg>
-                        </button>
+                      {selectedExtras.length > 0 && (
+                        <div className="rounded-2xl p-4" style={{ background: "#F3F4F6", border: "1px solid #E5E7EB" }}>
+                          <p className="text-sm font-bold uppercase tracking-wide mb-2" style={{ color: "#6B7280" }}>Your Selection</p>
+                          <div className="flex flex-wrap gap-2">
+                            {selectedExtras.map((extra, idx) => (
+                              <span
+                                key={idx}
+                                className="text-sm font-semibold px-3 py-1.5 rounded-full"
+                                style={{ background: "#ffffff", border: "1px solid #E5E7EB", color: "#495270", boxShadow: "0 1px 3px rgba(0,0,0,0.06)" }}
+                              >
+                                {extra.name}{extra.price > 0 ? ` +GHC ${extra.price.toFixed(2)}` : ''}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
-                        <span className="flex items-center justify-center w-16 h-12 border-x border-gray-4">
-                          {quantity}
-                        </span>
-
-                        <button
-                          onClick={() => {
-                            const availableQty = product?.quantityAvailable || 0;
-                            // Prevent quantity from exceeding available stock
-                            if (quantity < availableQty) {
-                              setQuantity(quantity + 1);
-                            } else {
-                              alert(`Maximum ${availableQty} item(s) available`);
-                            }
-                          }}
-                          aria-label="button for add product"
-                          className="flex items-center justify-center w-12 h-12 ease-out duration-200 hover:text-blue"
-                        >
-                          <svg
-                            className="fill-current"
-                            width="20"
-                            height="20"
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                          >
-                            <path
-                              d="M3.33301 10C3.33301 9.5398 3.7061 9.16671 4.16634 9.16671H15.833C16.2932 9.16671 16.6663 9.5398 16.6663 10C16.6663 10.4603 16.2932 10.8334 15.833 10.8334H4.16634C3.7061 10.8334 3.33301 10.4603 3.33301 10Z"
-                              fill=""
-                            />
-                            <path
-                              d="M9.99967 16.6667C9.53944 16.6667 9.16634 16.2936 9.16634 15.8334L9.16634 4.16671C9.16634 3.70647 9.53944 3.33337 9.99967 3.33337C10.4599 3.33337 10.833 3.70647 10.833 4.16671L10.833 15.8334C10.833 16.2936 10.4599 16.6667 9.99967 16.6667Z"
-                              fill=""
-                            />
-                          </svg>
-                        </button>
-                      </div>
-
+                  {/* Quantity */}
+                  <div className="flex flex-col gap-3">
+                    <h4 className="text-lg font-bold text-dark">Quantity</h4>
+                    <div
+                      className="flex items-center rounded-2xl overflow-hidden w-fit"
+                      style={{ border: "2px solid #E5E7EB" }}
+                    >
                       <button
                         type="button"
-                        onClick={handleAddToCart}
-                        disabled={(menuItem?.attributes && menuItem.attributes.length > 0 && !validateRequiredOptions()) || (product?.quantityAvailable !== undefined && product.quantityAvailable <= 0)}
-                        className={`inline-flex font-medium text-white py-3 px-7 rounded-md ease-out duration-200 ${
-                          (menuItem?.attributes && menuItem.attributes.length > 0 && !validateRequiredOptions()) || (product?.quantityAvailable !== undefined && product.quantityAvailable <= 0)
-                            ? 'bg-gray-400 cursor-not-allowed'
-                            : 'bg-blue hover:bg-blue-dark'
-                        }`}
-                        title={
-                          product?.quantityAvailable !== undefined && product.quantityAvailable <= 0
-                            ? 'This item is out of stock'
-                            : menuItem?.attributes && menuItem.attributes.length > 0 && !validateRequiredOptions()
-                            ? 'Please select all required options'
-                            : 'Add to cart'
-                        }
+                        aria-label="Decrease quantity"
+                        className="flex items-center justify-center w-14 h-14 text-2xl font-bold transition-colors"
+                        style={{ color: "#374151" }}
+                        onMouseEnter={e => (e.currentTarget.style.background = "#F3F4F6")}
+                        onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
+                        onClick={() => quantity > 1 && setQuantity(quantity - 1)}
                       >
-                        {product?.quantityAvailable !== undefined && product.quantityAvailable <= 0 ? 'Out of Stock' : 'Add to Cart'}
+                        −
                       </button>
-
-                      <Link
-                        href="/shop-with-sidebar"
-                        className="inline-flex font-medium text-white bg-dark hover:bg-opacity-80 py-3 px-7 rounded-md ease-out duration-200 transition-all"
-                        title="Continue ordering more items"
+                      <span
+                        className="flex items-center justify-center w-16 h-14 text-2xl font-black text-dark"
+                        style={{ borderLeft: "2px solid #E5E7EB", borderRight: "2px solid #E5E7EB" }}
                       >
-                        Order More
-                      </Link>
-
-                      <a
-                        href="#"
-                        className="flex items-center justify-center w-12 h-12 rounded-md border border-gray-3 ease-out duration-200 hover:text-white hover:bg-dark hover:border-transparent"
+                        {quantity}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Increase quantity"
+                        className="flex items-center justify-center w-14 h-14 text-2xl font-bold transition-colors"
+                        style={{ color: "#374151" }}
+                        onMouseEnter={e => (e.currentTarget.style.background = "#F3F4F6")}
+                        onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
+                        onClick={() => {
+                          const avail = product?.quantityAvailable || 999;
+                          if (quantity < avail) setQuantity(quantity + 1);
+                        }}
                       >
-                        <svg
-                          className="fill-current"
-                          width="24"
-                          height="24"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <path
-                            fillRule="evenodd"
-                            clipRule="evenodd"
-                            d="M5.62436 4.42423C3.96537 5.18256 2.75 6.98626 2.75 9.13713C2.75 11.3345 3.64922 13.0283 4.93829 14.4798C6.00072 15.6761 7.28684 16.6677 8.54113 17.6346C8.83904 17.8643 9.13515 18.0926 9.42605 18.3219C9.95208 18.7366 10.4213 19.1006 10.8736 19.3649C11.3261 19.6293 11.6904 19.75 12 19.75C12.3096 19.75 12.6739 19.6293 13.1264 19.3649C13.5787 19.1006 14.0479 18.7366 14.574 18.3219C14.8649 18.0926 15.161 17.8643 15.4589 17.6346C16.7132 16.6677 17.9993 15.6761 19.0617 14.4798C20.3508 13.0283 21.25 11.3345 21.25 9.13713C21.25 6.98626 20.0346 5.18256 18.3756 4.42423C16.7639 3.68751 14.5983 3.88261 12.5404 6.02077C12.399 6.16766 12.2039 6.25067 12 6.25067C11.7961 6.25067 11.601 6.16766 11.4596 6.02077C9.40166 3.88261 7.23607 3.68751 5.62436 4.42423ZM12 4.45885C9.68795 2.39027 7.09896 2.1009 5.00076 3.05999C2.78471 4.07296 1.25 6.42506 1.25 9.13713C1.25 11.8027 2.3605 13.8361 3.81672 15.4758C4.98287 16.789 6.41022 17.888 7.67083 18.8586C7.95659 19.0786 8.23378 19.2921 8.49742 19.4999C9.00965 19.9037 9.55954 20.3343 10.1168 20.66C10.6739 20.9855 11.3096 21.25 12 21.25C12.6904 21.25 13.3261 20.9855 13.8832 20.66C14.4405 20.3343 14.9903 19.9037 15.5026 19.4999C15.7662 19.2921 16.0434 19.0786 16.3292 18.8586C17.5898 17.888 19.0171 16.789 20.1833 15.4758C21.6395 13.8361 22.75 11.8027 22.75 9.13713C22.75 6.42506 21.2153 4.07296 18.9992 3.05999C16.901 2.1009 14.3121 2.39027 12 4.45885Z"
-                            fill=""
-                          />
-                        </svg>
-                      </a>
+                        +
+                      </button>
                     </div>
-                  </form>
+                  </div>
+
+                  {/* CTAs */}
+                  <div className="flex flex-col gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={(e) => handleAddToCart(e)}
+                      disabled={
+                        (product?.quantityAvailable !== undefined && product.quantityAvailable <= 0) ||
+                        (menuItem?.attributes && menuItem.attributes.length > 0 && !validateRequiredOptions())
+                      }
+                      className="w-full py-5 px-8 rounded-2xl font-black text-xl tracking-wide transition-all duration-300 flex items-center justify-center gap-3 shadow-lg"
+                      style={
+                        (product?.quantityAvailable !== undefined && product.quantityAvailable <= 0) ||
+                        (menuItem?.attributes && menuItem.attributes.length > 0 && !validateRequiredOptions())
+                          ? { background: "#E5E7EB", color: "#9CA3AF", cursor: "not-allowed" }
+                          : { background: "#16a34a", color: "#ffffff" }
+                      }
+                      onMouseEnter={(e) => {
+                        const disabled = (product?.quantityAvailable !== undefined && product.quantityAvailable <= 0) ||
+                          (menuItem?.attributes && menuItem.attributes.length > 0 && !validateRequiredOptions());
+                        if (!disabled) (e.currentTarget as HTMLButtonElement).style.background = "#D4AF37";
+                      }}
+                      onMouseLeave={(e) => {
+                        const disabled = (product?.quantityAvailable !== undefined && product.quantityAvailable <= 0) ||
+                          (menuItem?.attributes && menuItem.attributes.length > 0 && !validateRequiredOptions());
+                        if (!disabled) (e.currentTarget as HTMLButtonElement).style.background = "#16a34a";
+                      }}
+                    >
+                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-2.5 9M7 13l2.5 9m6-9v9m-6-9v9" />
+                      </svg>
+                      {product?.quantityAvailable !== undefined && product.quantityAvailable <= 0
+                        ? 'Out of Stock'
+                        : 'Add to Cart'}
+                    </button>
+
+                    <Link
+                      href="/shop-with-sidebar"
+                      className="w-full py-4 px-8 rounded-2xl font-bold text-lg text-dark bg-white transition-all text-center block"
+                      style={{ border: "2px solid #E5E7EB" }}
+                    >
+                      ← Browse More Dishes
+                    </Link>
+                  </div>
+
+                  {product?.quantityAvailable !== undefined && (
+                    <div
+                      className="flex items-center gap-2 text-sm rounded-xl px-4 py-3"
+                      style={{ color: "#6B7280", background: "#F9FAFB", border: "1px solid #E5E7EB" }}
+                    >
+                      <svg className="w-4 h-4 flex-shrink-0" style={{ color: "#9CA3AF" }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <span>
+                        {product.quantityAvailable > 0
+                          ? `${product.quantityAvailable} portions available today`
+                          : 'Currently unavailable — check back later'}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
           </section>
 
-          <section className="overflow-hidden bg-gray-2 py-20">
-            <div className="max-w-[1170px] w-full mx-auto px-4 sm:px-8 xl:px-0">
-              {/* <!--== tab header start ==--> */}
-              <div className="flex flex-wrap items-center bg-white rounded-[10px] shadow-1 gap-5 xl:gap-12.5 py-4.5 px-4 sm:px-6">
-                {tabs.map((item, key) => (
+          {/* TABS */}
+          <section className="py-12" style={{ background: "#F3F4F6", borderTop: "1px solid #E5E7EB" }}>
+            <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-8 xl:px-16">
+              <div
+                className="flex gap-1 rounded-2xl p-1.5 mb-8 w-full max-w-lg"
+                style={{ background: "#ffffff", border: "1px solid #E5E7EB", boxShadow: "0 1px 4px rgba(0,0,0,0.05)" }}
+              >
+                {tabs.map((tab) => (
                   <button
-                    key={key}
-                    onClick={() => setActiveTab(item.id)}
-                    className={`font-medium lg:text-lg ease-out duration-200 hover:text-blue relative before:h-0.5 before:bg-blue before:absolute before:left-0 before:bottom-0 before:ease-out before:duration-200 hover:before:w-full ${activeTab === item.id
-                      ? "text-blue before:w-full"
-                      : "text-dark before:w-0"
-                      }`}
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className="flex-1 py-3 px-4 rounded-xl font-bold text-sm transition-all duration-200"
+                    style={activeTab === tab.id
+                      ? { background: "#16a34a", color: "#ffffff", boxShadow: "0 2px 8px rgba(22,163,74,0.3)" }
+                      : { color: "#6B7280", background: "transparent" }
+                    }
                   >
-                    {item.title}
+                    {tab.title}
                   </button>
                 ))}
               </div>
-              {/* <!--== tab header end ==--> */}
 
-              {/* <!--== tab content start ==--> */}
-              {/* <!-- tab content one start --> */}
-              <div>
+              {activeTab === 'tabOne' && (
                 <div
-                  className={`flex-col sm:flex-row gap-7.5 xl:gap-12.5 mt-12.5 ${activeTab === "tabOne" ? "flex" : "hidden"
-                    }`}
+                  className="rounded-3xl p-8 lg:p-12 max-w-4xl"
+                  style={{ background: "#ffffff", border: "1px solid #E5E7EB" }}
                 >
-                  <div className="max-w-[670px] w-full">
-                    <h2 className="font-medium text-2xl text-dark mb-7">
-                      Description:
-                    </h2>
+                  <h2 className="text-3xl font-black text-dark mb-6">About This Dish</h2>
+                  {product.description ? (
+                    <div className="text-lg leading-relaxed" style={{ color: "#6B7280" }} dangerouslySetInnerHTML={{ __html: product.description }} />
+                  ) : (
+                    <p className="text-lg" style={{ color: "#9CA3AF" }}>No description available for this dish.</p>
+                  )}
+                </div>
+              )}
 
-                    {product.description ? (
-                      <div 
-                        className="text-dark-4"
-                        dangerouslySetInnerHTML={{ __html: product.description }}
-                      />
-                    ) : (
-                      <p className="text-dark-4">
-                        No description available for this product.
-                      </p>
+              {activeTab === 'tabTwo' && (
+                <div
+                  className="rounded-3xl p-8 lg:p-12 max-w-2xl"
+                  style={{ background: "#ffffff", border: "1px solid #E5E7EB" }}
+                >
+                  <h2 className="text-3xl font-black text-dark mb-6">Product Details</h2>
+                  <div className="flex flex-col" style={{ borderColor: "#E5E7EB" }}>
+                    {product.sku && (
+                      <div className="flex justify-between py-4" style={{ borderBottom: "1px solid #E5E7EB" }}>
+                        <span className="font-semibold" style={{ color: "#6B7280" }}>SKU</span>
+                        <span className="font-bold text-dark">{product.sku}</span>
+                      </div>
                     )}
+                    {(product as any).originalCategory && (
+                      <div className="flex justify-between py-4" style={{ borderBottom: "1px solid #E5E7EB" }}>
+                        <span className="font-semibold" style={{ color: "#6B7280" }}>Category</span>
+                        <span className="font-bold text-dark">{(product as any).originalCategory}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between py-4" style={{ borderBottom: "1px solid #E5E7EB" }}>
+                      <span className="font-semibold" style={{ color: "#6B7280" }}>Stock Status</span>
+                      <span className={`font-bold ${product.quantityAvailable > 0 ? 'text-green' : 'text-red'}`}>
+                        {product.quantityAvailable > 0 ? `In Stock (${product.quantityAvailable} available)` : 'Out of Stock'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-4">
+                      <span className="font-semibold" style={{ color: "#6B7280" }}>Price</span>
+                      <span className="font-black text-2xl text-dark">GHC {product.price?.toFixed(2)}</span>
+                    </div>
                   </div>
                 </div>
-              </div>
-              {/* <!-- tab content one end --> */}
+              )}
 
-              {/* <!-- tab content two start --> */}
-              <div>
+              {activeTab === 'tabThree' && (
                 <div
-                  className={`rounded-xl bg-white shadow-1 p-4 sm:p-6 mt-10 ${activeTab === "tabTwo" ? "block" : "hidden"
-                    }`}
+                  className="rounded-3xl p-8 lg:p-12 max-w-2xl text-center"
+                  style={{ background: "#ffffff", border: "1px solid #E5E7EB" }}
                 >
-                  {/* Show product information from API if available */}
-                  {product.sku && (
-                    <div className="rounded-md even:bg-gray-1 flex py-4 px-4 sm:px-5">
-                      <div className="max-w-[450px] min-w-[140px] w-full">
-                        <p className="text-sm sm:text-base text-dark">SKU</p>
-                      </div>
-                      <div className="w-full">
-                        <p className="text-sm sm:text-base text-dark">
-                          {product.sku}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {(product as any).originalCategory && (
-                    <div className="rounded-md even:bg-gray-1 flex py-4 px-4 sm:px-5">
-                      <div className="max-w-[450px] min-w-[140px] w-full">
-                        <p className="text-sm sm:text-base text-dark">Category</p>
-                      </div>
-                      <div className="w-full">
-                        <p className="text-sm sm:text-base text-dark">
-                          {(product as any).originalCategory}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {(product as any).quantityAvailable !== undefined && (
-                    <div className="rounded-md even:bg-gray-1 flex py-4 px-4 sm:px-5">
-                      <div className="max-w-[450px] min-w-[140px] w-full">
-                        <p className="text-sm sm:text-base text-dark">Stock Status</p>
-                      </div>
-                      <div className="w-full">
-                        <p className="text-sm sm:text-base text-dark">
-                          {(product as any).quantityAvailable > 0 
-                            ? `In Stock (${(product as any).quantityAvailable} available)` 
-                            : 'Out of Stock'}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {(!product.sku && !(product as any).originalCategory && (product as any).quantityAvailable === undefined) && (
-                    <div className="text-center py-8">
-                      <p className="text-dark-4">No additional information available for this product.</p>
-                    </div>
-                  )}
+                  <div className="text-6xl mb-4">⭐</div>
+                  <h2 className="text-3xl font-black text-dark mb-3">No Reviews Yet</h2>
+                  <p className="text-lg" style={{ color: "#9CA3AF" }}>Be the first to try this dish and share your experience!</p>
                 </div>
-              </div>
-              {/* <!-- tab content two end --> */}
-
-              {/* <!-- tab content three start --> */}
-              <div>
-                <div
-                  className={`flex-col sm:flex-row gap-7.5 xl:gap-12.5 mt-12.5 ${activeTab === "tabThree" ? "flex" : "hidden"
-                    }`}
-                >
-                  <div className="max-w-[570px] w-full">
-                    <h2 className="font-medium text-2xl text-dark mb-9">
-                      Reviews
-                    </h2>
-
-                    <div className="text-center py-12 rounded-xl bg-white shadow-1 p-4 sm:p-6">
-                      <p className="text-dark-4">No reviews available yet. Be the first to review this product!</p>
-                    </div>
-                  </div>
-
-                  <div className="max-w-[550px] w-full">
-                    <form>
-                      <h2 className="font-medium text-2xl text-dark mb-3.5">
-                        Add a Review
-                      </h2>
-
-                      <p className="mb-6">
-                        Your email address will not be published. Required
-                        fields are marked *
-                      </p>
-
-                      <div className="flex items-center gap-3 mb-7.5">
-                        <span>Your Rating*</span>
-
-                        <div className="flex items-center gap-1">
-                          <span className="cursor-pointer text-[#FBB040]">
-                            <svg
-                              className="fill-current"
-                              width="15"
-                              height="16"
-                              viewBox="0 0 15 16"
-                              fill="none"
-                              xmlns="http://www.w3.org/2000/svg"
-                            >
-                              <path
-                                d="M14.6604 5.90785L9.97461 5.18335L7.85178 0.732874C7.69645 0.422375 7.28224 0.422375 7.12691 0.732874L5.00407 5.20923L0.344191 5.90785C0.0076444 5.9596 -0.121797 6.39947 0.137085 6.63235L3.52844 10.1255L2.72591 15.0158C2.67413 15.3522 3.01068 15.6368 3.32134 15.4298L7.54112 13.1269L11.735 15.4298C12.0198 15.5851 12.3822 15.3263 12.3046 15.0158L11.502 10.1255L14.8934 6.63235C15.1005 6.39947 14.9969 5.9596 14.6604 5.90785Z"
-                                fill=""
-                              />
-                            </svg>
-                          </span>
-
-                          <span className="cursor-pointer text-[#FBB040]">
-                            <svg
-                              className="fill-current"
-                              width="15"
-                              height="16"
-                              viewBox="0 0 15 16"
-                              fill="none"
-                              xmlns="http://www.w3.org/2000/svg"
-                            >
-                              <path
-                                d="M14.6604 5.90785L9.97461 5.18335L7.85178 0.732874C7.69645 0.422375 7.28224 0.422375 7.12691 0.732874L5.00407 5.20923L0.344191 5.90785C0.0076444 5.9596 -0.121797 6.39947 0.137085 6.63235L3.52844 10.1255L2.72591 15.0158C2.67413 15.3522 3.01068 15.6368 3.32134 15.4298L7.54112 13.1269L11.735 15.4298C12.0198 15.5851 12.3822 15.3263 12.3046 15.0158L11.502 10.1255L14.8934 6.63235C15.1005 6.39947 14.9969 5.9596 14.6604 5.90785Z"
-                                fill=""
-                              />
-                            </svg>
-                          </span>
-
-                          <span className="cursor-pointer text-[#FBB040]">
-                            <svg
-                              className="fill-current"
-                              width="15"
-                              height="16"
-                              viewBox="0 0 15 16"
-                              fill="none"
-                              xmlns="http://www.w3.org/2000/svg"
-                            >
-                              <path
-                                d="M14.6604 5.90785L9.97461 5.18335L7.85178 0.732874C7.69645 0.422375 7.28224 0.422375 7.12691 0.732874L5.00407 5.20923L0.344191 5.90785C0.0076444 5.9596 -0.121797 6.39947 0.137085 6.63235L3.52844 10.1255L2.72591 15.0158C2.67413 15.3522 3.01068 15.6368 3.32134 15.4298L7.54112 13.1269L11.735 15.4298C12.0198 15.5851 12.3822 15.3263 12.3046 15.0158L11.502 10.1255L14.8934 6.63235C15.1005 6.39947 14.9969 5.9596 14.6604 5.90785Z"
-                                fill=""
-                              />
-                            </svg>
-                          </span>
-
-                          <span className="cursor-pointer text-gray-5">
-                            <svg
-                              className="fill-current"
-                              width="15"
-                              height="16"
-                              viewBox="0 0 15 16"
-                              fill="none"
-                              xmlns="http://www.w3.org/2000/svg"
-                            >
-                              <path
-                                d="M14.6604 5.90785L9.97461 5.18335L7.85178 0.732874C7.69645 0.422375 7.28224 0.422375 7.12691 0.732874L5.00407 5.20923L0.344191 5.90785C0.0076444 5.9596 -0.121797 6.39947 0.137085 6.63235L3.52844 10.1255L2.72591 15.0158C2.67413 15.3522 3.01068 15.6368 3.32134 15.4298L7.54112 13.1269L11.735 15.4298C12.0198 15.5851 12.3822 15.3263 12.3046 15.0158L11.502 10.1255L14.8934 6.63235C15.1005 6.39947 14.9969 5.9596 14.6604 5.90785Z"
-                                fill=""
-                              />
-                            </svg>
-                          </span>
-
-                          <span className="cursor-pointer text-gray-5">
-                            <svg
-                              className="fill-current"
-                              width="15"
-                              height="16"
-                              viewBox="0 0 15 16"
-                              fill="none"
-                              xmlns="http://www.w3.org/2000/svg"
-                            >
-                              <path
-                                d="M14.6604 5.90785L9.97461 5.18335L7.85178 0.732874C7.69645 0.422375 7.28224 0.422375 7.12691 0.732874L5.00407 5.20923L0.344191 5.90785C0.0076444 5.9596 -0.121797 6.39947 0.137085 6.63235L3.52844 10.1255L2.72591 15.0158C2.67413 15.3522 3.01068 15.6368 3.32134 15.4298L7.54112 13.1269L11.735 15.4298C12.0198 15.5851 12.3822 15.3263 12.3046 15.0158L11.502 10.1255L14.8934 6.63235C15.1005 6.39947 14.9969 5.9596 14.6604 5.90785Z"
-                                fill=""
-                              />
-                            </svg>
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="rounded-xl bg-white shadow-1 p-4 sm:p-6">
-                        <div className="mb-5">
-                          <label htmlFor="comments" className="block mb-2.5">
-                            Comments
-                          </label>
-
-                          <textarea
-                            name="comments"
-                            id="comments"
-                            rows={5}
-                            placeholder="Your comments"
-                            className="rounded-md border border-gray-3 bg-gray-1 placeholder:text-dark-5 w-full p-5 outline-none duration-200 focus:border-transparent focus:shadow-input focus:ring-2 focus:ring-blue/20"
-                          ></textarea>
-
-                          <span className="flex items-center justify-between mt-2.5">
-                            <span className="text-custom-sm text-dark-4">
-                              Maximum
-                            </span>
-                            <span className="text-custom-sm text-dark-4">
-                              0/250
-                            </span>
-                          </span>
-                        </div>
-
-                        <div className="flex flex-col lg:flex-row gap-5 sm:gap-7.5 mb-5.5">
-                          <div>
-                            <label htmlFor="name" className="block mb-2.5">
-                              Name
-                            </label>
-
-                            <input
-                              type="text"
-                              name="name"
-                              id="name"
-                              placeholder="Your name"
-                              className="rounded-md border border-gray-3 bg-gray-1 placeholder:text-dark-5 w-full py-2.5 px-5 outline-none duration-200 focus:border-transparent focus:shadow-input focus:ring-2 focus:ring-blue/20"
-                            />
-                          </div>
-
-                          <div>
-                            <label htmlFor="email" className="block mb-2.5">
-                              Email
-                            </label>
-
-                            <input
-                              type="email"
-                              name="email"
-                              id="email"
-                              placeholder="Your email"
-                              className="rounded-md border border-gray-3 bg-gray-1 placeholder:text-dark-5 w-full py-2.5 px-5 outline-none duration-200 focus:border-transparent focus:shadow-input focus:ring-2 focus:ring-blue/20"
-                            />
-                          </div>
-                        </div>
-
-                        <button
-                          type="submit"
-                          className="inline-flex font-medium text-white bg-blue py-3 px-7 rounded-md ease-out duration-200 hover:bg-blue-dark"
-                        >
-                          Submit Reviews
-                        </button>
-                      </div>
-                    </form>
-                  </div>
-                </div>
-              </div>
-              {/* <!-- tab content three end --> */}
-              {/* <!--== tab content end ==--> */}
+              )}
             </div>
           </section>
-
-          {/* Recently Viewed Items removed - showing mock data */}
         </>
       ) : null}
+
+      {/* FLY TO CART ANIMATION */}
+      {isAdding && (
+        <div 
+          className="fixed z-[9999] pointer-events-none rounded-2xl overflow-hidden shadow-2xl transition-all duration-700 ease-in-out"
+          style={{
+            width: '80px',
+            height: '80px',
+            left: flyPos.x - 40,
+            top: flyPos.y - 40,
+            transform: isAdding ? 'translate(calc(100vw - 120px - ' + flyPos.x + 'px), calc(40px - ' + flyPos.y + 'px)) scale(0.1)' : 'scale(1)',
+            opacity: isAdding ? 0 : 1,
+            background: '#ffffff',
+            border: '2px solid #16a34a'
+          }}
+        >
+          <Image 
+            src={product.imgs?.previews?.[0] || '/images/placeholder.png'} 
+            alt="fly" 
+            fill 
+            className="object-cover" 
+          />
+        </div>
+      )}
     </>
   );
 };

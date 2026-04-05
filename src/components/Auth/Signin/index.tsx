@@ -3,10 +3,11 @@
 import Breadcrumb from "@/components/Common/Breadcrumb";
 import React, { useState } from "react";
 import { signIn } from "next-auth/react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 
 const Signin = () => {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,8 +31,11 @@ const Signin = () => {
         return;
       }
       if (result?.ok) {
-        // Redirect to dashboard (session cookie is set in the signIn response)
-        window.location.replace(result.url || callbackUrl);
+        // Use relative path to avoid hardcoded port from NEXTAUTH_URL
+        const destination = result.url
+          ? new URL(result.url).pathname
+          : callbackUrl;
+        router.push(destination);
         return;
       }
       setError("Sign in failed. Please try again.");

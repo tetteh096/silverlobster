@@ -34,7 +34,7 @@ const config: Config = {
         5: "#BBBEC9",
       },
       dark: {
-        DEFAULT: "#1C274C",
+        DEFAULT: "#16a34a",
         2: "#495270",
         3: "#606882",
         4: "#8D93A5",
@@ -93,8 +93,8 @@ const config: Config = {
         dark: "#06A09B",
       },
       orange: {
-        DEFAULT: "#F27430",
-        dark: "#E1580E",
+        DEFAULT: "#D4AF37",
+        dark: "#B8960C",
       },
     },
     screens: {

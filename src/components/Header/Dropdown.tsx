@@ -5,19 +5,30 @@ import Link from "next/link";
 const Dropdown = ({ menuItem, stickyMenu }) => {
   const [dropdownToggler, setDropdownToggler] = useState(false);
   const pathUrl = usePathname();
+  const isActive = pathUrl.includes(menuItem.title);
 
   return (
     <li
       onClick={() => setDropdownToggler(!dropdownToggler)}
-      className={`group relative before:w-0 before:h-[3px] before:bg-blue before:absolute before:left-0 before:top-0 before:rounded-b-[3px] before:ease-out before:duration-200 hover:before:w-full ${
-        pathUrl.includes(menuItem.title) && "before:!w-full"
+      className={`group relative before:w-0 before:h-[3px] before:absolute before:left-0 before:top-0 before:rounded-b-[3px] before:ease-out before:duration-200 hover:before:w-full ${
+        stickyMenu ? "before:bg-[#D4AF37]" : "before:bg-[#F8D7A1]"
+      } ${
+        isActive && "before:!w-full"
       }`}
     >
       <a
         href="#"
-        className={`hover:text-blue text-custom-sm font-medium text-dark flex items-center gap-1.5 capitalize ${
+        className={`text-custom-sm font-medium flex items-center gap-1.5 capitalize transition-colors ${
           stickyMenu ? "xl:py-4" : "xl:py-6"
-        } ${pathUrl.includes(menuItem.title) && "!text-blue"}`}
+        } ${
+          stickyMenu
+            ? isActive
+              ? "!text-[#D4AF37] hover:text-[#D4AF37]"
+              : "text-[#16a34a] hover:text-[#D4AF37]"
+            : isActive
+              ? "!text-[#F8D7A1] hover:text-[#F8D7A1]"
+              : "text-white hover:text-[#F8D7A1]"
+        }`}
       >
         {menuItem.title}
         <svg
@@ -44,13 +55,20 @@ const Dropdown = ({ menuItem, stickyMenu }) => {
             ? "xl:group-hover:translate-y-0"
             : "xl:group-hover:translate-y-0"
         }`}
+        style={stickyMenu ? undefined : { backgroundColor: "rgba(9, 19, 35, 0.96)", borderColor: "rgba(255,255,255,0.12)" }}
       >
         {menuItem.submenu.map((item, i) => (
           <li key={i}>
             <Link
               href={item.path}
-              className={`flex text-custom-sm hover:text-blue hover:bg-gray-1 py-[7px] px-4.5 ${
-                pathUrl === item.path && "text-blue bg-gray-1"
+              className={`flex text-custom-sm py-[7px] px-4.5 transition-colors ${
+                stickyMenu
+                  ? pathUrl === item.path
+                    ? "text-[#D4AF37] bg-gray-1"
+                    : "text-[#16a34a] hover:text-[#D4AF37] hover:bg-gray-1"
+                  : pathUrl === item.path
+                    ? "text-[#F8D7A1] bg-white/10"
+                    : "text-white/90 hover:text-[#F8D7A1] hover:bg-white/10"
               } `}
             >
               {item.title}
