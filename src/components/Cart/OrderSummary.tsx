@@ -12,10 +12,8 @@ const OrderSummary = () => {
     <div className="lg:max-w-[455px] w-full">
       {/* <!-- order list box --> */}
       <div className="bg-white shadow-xl rounded-2xl overflow-hidden border border-gray-100 sticky top-4">
-        <div className="border-b border-gray-200 bg-gradient-to-r py-5 sm:py-6 px-4 sm:px-8.5" style={{ 
-          background: 'linear-gradient(135deg, var(--eerie-black-1) 0%, var(--eerie-black-2) 100%)',
-        }}>
-          <h3 className="font-bold text-lg sm:text-xl text-dark" style={{ fontFamily: 'var(--fontFamily-forum)' }}>
+        <div className="border-b border-gray-100 py-5 sm:py-6 px-4 sm:px-8.5 bg-[#1C274C]">
+          <h3 className="font-black text-lg sm:text-xl text-white uppercase tracking-widest" style={{ fontFamily: 'var(--fontFamily-forum)' }}>
             Order Summary
           </h3>
         </div>
@@ -49,12 +47,12 @@ const OrderSummary = () => {
           </div>
 
           {/* <!-- total --> */}
-          <div className="flex items-center justify-between pt-6 pb-4 border-t-2 border-gray-300 mt-4 bg-gray-50 -mx-4 sm:-mx-8.5 px-4 sm:px-8.5 rounded-b-xl">
+          <div className="flex items-center justify-between pt-6 pb-4 border-t-2 border-gray-200 mt-4 bg-gray-50 -mx-4 sm:-mx-8.5 px-4 sm:px-8.5 rounded-b-xl">
             <div>
-              <p className="font-bold text-xl sm:text-2xl text-dark">Total</p>
+              <p className="font-black text-xl sm:text-2xl text-[#1C274C]">Total</p>
             </div>
             <div>
-              <p className="font-bold text-2xl sm:text-3xl text-right" style={{ color: 'var(--gold-crayola)' }}>
+              <p className="font-black text-2xl sm:text-3xl text-right" style={{ color: 'var(--gold-crayola)' }}>
                 GHC {totalPrice.toFixed(2)}
               </p>
             </div>

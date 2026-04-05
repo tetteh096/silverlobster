@@ -71,8 +71,8 @@ const CartSidebarModal = () => {
           isCartModalOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        {/* TOP BRANDING BAR (Luxury feel) */}
-        <div className="h-2 bg-gradient-to-r from-[#16a34a] via-[#D4AF37] to-[#16a34a]"></div>
+        {/* TOP BRANDING BAR */}
+        <div className="h-1 bg-[#1C274C]"></div>
 
         {/* HEADER */}
         <div 
@@ -80,13 +80,11 @@ const CartSidebarModal = () => {
           style={{ borderColor: "#F1F5F9" }}
         >
           <div>
-            <h2 className="text-3xl font-black text-[#16a34a] tracking-tight uppercase" style={{ fontFamily: 'var(--fontFamily-forum)' }}>My Basket</h2>
+            <h2 className="text-3xl font-black text-[#1C274C] tracking-tight uppercase" style={{ fontFamily: 'var(--fontFamily-forum)' }}>My Basket</h2>
             <div className="flex items-center gap-2 mt-2">
-                <div className="px-2.5 py-0.5 rounded-full bg-[#16a34a]/5 text-[#16a34a] text-[10px] font-black uppercase tracking-[0.1em]">
+                <div className="px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-500 text-[10px] font-black uppercase tracking-[0.1em]">
                     {cartItems.length} {cartItems.length === 1 ? 'item' : 'items'}
                 </div>
-                <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></div>
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Active Order</span>
             </div>
           </div>
           <button
@@ -94,7 +92,7 @@ const CartSidebarModal = () => {
             className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 hover:rotate-90 hover:bg-gray-100 group"
             style={{ border: "2px solid #F1F5F9" }}
           >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="3">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C274C" strokeWidth="3">
               <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
           </button>
@@ -127,7 +125,7 @@ const CartSidebarModal = () => {
             <>
               <div className="flex items-center justify-between mb-10 px-2">
                 <span className="text-sm font-black uppercase tracking-[0.3em] text-gray-400">Total payable</span>
-                <span className="text-4xl font-black text-[#16a34a]">GHC {totalPrice.toFixed(2)}</span>
+                <span className="text-4xl font-black text-[#1C274C]">GHC {totalPrice.toFixed(2)}</span>
               </div>
 
               <div className="flex flex-col gap-4">

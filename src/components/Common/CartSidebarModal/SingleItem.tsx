@@ -57,14 +57,11 @@ const SingleItem = ({ item, removeItemFromCart }) => {
         {/* INFO */}
         <div className="flex-1 min-w-0 pr-4">
              <div className="flex flex-col gap-1.5">
-                <span className="text-[10px] font-black uppercase tracking-widest text-[#D4AF37] opacity-80">
-                    {item.orderType || 'Delivery'} ORDER
-                </span>
-                <h3 className="font-bold text-xl text-[#16a34a] leading-tight line-clamp-2" style={{ fontFamily: 'var(--fontFamily-forum)' }}>
+                <h3 className="font-bold text-xl text-[#1C274C] leading-tight line-clamp-2" style={{ fontFamily: 'var(--fontFamily-forum)' }}>
                     {item.title}
                 </h3>
                 <div className="flex items-center gap-3 mt-1">
-                    <p className="text-lg font-black text-[#16a34a]">GHC {item.discountedPrice.toFixed(2)}</p>
+                    <p className="text-lg font-black text-[#1C274C]">GHC {item.discountedPrice.toFixed(2)}</p>
                     {item.quantity > 1 && (
                         <span className="text-sm font-bold text-gray-400">× {item.quantity} units</span>
                     )}

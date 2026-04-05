@@ -1,7 +1,6 @@
 "use client";
 import React from "react";
 import Discount from "./Discount";
-import DeliveryOption from "./DeliveryOption";
 import OrderSummary from "./OrderSummary";
 import { useAppSelector, useAppDispatch } from "@/redux/store";
 import { removeAllItemsFromCart, removeItemFromCart, updateCartItemQuantity } from "@/redux/features/cart-slice";
@@ -97,27 +96,21 @@ const Cart = () => {
               <div className="w-full overflow-x-auto">
                 <div className="min-w-[1170px]">
                   {/* <!-- table header --> */}
-                  <div className="flex items-center py-6 px-7.5 bg-gradient-to-r border-b-2 border-gray-200" style={{ 
-                    background: 'linear-gradient(135deg, var(--eerie-black-1) 0%, var(--eerie-black-2) 100%)',
-                  }}>
+              <div className="flex items-center py-5 px-7.5 bg-[#1C274C] border-b border-[#1C274C]">
                     <div className="min-w-[400px]">
-                      <p className="text-dark font-bold text-base">Product</p>
+                      <p className="text-white font-black text-sm uppercase tracking-widest">Product</p>
                     </div>
-
                     <div className="min-w-[180px]">
-                      <p className="text-dark font-bold text-base">Price</p>
+                      <p className="text-white font-black text-sm uppercase tracking-widest">Price</p>
                     </div>
-
                     <div className="min-w-[275px]">
-                      <p className="text-dark font-bold text-base">Quantity</p>
+                      <p className="text-white font-black text-sm uppercase tracking-widest">Quantity</p>
                     </div>
-
                     <div className="min-w-[200px]">
-                      <p className="text-dark font-bold text-base">Subtotal</p>
+                      <p className="text-white font-black text-sm uppercase tracking-widest">Subtotal</p>
                     </div>
-
                     <div className="min-w-[50px]">
-                      <p className="text-dark text-right font-bold text-base">Action</p>
+                      <p className="text-white text-right font-black text-sm uppercase tracking-widest">Action</p>
                     </div>
                   </div>
 
@@ -205,9 +198,6 @@ const Cart = () => {
             </div>
 
             <div className="flex flex-col gap-5 sm:gap-7.5 mt-6 sm:mt-9">
-              {/* Delivery Option Section */}
-              <DeliveryOption />
-
               {/* Discount and Order Summary */}
               <div className="flex flex-col lg:flex-row gap-5 sm:gap-7.5 xl:gap-11">
                 <Discount />

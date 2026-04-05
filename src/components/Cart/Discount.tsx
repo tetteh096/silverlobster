@@ -6,13 +6,11 @@ const Discount = () => {
       <form>
         {/* <!-- coupon box --> */}
         <div className="bg-white shadow-xl rounded-2xl overflow-hidden border border-gray-100">
-        <div className="border-b border-gray-200 py-5 sm:py-6 px-4 sm:px-5.5 bg-gradient-to-r" style={{ 
-          background: 'linear-gradient(135deg, var(--eerie-black-1) 0%, var(--eerie-black-2) 100%)',
-        }}>
-          <h3 className="font-bold text-xl sm:text-2xl text-dark mb-2" style={{ fontFamily: 'var(--fontFamily-forum)' }}>
+        <div className="border-b border-gray-100 py-5 sm:py-6 px-4 sm:px-5.5 bg-[#1C274C]">
+          <h3 className="font-black text-xl sm:text-2xl text-white uppercase tracking-widest mb-1" style={{ fontFamily: 'var(--fontFamily-forum)' }}>
             Have a discount code?
           </h3>
-          <p className="text-sm sm:text-base text-dark-4">Enter your coupon code below</p>
+          <p className="text-sm text-white/50">Enter your coupon code below</p>
         </div>
 
           <div className="py-6 sm:py-8 px-4 sm:px-8.5">
