@@ -14,7 +14,7 @@ import Image from "next/image";
 const heroSlides = [
   {
     id: 1,
-    title: "Welcome to KNUST's\nHome of Health\nand Tasty Food",
+    title: "Welcome to KNUST's\nHome of Healthy\nand Tasty Food",
     subtitle: "Silver Lobster Restaurant",
     description: "Authentic home-style cuisine — fresh ingredients, bold flavors, delivered to your door",
     image: "/images/top-view-vegetable-soup-with-meat-inside-plate-grey.jpg",
