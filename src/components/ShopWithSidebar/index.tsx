@@ -130,24 +130,29 @@ const ShopWithSidebar = () => {
       ];
     }
 
-    // Use original categories from Firebase (LUNCH, EVERYDAY MENU, etc.)
-    const categoryCounts: Record<string, { count: number; value: string; displayName: string }> = {};
-    
+    // Normalize a raw category string: Title Case, trim, rename aliases
+    const normalizeCategory = (raw: string): string => {
+      const titleCase = raw.trim().replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, l => l.toUpperCase());
+      // Rename aliases
+      if (titleCase === 'Vegetarian Food') return 'Vegetable Food';
+      return titleCase;
+    };
+
+    const categoryCounts: Record<string, { count: number; displayName: string }> = {};
+
     products.forEach((product: any) => {
-      // Prefer originalCategory, fallback to category, then mapped category
-      const originalCat = product.originalCategory || product.originalDept || '';
-      const mappedCat = product.category || 'main';
-      
-      // Use original category if available, otherwise use mapped
-      const categoryValue = originalCat || mappedCat;
-      const displayName = originalCat 
-        ? originalCat.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
-        : (mappedCat === 'main' ? 'Main Dishes' : mappedCat === 'sides' ? 'Sides' : 'Drinks');
-      
-      if (!categoryCounts[categoryValue]) {
-        categoryCounts[categoryValue] = { count: 0, value: categoryValue, displayName };
-      }
-      categoryCounts[categoryValue].count += 1;
+      const rawCat = product.originalCategory || product.originalDept || product.category || 'Main Dishes';
+      // Split comma-separated multi-category strings
+      const parts = rawCat.split(',').map((s: string) => normalizeCategory(s)).filter(Boolean);
+      const seen = new Set<string>();
+      parts.forEach((cat: string) => {
+        if (seen.has(cat)) return; // don't double-count per product
+        seen.add(cat);
+        if (!categoryCounts[cat]) {
+          categoryCounts[cat] = { count: 0, displayName: cat };
+        }
+        categoryCounts[cat].count += 1;
+      });
     });
 
     // Sort by count (most items first)
@@ -168,10 +173,13 @@ const ShopWithSidebar = () => {
     // Filter by category
     if (selectedCategories.length > 0) {
       filtered = filtered.filter((product: any) => {
-        const originalCat = product.originalCategory || product.originalDept || '';
-        const mappedCat = product.category || 'main';
-        const categoryValue = originalCat || mappedCat;
-        return selectedCategories.includes(categoryValue) || selectedCategories.includes(mappedCat);
+        const rawCat = product.originalCategory || product.originalDept || product.category || '';
+        const normalize = (s: string) => {
+          const t = s.trim().replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, l => l.toUpperCase());
+          return t === 'Vegetarian Food' ? 'Vegetable Food' : t;
+        };
+        const productCats = rawCat.split(',').map(normalize);
+        return selectedCategories.some(sel => productCats.includes(sel));
       });
     }
 
