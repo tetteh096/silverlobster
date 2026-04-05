@@ -233,7 +233,9 @@ const ShopDetails = () => {
                         src={product.imgs.previews[previewImg]}
                         alt={product.title}
                         fill
+                        sizes="(max-width: 1024px) 100vw, 45vw"
                         className="object-contain p-8"
+                        priority
                       />
                     ) : (
                       <div className="flex flex-col items-center justify-center gap-4">

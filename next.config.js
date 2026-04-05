@@ -11,12 +11,21 @@ const nextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'www.silverlobstergh.com',
+        hostname: '*.vercel.app', // Your Vercel deployment
+      },
+      {
+        protocol: 'https',
+        hostname: 'smartsale-resk.vercel.app',
         pathname: '/**',
       },
       {
         protocol: 'https',
         hostname: 'sserp-smartsaleerp.s3.eu-west-1.amazonaws.com',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.s3.eu-west-1.amazonaws.com', // Any S3 bucket in that region
         pathname: '/**',
       },
     ],
