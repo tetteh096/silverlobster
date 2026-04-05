@@ -550,12 +550,10 @@ const ShopWithSidebar = () => {
                   {/* Featured/Popular Section */}
                   {currentPage === 1 && (
                     <div className="mb-12">
-                      <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-2">
-                        <div className="space-y-1">
-                           <span className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.3em]">Hand-Picked For You</span>
-                           <h2 className="text-3xl sm:text-4xl font-bold text-[#16a34a]" style={{ fontFamily: 'var(--fontFamily-forum)' }}>Recommended For You</h2>
-                        </div>
-                        <span className="text-sm text-gray-500 font-bold uppercase tracking-widest bg-white px-4 py-2 rounded-xl border border-gray-100">Top Picks</span>
+                      <div className="flex flex-col items-center text-center mb-8 gap-3">
+                        <span className="text-xs sm:text-sm font-black text-[#D4AF37] uppercase tracking-[0.3em]">Hand-Picked For You</span>
+                        <h2 className="text-4xl sm:text-5xl font-bold text-[#16a34a]" style={{ fontFamily: 'var(--fontFamily-forum)' }}>Recommended For You</h2>
+                        <span className="text-xs sm:text-sm text-gray-500 font-bold uppercase tracking-widest bg-white px-5 py-2 rounded-xl border border-gray-100">Top Picks</span>
                       </div>
                       
                       {(() => {
@@ -568,15 +566,17 @@ const ShopWithSidebar = () => {
                               return isWanted && !isExcluded && inStock;
                             })
                             .slice(0, 10);
-                          const perPage = 3;
+                          const perPage = 4;
                           const totalRecPages = Math.ceil(recItems.length / perPage);
                           const safeRecPage = Math.min(recPage, Math.max(0, totalRecPages - 1));
                           const visible = recItems.slice(safeRecPage * perPage, safeRecPage * perPage + perPage);
                           return (
                             <div className="mb-10">
-                              <div className="grid grid-cols-3 gap-3 sm:gap-4 mb-4">
+                              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-6 mb-4">
                                 {visible.map((item, key) => (
-                                  <SingleGridItem item={item} key={`featured-${safeRecPage}-${key}`} />
+                                  <div key={`featured-${safeRecPage}-${key}`} className={key === 3 ? 'block sm:hidden' : ''}>
+                                    <SingleGridItem item={item} />
+                                  </div>
                                 ))}
                               </div>
                               {totalRecPages > 1 && (

@@ -7,7 +7,7 @@ const PAGE_SIZE_OPTIONS = [10, 20, 50];
 
 export default function DashboardPage() {
   const [transactions, setTransactions] = useState<TransactionDocument[]>([]);
-  const [hangingOnly, setHangingOnly] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'posted' | 'pending_payment' | 'failed'>('all');
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<TransactionDocument | null>(null);
   const [posting, setPosting] = useState<string | null>(null);
@@ -28,7 +28,7 @@ export default function DashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/transactions${hangingOnly ? "?hanging=true" : ""}`);
+      const res = await fetch(`/api/transactions`);
       const data = await res.json();
       if (!data.success) throw new Error(data.error || "Failed to fetch");
       setTransactions(data.transactions || []);
@@ -42,7 +42,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     fetchTransactions();
-  }, [hangingOnly]);
+  }, []);
 
   const handlePostToFirebase = async (paymentReference: string) => {
     setPosting(paymentReference);
@@ -209,6 +209,9 @@ export default function DashboardPage() {
         if (t > to.getTime()) return false;
       }
     }
+    if (statusFilter === 'posted' && !tx.firebase_posted) return false;
+    if (statusFilter === 'pending_payment' && tx.status !== 'pending_payment') return false;
+    if (statusFilter === 'failed' && (tx.firebase_posted || tx.status === 'pending_payment')) return false;
     return true;
   });
 
@@ -334,15 +337,19 @@ export default function DashboardPage() {
             />
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 cursor-pointer bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm font-bold text-gray-600 hover:border-[#16a34a] transition-colors">
-              <input
-                type="checkbox"
-                checked={hangingOnly}
-                onChange={(e) => setHangingOnly(e.target.checked)}
-                className="rounded border-gray-300 text-[#D4AF37] focus:ring-[#D4AF37]"
-              />
-              Failed only
-            </label>
+            <div>
+              <label className="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">Status</label>
+              <select
+                value={statusFilter}
+                onChange={(e) => { setStatusFilter(e.target.value as any); setPage(1); }}
+                className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-800 focus:border-[#16a34a] focus:outline-none focus:ring-2 focus:ring-[#16a34a]/10 font-bold min-w-[170px]"
+              >
+                <option value="all">All statuses</option>
+                <option value="posted">Posted ✓</option>
+                <option value="pending_payment">Pending Payment</option>
+                <option value="failed">Failed</option>
+              </select>
+            </div>
             <div className="flex items-center gap-2">
               <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Per page</label>
               <select
@@ -388,15 +395,15 @@ export default function DashboardPage() {
         <div className="rounded-2xl border-2 border-dashed border-gray-200 bg-white p-16 text-center">
           <svg className="w-14 h-14 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
           <p className="text-gray-400 font-black uppercase tracking-widest text-sm">No transactions found.</p>
-          {hangingOnly && (
-            <button type="button" onClick={() => setHangingOnly(false)} className="mt-4 text-[#D4AF37] font-black uppercase tracking-widest text-xs hover:underline">Show all transactions</button>
+          {statusFilter !== 'all' && (
+            <button type="button" onClick={() => setStatusFilter('all')} className="mt-4 text-[#D4AF37] font-black uppercase tracking-widest text-xs hover:underline">Show all transactions</button>
           )}
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border-2 border-dashed border-gray-200 bg-white p-16 text-center">
           <svg className="w-14 h-14 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}/></svg>
           <p className="text-gray-400 font-black uppercase tracking-widest text-sm mb-4">No transactions match your filters.</p>
-          <button type="button" onClick={() => { setSearchRef(""); setDateFrom(""); setDateTo(""); setPage(1); }} className="px-6 py-3 rounded-xl bg-[#16a34a] text-white font-black uppercase tracking-widest text-xs">Clear filters</button>
+          <button type="button" onClick={() => { setSearchRef(""); setDateFrom(""); setDateTo(""); setStatusFilter('all'); setPage(1); }} className="px-6 py-3 rounded-xl bg-[#16a34a] text-white font-black uppercase tracking-widest text-xs">Clear filters</button>
         </div>
       ) : (
         <div className="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden">
@@ -577,8 +584,8 @@ export default function DashboardPage() {
             {/* Modal Header */}
             <div className="sticky top-0 bg-[#16a34a] rounded-t-[32px] px-8 py-6 flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-white/50 mb-1">Order Record</p>
-                <h2 className="text-xl font-black text-white uppercase tracking-tight">Transaction Details</h2>
+                <p className="text-xs font-black uppercase tracking-widest text-white/60 mb-1">Order Record</p>
+                <h2 className="text-2xl font-black text-white uppercase tracking-tight">Transaction Details</h2>
               </div>
               <button
                 type="button"
@@ -593,24 +600,24 @@ export default function DashboardPage() {
             <div className="p-8 space-y-6">
               {/* Items */}
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3">Items Ordered</p>
+                <p className="text-xs font-black uppercase tracking-widest text-gray-500 mb-3">Items Ordered</p>
                 <div className="rounded-2xl border border-gray-100 overflow-hidden">
                   {(selected.cartItems || []).map((item, i) => (
                     <div key={i} className="flex justify-between items-center px-5 py-4 border-b border-gray-50 last:border-0 hover:bg-gray-50">
                       <div>
-                        <span className="font-black text-[#16a34a] text-sm block">{item.title} <span className="text-gray-400">× {item.quantity}</span></span>
+                        <span className="font-black text-[#16a34a] text-base block">{item.title} <span className="text-gray-500">× {item.quantity}</span></span>
                         {(item.selectedExtras || []).length > 0 && (
-                          <span className="text-xs text-gray-400 font-medium">{item.selectedExtras!.map((e) => e.name).join(", ")}</span>
+                          <span className="text-sm text-gray-500 font-medium">{item.selectedExtras!.map((e) => e.name).join(", ")}</span>
                         )}
                       </div>
-                      <span className="font-black text-[#16a34a] text-sm">
+                      <span className="font-black text-[#16a34a] text-base">
                         GHC {((item.discountedPrice + (item.selectedExtras || []).reduce((s, e) => s + (e.price || 0), 0)) * item.quantity).toFixed(2)}
                       </span>
                     </div>
                   ))}
                   <div className="flex justify-between items-center px-5 py-4 bg-[#16a34a]">
-                    <span className="font-black text-white/60 text-[10px] uppercase tracking-widest">Total Paid</span>
-                    <span className="font-black text-white text-lg">GHC {typeof selected.paymentAmount === "number" ? selected.paymentAmount.toFixed(2) : selected.paymentAmount}</span>
+                    <span className="font-black text-white/70 text-xs uppercase tracking-widest">Total Paid</span>
+                    <span className="font-black text-white text-2xl">GHC {typeof selected.paymentAmount === "number" ? selected.paymentAmount.toFixed(2) : selected.paymentAmount}</span>
                   </div>
                 </div>
               </div>
@@ -618,41 +625,41 @@ export default function DashboardPage() {
               {/* Two column info */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="rounded-2xl bg-gray-50 p-5 border border-gray-100">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3">Customer</p>
-                  <ul className="space-y-1.5 text-sm">
+                  <p className="text-xs font-black uppercase tracking-widest text-gray-500 mb-3">Customer</p>
+                  <ul className="space-y-2 text-base">
                     <li className="font-black text-[#16a34a]">{selected.formData?.customerName || "—"}</li>
                     <li className="text-gray-500">{selected.formData?.phone || "—"}</li>
                     <li className="text-gray-500">{selected.formData?.email || "—"}</li>
                     <li className="text-gray-500 capitalize">{selected.formData?.orderType || "—"}</li>
-                    {selected.formData?.location && <li className="text-gray-500 text-xs leading-snug">{selected.formData.location}</li>}
-                    {selected.formData?.deliveryNotes && <li className="text-gray-500 italic text-xs">{selected.formData.deliveryNotes}</li>}
+                    {selected.formData?.location && <li className="text-gray-500 text-sm leading-snug">{selected.formData.location}</li>}
+                    {selected.formData?.deliveryNotes && <li className="text-gray-500 italic text-sm">{selected.formData.deliveryNotes}</li>}
                   </ul>
                 </div>
                 <div className="rounded-2xl bg-gray-50 p-5 border border-gray-100">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3">Payment</p>
-                  <ul className="space-y-1.5 text-sm">
+                  <p className="text-xs font-black uppercase tracking-widest text-gray-500 mb-3">Payment</p>
+                  <ul className="space-y-2 text-base">
                     <li><span className="text-gray-400">Type:</span> <span className="font-bold text-[#16a34a]">{selected.paymentType || "—"}</span></li>
                     <li><span className="text-gray-400">Original:</span> <span className="font-bold text-[#16a34a]">GHC {typeof selected.originalAmount === "number" ? selected.originalAmount.toFixed(2) : selected.originalAmount}</span></li>
                     {(selected.voucherDiscount ?? 0) > 0 && <li><span className="text-gray-400">Discount:</span> <span className="font-bold text-green-600">−GHC {typeof selected.voucherDiscount === "number" ? selected.voucherDiscount.toFixed(2) : selected.voucherDiscount}</span></li>}
                     {selected.promoCode && <li><span className="text-gray-400">Promo:</span> <span className="font-bold text-[#16a34a]">{selected.promoCode}</span></li>}
                     <li><span className="text-gray-400">Status:</span> <span className={`font-black ${selected.firebase_posted ? "text-green-600" : "text-red-600"}`}>{selected.firebase_posted ? "Posted ✓" : "Not posted"}</span></li>
-                    {selected.firebase_error && <li className="text-red-500 text-xs">{selected.firebase_error}</li>}
+                    {selected.firebase_error && <li className="text-red-500 text-sm">{selected.firebase_error}</li>}
                   </ul>
                 </div>
               </div>
 
               {/* IDs */}
               <div className="rounded-2xl bg-gray-50 p-5 border border-gray-100">
-                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">Transaction ID</p>
-                <p className="font-mono text-xs text-[#16a34a] break-all">{selected._id?.toString() || selected.paymentReference}</p>
-                <p className="font-mono text-xs text-gray-400 mt-1 break-all">Ref: {selected.paymentReference}</p>
+                <p className="text-xs font-black uppercase tracking-widest text-gray-500 mb-2">Transaction ID</p>
+                <p className="font-mono text-sm text-[#16a34a] break-all">{selected._id?.toString() || selected.paymentReference}</p>
+                <p className="font-mono text-sm text-gray-500 mt-1 break-all">Ref: {selected.paymentReference}</p>
               </div>
 
               {/* GPS */}
               {(selected.formData?.gpsLatitude && selected.formData?.gpsLongitude) && (
                 <div className="rounded-2xl bg-gray-50 p-5 border border-gray-100">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">GPS</p>
-                  <p className="font-mono text-sm text-[#16a34a]">{Number(selected.formData.gpsLatitude).toFixed(6)}, {Number(selected.formData.gpsLongitude).toFixed(6)}</p>
+                  <p className="text-xs font-black uppercase tracking-widest text-gray-500 mb-2">GPS</p>
+                  <p className="font-mono text-base text-[#16a34a]">{Number(selected.formData.gpsLatitude).toFixed(6)}, {Number(selected.formData.gpsLongitude).toFixed(6)}</p>
                 </div>
               )}
 
@@ -663,7 +670,7 @@ export default function DashboardPage() {
                     type="button"
                     onClick={() => handlePostToFirebase(selected.paymentReference)}
                     disabled={posting === selected.paymentReference}
-                    className="flex-1 py-4 rounded-2xl font-black text-white text-sm uppercase tracking-widest disabled:opacity-50 transition-all hover:-translate-y-0.5"
+                    className="flex-1 py-4 rounded-2xl font-black text-white text-base uppercase tracking-widest disabled:opacity-50 transition-all hover:-translate-y-0.5"
                     style={{ backgroundColor: "#854d0e" }}
                   >
                     {posting === selected.paymentReference ? "Posting…" : "Post to Firebase"}
@@ -674,14 +681,14 @@ export default function DashboardPage() {
                     <button
                       type="button"
                       onClick={() => { setSelected(null); setConfirmingPending(selected); setManualRef(""); setManualReason("payment_confirmed_dashboard"); }}
-                      className="flex-1 py-4 rounded-2xl font-black text-sm uppercase tracking-widest border-2 border-[#16a34a] text-[#16a34a] hover:bg-[#16a34a] hover:text-white transition-all"
+                      className="flex-1 py-4 rounded-2xl font-black text-base uppercase tracking-widest border-2 border-[#16a34a] text-[#16a34a] hover:bg-[#16a34a] hover:text-white transition-all"
                     >
                       Confirm payment
                     </button>
                     <button
                       type="button"
                       onClick={() => { setSelected(null); setConfirmingPending(selected); setManualRef(""); setManualReason("payment_confirmed_dashboard"); }}
-                      className="flex-1 py-4 rounded-2xl font-black text-sm uppercase tracking-widest bg-[#16a34a] text-white hover:bg-[#15803d] transition-all"
+                      className="flex-1 py-4 rounded-2xl font-black text-base uppercase tracking-widest bg-[#16a34a] text-white hover:bg-[#15803d] transition-all"
                     >
                       Confirm &amp; post
                     </button>
@@ -691,7 +698,7 @@ export default function DashboardPage() {
                   type="button"
                   onClick={() => handleDelete(selected)}
                   disabled={deleting !== null}
-                  className="py-4 px-6 rounded-2xl font-black text-sm uppercase tracking-widest bg-red-50 text-red-600 hover:bg-red-100 disabled:opacity-50 transition-all border-2 border-red-100"
+                  className="py-4 px-6 rounded-2xl font-black text-base uppercase tracking-widest bg-red-50 text-red-600 hover:bg-red-100 disabled:opacity-50 transition-all border-2 border-red-100"
                 >
                   {deleting ? "Deleting…" : "Delete"}
                 </button>

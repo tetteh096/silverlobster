@@ -158,7 +158,7 @@ const Header = () => {
             )}
           </Link>
 
-          <div className="flex-1 min-w-0 max-w-[250px] sm:max-w-[320px] lg:hidden">
+          <div className="flex-1 min-w-0 flex justify-center lg:hidden">
             <BranchDropdown />
           </div>
 
@@ -219,7 +219,7 @@ const Header = () => {
             {/* SEARCH BUTTON (Mobile/Tablet Only) */}
              <button
                 onClick={() => setSearchOpen(!searchOpen)}
-               className="lg:hidden w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center transition-all overflow-hidden relative group bg-white/15 text-white border border-white/20 shadow-[0_6px_18px_rgba(0,0,0,0.2)] hover:bg-white hover:text-[#16a34a]"
+               className="lg:hidden w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center transition-all overflow-hidden relative group bg-[#16a34a] text-white border border-[#16a34a] shadow-[0_6px_18px_rgba(22,163,74,0.3)] hover:bg-[#15803d]"
             >
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                     <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
@@ -255,11 +255,11 @@ const Header = () => {
             {/* MOBILE MENU TOGGLE */}
             <button
                 onClick={() => setNavigationOpen(true)}
-              className="lg:hidden w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex flex-col items-center justify-center gap-1.5 transition-all bg-white/15 border border-white/20 shadow-[0_6px_18px_rgba(0,0,0,0.2)] hover:bg-white group"
+              className="lg:hidden w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex flex-col items-center justify-center gap-1.5 transition-all bg-[#16a34a] border border-[#16a34a] shadow-[0_6px_18px_rgba(22,163,74,0.3)] hover:bg-[#15803d] group"
             >
-              <span className="w-6 h-0.5 rounded-full bg-white group-hover:bg-[#16a34a]"></span>
-              <span className="w-4 h-0.5 rounded-full self-start ml-3 bg-white group-hover:bg-[#16a34a]"></span>
-              <span className="w-6 h-0.5 rounded-full bg-white group-hover:bg-[#16a34a]"></span>
+              <span className="w-6 h-0.5 rounded-full bg-white"></span>
+              <span className="w-4 h-0.5 rounded-full self-start ml-3 bg-white"></span>
+              <span className="w-6 h-0.5 rounded-full bg-white"></span>
             </button>
           </div>
         </div>

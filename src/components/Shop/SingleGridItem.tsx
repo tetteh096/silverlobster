@@ -135,7 +135,6 @@ const SingleGridItem = ({ item }: { item: Product }) => {
         {/* Product Info */}
         <div className="flex-1 flex flex-col gap-2 w-full text-center sm:text-left px-1">
           <div className="space-y-1">
-            <span className="text-[10px] font-black text-[#D4AF37]/60 uppercase tracking-[0.2em] block">Silver Lobster Chef's Choice</span>
             <h3 className={`font-black text-xl sm:text-2xl mb-1 transition-colors leading-tight line-clamp-2 ${isOutOfStock ? 'text-gray-400' : 'text-[#16a34a] group-hover:text-[#D4AF37]'}`}>
               {item.title}
             </h3>
