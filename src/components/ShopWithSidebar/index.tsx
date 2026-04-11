@@ -16,6 +16,109 @@ import { Product } from "@/types/product";
 import { MenuItem } from "@/types/smartsale";
 import { transformMenuItemsToProducts, sortProductsByStock } from "@/utils/productTransform";
 
+const POPULAR_VALUE = "__popular__";
+
+/** Virtual keyword filters + sidebar filter — keep in sync (__drinks__ merged with API "Drinks" below) */
+const MENU_KEYWORD_CATEGORY_MAP: Record<string, string[]> = {
+  __rice__: ["rice", "jollof", "fried rice", "waakye"],
+  __fufu__: ["fufu"],
+  __banku__: ["banku"],
+  __grills__: ["grilled", "grill", "bbq", "roasted"],
+  __soup__: ["soup", "stew", "light soup", "palm soup"],
+  __drinks__: ["drink", "water", "juice", "soda", "beer", "malt", "cocoa", "tea", "smoothie"],
+};
+
+function normalizeMenuCategoryPart(raw: string): string {
+  const titleCase = raw.trim().replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (l) => l.toUpperCase());
+  if (titleCase === "Vegetarian Food") return "Vegetable Food";
+  return titleCase;
+}
+
+/** Whether a product belongs to a sidebar row (API category name or virtual keyword id). */
+function productBelongsToMenuSection(
+  product: any,
+  value: string,
+  displayName: string,
+  popularIdSet: Set<string>,
+): boolean {
+  if (value === POPULAR_VALUE) {
+    return popularIdSet.has(String(product.id));
+  }
+  const kw = MENU_KEYWORD_CATEGORY_MAP[value];
+  if (kw) {
+    const name = (product.title || "").toLowerCase();
+    return kw.some((k) => name.includes(k));
+  }
+  const rawCat = product.originalCategory || product.originalDept || product.category || "";
+  const productCats = rawCat.split(",").map((s: string) => normalizeMenuCategoryPart(s));
+  return productCats.includes(displayName) || productCats.includes(value);
+}
+
+/** Single "Drinks" row: API category and/or drink keywords (avoids duplicate Drinks + Drinks). */
+function productBelongsToDrinksMerged(product: any): boolean {
+  const drinkKw = MENU_KEYWORD_CATEGORY_MAP.__drinks__;
+  const rawCat = product.originalCategory || product.originalDept || product.category || "";
+  const productCats = rawCat.split(",").map((s: string) => normalizeMenuCategoryPart(s));
+  const inApi = productCats.includes("Drinks");
+  const name = (product.title || "").toLowerCase();
+  const inKw = drinkKw.some((k) => name.includes(k));
+  return inApi || inKw;
+}
+
+/** Best-seller list index (lower = more popular). 9999 = none in this section. */
+function minBestSellerRankForSection(
+  value: string,
+  displayName: string,
+  products: Product[],
+  bestSellerIdsOrdered: string[],
+  popularIdSet: Set<string>,
+): number {
+  if (!bestSellerIdsOrdered.length) return 9999;
+  const indexById = new Map(bestSellerIdsOrdered.map((id, i) => [id, i]));
+  let best = 9999;
+  for (const p of products) {
+    if (!productBelongsToMenuSection(p, value, displayName, popularIdSet)) continue;
+    const id = String(p.id);
+    let idx = indexById.get(id);
+    if (idx === undefined) idx = indexById.get(String(Number(p.id)));
+    if (idx !== undefined) best = Math.min(best, idx);
+  }
+  return best;
+}
+
+/**
+ * Fixed order: Popular → Rice → Banku → Fufu → Grills → Soups → meals → … → Drinks → uncategorized.
+ */
+function getMenuSectionSecondaryOrder(name: string, value: string): number {
+  if (value === POPULAR_VALUE) return 0;
+
+  const dishKw = ["__rice__", "__banku__", "__fufu__", "__grills__", "__soup__"];
+  const di = dishKw.indexOf(value);
+  if (di >= 0) return 100 + di;
+
+  const mealOrder = [
+    "Fast Food",
+    "Local Foods",
+    "Breakfast",
+    "Noodle",
+    "Vegetable Food",
+    "Vegetarian Food",
+    "Grills",
+  ];
+  const mi = mealOrder.indexOf(name);
+  if (mi >= 0) return 200 + mi;
+
+  if (name === "Drinks" && value === "Drinks") return 850;
+
+  const late = ["Extras", "Snacks"];
+  const li = late.indexOf(name);
+  if (li >= 0) return 860 + li;
+
+  if (name === "Uncategorized" || name === "Main Dishes") return 950;
+
+  return 400;
+}
+
 const ShopWithSidebar = () => {
   const searchParams = useSearchParams();
   const [productStyle, setProductStyle] = useState("grid");
@@ -32,6 +135,7 @@ const ShopWithSidebar = () => {
   const [orderingStatusReason, setOrderingStatusReason] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
   const [recPage, setRecPage] = useState(0);
+  const [bestSellerItemIdsOrdered, setBestSellerItemIdsOrdered] = useState<string[]>([]);
   const itemsPerPage = 24;
   const { selectedBranch } = useBranch();
 
@@ -105,6 +209,35 @@ const ShopWithSidebar = () => {
     fetchMenu();
   }, [selectedBranch]);
 
+  useEffect(() => {
+    if (!selectedBranch?.id) {
+      setBestSellerItemIdsOrdered([]);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/best-sellers?storeID=${selectedBranch.id}&limit=40`);
+        const data = await res.json();
+        if (cancelled || !data?.success || !Array.isArray(data.bestSellers)) {
+          setBestSellerItemIdsOrdered([]);
+          return;
+        }
+        setBestSellerItemIdsOrdered(data.bestSellers.map((e: { itemId: string }) => String(e.itemId)));
+      } catch {
+        if (!cancelled) setBestSellerItemIdsOrdered([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedBranch?.id]);
+
+  const popularProductIdSet = React.useMemo(
+    () => new Set(bestSellerItemIdsOrdered.map(String)),
+    [bestSellerItemIdsOrdered],
+  );
+
   const handleStickyMenu = () => {
     if (window.scrollY >= 80) {
       setStickyMenu(true);
@@ -120,7 +253,7 @@ const ShopWithSidebar = () => {
     { label: "Price: High to Low", value: "3" },
   ];
 
-  // Generate categories from menu items (using ORIGINAL categories from Firebase)
+  // Generate categories from menu items (using ORIGINAL categories from Firebase + keyword sub-categories)
   const categories = React.useMemo(() => {
     if (products.length === 0) {
       return [
@@ -130,23 +263,16 @@ const ShopWithSidebar = () => {
       ];
     }
 
-    // Normalize a raw category string: Title Case, trim, rename aliases
-    const normalizeCategory = (raw: string): string => {
-      const titleCase = raw.trim().replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, l => l.toUpperCase());
-      // Rename aliases
-      if (titleCase === 'Vegetarian Food') return 'Vegetable Food';
-      return titleCase;
-    };
+    const popularIdSet = new Set(bestSellerItemIdsOrdered.map(String));
 
     const categoryCounts: Record<string, { count: number; displayName: string }> = {};
 
     products.forEach((product: any) => {
       const rawCat = product.originalCategory || product.originalDept || product.category || 'Main Dishes';
-      // Split comma-separated multi-category strings
-      const parts = rawCat.split(',').map((s: string) => normalizeCategory(s)).filter(Boolean);
+      const parts = rawCat.split(',').map((s: string) => normalizeMenuCategoryPart(s)).filter(Boolean);
       const seen = new Set<string>();
       parts.forEach((cat: string) => {
-        if (seen.has(cat)) return; // don't double-count per product
+        if (seen.has(cat)) return;
         seen.add(cat);
         if (!categoryCounts[cat]) {
           categoryCounts[cat] = { count: 0, displayName: cat };
@@ -155,7 +281,37 @@ const ShopWithSidebar = () => {
       });
     });
 
-    // Sort by count (most items first)
+    const keywordMeta: Record<string, string> = {
+      __rice__: "Rice Dishes",
+      __fufu__: "Fufu Dishes",
+      __banku__: "Banku Dishes",
+      __grills__: "Grills",
+      __soup__: "Soups & Stews",
+    };
+
+    Object.entries(MENU_KEYWORD_CATEGORY_MAP).forEach(([value, keywords]) => {
+      if (value === "__drinks__") return;
+      const count = products.filter((p: any) => {
+        const name = (p.title || "").toLowerCase();
+        return keywords.some((kw) => name.includes(kw));
+      }).length;
+      if (count > 0) {
+        categoryCounts[value] = { count, displayName: keywordMeta[value] || value };
+      }
+    });
+
+    const drinksMergedCount = products.filter((p: any) => productBelongsToDrinksMerged(p)).length;
+    if (drinksMergedCount > 0) {
+      categoryCounts["Drinks"] = { count: drinksMergedCount, displayName: "Drinks" };
+    } else {
+      delete categoryCounts["Drinks"];
+    }
+
+    const popularCount = products.filter((p: any) => popularIdSet.has(String(p.id))).length;
+    if (popularCount > 0 && bestSellerItemIdsOrdered.length > 0) {
+      categoryCounts[POPULAR_VALUE] = { count: popularCount, displayName: "Popular" };
+    }
+
     return Object.entries(categoryCounts)
       .map(([value, data]) => ({
         name: data.displayName,
@@ -163,8 +319,16 @@ const ShopWithSidebar = () => {
         value: value,
         isRefined: selectedCategories.includes(value) || (selectedCategories.length === 0 && false),
       }))
-      .sort((a, b) => b.products - a.products);
-  }, [products, selectedCategories]);
+      .sort((a, b) => {
+        const sa = getMenuSectionSecondaryOrder(a.name, a.value);
+        const sb = getMenuSectionSecondaryOrder(b.name, b.value);
+        if (sa !== sb) return sa - sb;
+        const ra = minBestSellerRankForSection(a.value, a.name, products, bestSellerItemIdsOrdered, popularIdSet);
+        const rb = minBestSellerRankForSection(b.value, b.name, products, bestSellerItemIdsOrdered, popularIdSet);
+        if (ra !== rb) return ra - rb;
+        return b.products - a.products;
+      });
+  }, [products, selectedCategories, bestSellerItemIdsOrdered]);
 
   // Filter products based on selected categories, search query, and price range
   useEffect(() => {
@@ -173,13 +337,22 @@ const ShopWithSidebar = () => {
     // Filter by category
     if (selectedCategories.length > 0) {
       filtered = filtered.filter((product: any) => {
-        const rawCat = product.originalCategory || product.originalDept || product.category || '';
-        const normalize = (s: string) => {
-          const t = s.trim().replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, l => l.toUpperCase());
-          return t === 'Vegetarian Food' ? 'Vegetable Food' : t;
-        };
-        const productCats = rawCat.split(',').map(normalize);
-        return selectedCategories.some(sel => productCats.includes(sel));
+        return selectedCategories.some((sel) => {
+          if (sel === POPULAR_VALUE) {
+            return popularProductIdSet.has(String(product.id));
+          }
+          if (sel === "Drinks") {
+            return productBelongsToDrinksMerged(product);
+          }
+          const kw = MENU_KEYWORD_CATEGORY_MAP[sel];
+          if (kw) {
+            const productName = (product.title || "").toLowerCase();
+            return kw.some((k) => productName.includes(k));
+          }
+          const rawCat = product.originalCategory || product.originalDept || product.category || "";
+          const productCats = rawCat.split(",").map((s: string) => normalizeMenuCategoryPart(s));
+          return productCats.includes(sel);
+        });
       });
     }
 
@@ -205,7 +378,7 @@ const ShopWithSidebar = () => {
     setFilteredProducts(filtered);
     // Reset to page 1 when filters change
     setCurrentPage(1);
-  }, [selectedCategories, searchQuery, priceRange, products, maxPrice]);
+  }, [selectedCategories, searchQuery, priceRange, products, maxPrice, popularProductIdSet]);
 
   // Pagination: Update displayed products based on current page
   useEffect(() => {

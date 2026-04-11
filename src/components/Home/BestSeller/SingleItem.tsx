@@ -12,14 +12,20 @@ const SingleItem = ({ item }: { item: Product }) => {
       <div className="relative overflow-hidden rounded-2xl bg-white border border-gray-100 shadow-sm hover:shadow-lg transition-all duration-300">
         {/* Image Section */}
         <div className="relative h-[220px] sm:h-[260px] w-full overflow-hidden bg-gray-50">
-          <Image 
-            src={item.imgs.previews[0]} 
-            alt={item.title} 
-            width={400} 
-            height={260}
-            className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500"
-            loading="lazy"
-          />
+          {item.imgs?.previews?.[0] ? (
+            <Image 
+              src={item.imgs.previews[0]} 
+              alt={item.title} 
+              width={400} 
+              height={260}
+              className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500"
+              loading="lazy"
+            />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-green-50 to-gray-100">
+              <span className="text-6xl">🍽️</span>
+            </div>
+          )}
         </div>
 
         {/* Content Section */}

@@ -1,7 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import SingleItem from "./SingleItem";
-import Image from "next/image";
 import Link from "next/link";
 import { foodData } from "./foodData";
 import AnimatedWrapper from "@/components/Common/AnimatedWrapper";
@@ -11,126 +10,96 @@ import { transformMenuItemsToProducts, sortProductsByStock } from "@/utils/produ
 import { Product } from "@/types/product";
 
 const BestSeller = () => {
-  const [topItems, setTopItems] = useState(foodData); // Default: show 3 food items
+  const [topItems, setTopItems] = useState<Product[]>(foodData); // always show fallback first
+  const [loading, setLoading] = useState(false); // don't block render
   const { selectedBranch } = useBranch();
 
-  // Fetch top 3 items from SmartSale API when branch is selected
   useEffect(() => {
     const fetchTopItems = async () => {
-      if (!selectedBranch) {
-        setTopItems(foodData);
-        return;
-      }
+      if (!selectedBranch) return;
 
       try {
-        const response = await fetch(`/api/menu?storeID=${selectedBranch.id}`);
-        const data = await response.json();
-        
-        if (data.success && data.menu && data.menu.length > 0) {
-          // Search for common dishes: Jollof, Fufu, and Rice dishes
-          const menuItems = data.menu;
-          
-          // Filter out EXTRA items and other non-main dishes
-          const mainDishes = menuItems.filter((item: MenuItem) => {
-            const nameUpper = item.name.toUpperCase();
-            // Exclude EXTRA items, RAW MATERIAL, SERVICE items
-            return !nameUpper.includes('EXTRA') && 
-                   item.type !== 'RAW MATERIAL' && 
-                   item.type !== 'SERVICE' &&
-                   item.price > 0; // Only items with price
-          });
-          
-          // Find Jollof dishes
-          const jollofDishes = mainDishes.filter((item: MenuItem) => 
-            item.name.toLowerCase().includes('jollof')
+        // Step 1: fetch MongoDB order history (all branches) + Firebase menu in parallel
+        const [bsRes, menuRes] = await Promise.all([
+          fetch(`/api/best-sellers?limit=10`), // no storeID = all branches combined
+          fetch(`/api/menu?storeID=${selectedBranch.id}`),
+        ]);
+        const bsData = await bsRes.json();
+        const menuData = await menuRes.json();
+
+        // Firebase has no products → nothing to show
+        if (!menuData.success || !menuData.menu?.length) return;
+
+        // All valid Firebase products (excluding raw materials, services, zero price)
+        const allValid: MenuItem[] = menuData.menu.filter((item: MenuItem) =>
+          item.type !== 'RAW MATERIAL' && item.type !== 'SERVICE' && item.price > 0
+        );
+        // Prefer items that have real images
+        const withImages = allValid.filter((item: MenuItem) =>
+          item.image && item.image.trim() !== '' && !item.image.includes('placeholder')
+        );
+        const pool: MenuItem[] = withImages.length >= 3 ? withImages : allValid;
+
+        let selectedItems: MenuItem[] = [];
+
+        // Step 2: MongoDB has order history → fuzzy-match top titles to Firebase products
+        if (bsData.success && bsData.bestSellers?.length > 0) {
+          const topTitles: string[] = bsData.bestSellers.map((b: { title: string }) =>
+            b.title.toLowerCase().trim()
           );
-          
-          // Find Fufu dishes
-          const fufuDishes = mainDishes.filter((item: MenuItem) => 
-            item.name.toLowerCase().includes('fufu')
-          );
-          
-          // Find Banku dishes (but exclude "Banku and Soup" combinations)
-          const bankuDishes = mainDishes.filter((item: MenuItem) => {
-            const nameLower = item.name.toLowerCase();
-            return nameLower.includes('banku') && !nameLower.includes('soup');
-          });
-          
-          // Find Tilapia dishes
-          const tilapiaDishes = mainDishes.filter((item: MenuItem) => {
-            const nameLower = item.name.toLowerCase();
-            return (nameLower.includes('tilapia') || 
-                   (nameLower.includes('fish') && nameLower.includes('grilled'))) &&
-                   !nameLower.includes('soup');
-          });
-          
-          // Build the selection: Prioritize Jollof, Fufu, Banku, and Tilapia
-          const selectedItems: MenuItem[] = [];
-          
-          // Add one Jollof dish (priority 1)
-          if (jollofDishes.length > 0) {
-            selectedItems.push(jollofDishes[0]);
+          const matched = topTitles
+            .map(title =>
+              pool.find(m => {
+                const name = m.name.toLowerCase().trim();
+                return name === title || name.includes(title) || title.includes(name);
+              })
+            )
+            .filter(Boolean) as MenuItem[];
+          // dedupe
+          const seen = new Set<string>();
+          for (const item of matched) {
+            if (!seen.has(item.id)) { seen.add(item.id); selectedItems.push(item); }
+            if (selectedItems.length >= 3) break;
           }
-          
-          // Add one Fufu dish (priority 2)
-          if (fufuDishes.length > 0 && selectedItems.length < 3) {
-            const fufuToAdd = fufuDishes.find(f => !selectedItems.some(s => s.id === f.id));
-            if (fufuToAdd) selectedItems.push(fufuToAdd);
-          }
-          
-          // Add one Banku dish (priority 3)
-          if (bankuDishes.length > 0 && selectedItems.length < 3) {
-            const bankuToAdd = bankuDishes.find(b => !selectedItems.some(s => s.id === b.id));
-            if (bankuToAdd) selectedItems.push(bankuToAdd);
-          }
-          
-          // Add one Tilapia dish (priority 4)
-          if (tilapiaDishes.length > 0 && selectedItems.length < 3) {
-            const tilapiaToAdd = tilapiaDishes.find(t => !selectedItems.some(s => s.id === t.id));
-            if (tilapiaToAdd) selectedItems.push(tilapiaToAdd);
-          }
-          
-          // If we still don't have 3 items, fill with other popular dishes
-          if (selectedItems.length < 3) {
-            const remaining = mainDishes.filter((item: MenuItem) => 
-              !selectedItems.some(selected => selected.id === item.id)
-            ).slice(0, 3 - selectedItems.length);
-            selectedItems.push(...remaining);
-          }
-          
-          // If we don't have 3 items yet, fill with other popular main dishes
-          if (selectedItems.length < 3) {
-            const remaining = mainDishes.filter((item: MenuItem) => 
-              !selectedItems.some(selected => selected.id === item.id)
-            ).slice(0, 3 - selectedItems.length);
-            selectedItems.push(...remaining);
-          }
-          
-          // Transform to products and limit to 3
-          const transformedProducts = transformMenuItemsToProducts(selectedItems.slice(0, 3));
-          // Sort by stock: in-stock items prioritized
-          const sortedProducts = sortProductsByStock(transformedProducts);
-          
-          // If we have fewer than 3 products, fill with fallback unrated products
-          if (sortedProducts.length < 3) {
-            const fallbackNeeded = 3 - sortedProducts.length;
-            const fallbackProducts = foodData.slice(0, fallbackNeeded);
-            setTopItems([...sortedProducts, ...fallbackProducts]);
-          } else {
-            setTopItems(sortedProducts);
-          }
-        } else {
-          // Keep default items if API fails or no items
-          setTopItems(foodData);
         }
+
+        // Step 3: MongoDB empty / not enough matches → pick popular keywords from Firebase
+        if (selectedItems.length < 3) {
+          const keywords = ['jollof', 'fufu', 'banku', 'tilapia', 'rice', 'grilled', 'waakye'];
+          for (const kw of keywords) {
+            if (selectedItems.length >= 3) break;
+            const match = pool.find(
+              m => m.name.toLowerCase().includes(kw) && !selectedItems.some(s => s.id === m.id)
+            );
+            if (match) selectedItems.push(match);
+          }
+        }
+
+        // Step 4: still not 3 → take first available Firebase products
+        if (selectedItems.length < 3) {
+          const rest = pool
+            .filter(m => !selectedItems.some(s => s.id === m.id))
+            .slice(0, 3 - selectedItems.length);
+          selectedItems.push(...rest);
+        }
+
+        // Transform Firebase items and show them
+        const transformed = sortProductsByStock(
+          transformMenuItemsToProducts(selectedItems.slice(0, 3))
+        );
+        if (transformed.length > 0) setTopItems(transformed);
       } catch (error) {
-        console.log('Using default items:', error);
-        setTopItems(foodData);
+        console.log('BestSeller fetch error:', error);
+        // keep showing foodData fallback
       }
     };
 
     fetchTopItems();
   }, [selectedBranch]);
+
+  // Don't render section until we have items
+  if (loading) return null;
+  if (topItems.length === 0) return null;
 
   return (
     <section className="overflow-hidden py-10 sm:py-14" style={{ backgroundColor: '#ffffff' }}>
@@ -149,7 +118,7 @@ const BestSeller = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* <!-- Customer's Choice items - Top 3 most ordered items from API --> */}
           {topItems.map((item, key) => (
             <AnimatedWrapper 

@@ -1,9 +1,9 @@
 "use client";
 import React from "react";
 import Hero from "./Hero";
-import BannerSection from "./BannerSection";
-import Categories from "./Categories";
+import OurMenu from "./OurMenu";
 import PromoBanner from "./PromoBanner";
+import RecommendedForYou from "./RecommendedForYou";
 import BestSeller from "./BestSeller";
 import Testimonials from "./Testimonials";
 import WhyWeAreBest from "./WhyWeAreBest";
@@ -17,30 +17,31 @@ const Home = () => {
     <>
       <Hero />
       <AnimatedWrapper animation="fade-in-up" delay={50}>
-        <BannerSection />
+        <OurMenu />
       </AnimatedWrapper>
-      <AnimatedWrapper animation="fade-in-up" delay={100}>
-        <Categories />
-      </AnimatedWrapper>
-      <AnimatedWrapper animation="scale-in" delay={200}>
+      {/* PromoBanner hides itself if API returns no promo items */}
+      <AnimatedWrapper animation="scale-in" delay={150}>
         <PromoBanner />
       </AnimatedWrapper>
-      <AnimatedWrapper animation="fade-in-up" delay={300}>
+      <AnimatedWrapper animation="fade-in-up" delay={250}>
+        <RecommendedForYou />
+      </AnimatedWrapper>
+      <AnimatedWrapper animation="fade-in-up" delay={350}>
         <BestSeller />
       </AnimatedWrapper>
-      <AnimatedWrapper animation="fade-in-up" delay={400}>
+      <AnimatedWrapper animation="fade-in-up" delay={450}>
         <Testimonials />
       </AnimatedWrapper>
-      <AnimatedWrapper animation="fade-in-up" delay={500}>
+      <AnimatedWrapper animation="fade-in-up" delay={550}>
         <WhyWeAreBest />
       </AnimatedWrapper>
-      <AnimatedWrapper animation="fade-in-up" delay={600}>
+      <AnimatedWrapper animation="fade-in-up" delay={650}>
         <HowItWorks />
       </AnimatedWrapper>
-      <AnimatedWrapper animation="fade-in-up" delay={650}>
+      <AnimatedWrapper animation="fade-in-up" delay={700}>
         <OrderCTA />
       </AnimatedWrapper>
-      <AnimatedWrapper animation="fade-in" delay={700}>
+      <AnimatedWrapper animation="fade-in" delay={750}>
         <About />
       </AnimatedWrapper>
     </>

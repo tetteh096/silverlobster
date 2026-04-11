@@ -3,7 +3,9 @@ import React from "react";
 import Hero from "../Home/Hero";
 import TrustBar from "./TrustBar";
 import OurMenu from "./OurMenu";
+import PromoBanner from "./PromoBanner";
 import Recommendations from "./Recommendations";
+import BestSellers from "./BestSellers";
 import StepsSection from "./StepsSection";
 import TestimonialsSection from "./TestimonialsSection";
 import StorySection from "./StorySection";
@@ -15,7 +17,9 @@ const Home2 = () => {
       <Hero />
       <TrustBar />
       <OurMenu />
+      <PromoBanner />
       <Recommendations />
+      <BestSellers />
       <StepsSection />
       <TestimonialsSection />
       <StorySection />
