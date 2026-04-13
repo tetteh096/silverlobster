@@ -145,6 +145,19 @@ export function transformStoreRegistrations(registrations: StoreRegistration): S
         name: storeID.replace(/sserp_/i, '').replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
         orderingOpen,
         orderingStatusReason,
+        cloudConfig: {
+          // Keep visible explicit in API response for easier debugging.
+          // Default: true when not provided by upstream cloud_config.
+          visible:
+            typeof storeData?.cloud_config?.visible === 'boolean'
+              ? storeData.cloud_config.visible
+              : typeof storeData?.cloud_config?.visible === 'string'
+                ? storeData.cloud_config.visible.toLowerCase() !== 'false'
+                : true,
+          incognito: storeData?.cloud_config?.incognito,
+          siteCode: storeData?.cloud_config?.siteCode,
+          syncMaster: storeData?.cloud_config?.syncMaster,
+        },
         contactInfo: storeData.contact_info,
         inventory: {
           ...storeData.inventory,
@@ -153,7 +166,12 @@ export function transformStoreRegistrations(registrations: StoreRegistration): S
       };
     })
     .filter(store => {
-      return true; // Show all stores
+      const registration = registrations[store.id];
+      const rawVisible = registration?.cloud_config?.visible;
+      // Default behavior: show branch unless explicitly marked false.
+      if (typeof rawVisible === 'boolean') return rawVisible;
+      if (typeof rawVisible === 'string') return rawVisible.toLowerCase() !== 'false';
+      return true;
     });
 }
 

@@ -29,6 +29,12 @@ export interface Store {
   orderingOpen?: boolean;
   orderingStatusReason?: string;
   deliveryConfig?: DeliveryConfig;
+  cloudConfig?: {
+    visible?: boolean;
+    incognito?: boolean;
+    siteCode?: string;
+    syncMaster?: boolean;
+  };
   contactInfo?: {
     gpsLocation?: string;
     hostName?: string;
