@@ -5,6 +5,7 @@ import {
   updateTransactionToPaid,
   updateTransactionFirebaseStatus,
   setTransactionPaystackReference,
+  setOrderLastCheckedAt,
 } from '@/lib/orders-db';
 
 /**
@@ -65,6 +66,9 @@ export async function GET(request: NextRequest) {
     const ref = order.paystackReference!;
 
     try {
+      // Set timestamp so it enters cooldown and we don't recheck it for 15 mins
+      await setOrderLastCheckedAt(orderId);
+
       // ── 1. Verify with Paystack ─────────────────────────────────────────────
       const verRes = await fetch(
         `https://api.paystack.co/transaction/verify/${encodeURIComponent(ref)}`,
@@ -77,7 +81,9 @@ export async function GET(request: NextRequest) {
       );
 
       if (!verRes.ok) {
-        results.push({ orderId, ref, status: 'verify_error' });
+        const errorText = await verRes.text();
+        console.error(`Paystack verify for ${ref} failed with status ${verRes.status}: ${errorText}`);
+        results.push({ orderId, ref, status: `verify_error_${verRes.status}` });
         continue;
       }
 
@@ -152,6 +158,8 @@ export async function GET(request: NextRequest) {
     }
 
     try {
+      await setOrderLastCheckedAt(orderId);
+
       // Search Paystack for a successful charge matching email + amount in the last 60 min
       const createdAt = new Date(order.createdAt ?? 0).getTime();
       const ageMinutes = Math.ceil((Date.now() - createdAt) / 60000) + 5;

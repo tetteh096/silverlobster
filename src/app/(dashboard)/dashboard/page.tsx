@@ -7,7 +7,7 @@ const PAGE_SIZE_OPTIONS = [10, 20, 50];
 
 export default function DashboardPage() {
   const [transactions, setTransactions] = useState<TransactionDocument[]>([]);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'posted' | 'pending_payment' | 'failed'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'posted' | 'paid_not_posted' | 'pending_payment' | 'failed'>('all');
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<TransactionDocument | null>(null);
   const [posting, setPosting] = useState<string | null>(null);
@@ -23,6 +23,7 @@ export default function DashboardPage() {
   const [dateTo, setDateTo] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [runningCron, setRunningCron] = useState(false);
 
   const fetchTransactions = async () => {
     setLoading(true);
@@ -43,6 +44,22 @@ export default function DashboardPage() {
   useEffect(() => {
     fetchTransactions();
   }, []);
+
+  const handleTriggerCron = async () => {
+    setRunningCron(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/recover-payments", { method: "POST" });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || "Failed to trigger recovery cron");
+      alert("Recovery cron triggered successfully!");
+      fetchTransactions();
+    } catch (e: any) {
+      setError(e.message || "Failed to trigger recovery cron");
+    } finally {
+      setRunningCron(false);
+    }
+  };
 
   const handlePostToFirebase = async (paymentReference: string) => {
     setPosting(paymentReference);
@@ -210,8 +227,9 @@ export default function DashboardPage() {
       }
     }
     if (statusFilter === 'posted' && !tx.firebase_posted) return false;
+    if (statusFilter === 'paid_not_posted' && (tx.firebase_posted || tx.status === 'pending_payment')) return false;
     if (statusFilter === 'pending_payment' && tx.status !== 'pending_payment') return false;
-    if (statusFilter === 'failed' && (tx.firebase_posted || tx.status === 'pending_payment')) return false;
+    if (statusFilter === 'failed' && (tx.firebase_posted || tx.status === 'pending_payment')) return false; // same as paid_not_posted essentially, but 'failed' might mean real failures
     return true;
   });
 
@@ -292,8 +310,8 @@ export default function DashboardPage() {
         {[
           { label: "Total", value: transactions.length, color: "#16a34a", bg: "#EFF1F8" },
           { label: "Posted", value: transactions.filter(t => t.firebase_posted).length, color: "#166534", bg: "#dcfce7" },
+          { label: "Unposted", value: transactions.filter(t => !t.firebase_posted && t.status !== "pending_payment").length, color: "#991b1b", bg: "#fee2e2" },
           { label: "Pending", value: transactions.filter(t => t.status === "pending_payment").length, color: "#854d0e", bg: "#fef9c3" },
-          { label: "Failed", value: transactions.filter(t => !t.firebase_posted && t.status !== "pending_payment").length, color: "#991b1b", bg: "#fee2e2" },
         ].map(s => (
           <div key={s.label} className="rounded-2xl p-5 shadow-sm border border-white" style={{ backgroundColor: s.bg }}>
             <span className="text-[10px] font-black uppercase tracking-widest block mb-1" style={{ color: s.color, opacity: 0.7 }}>{s.label}</span>
@@ -346,6 +364,7 @@ export default function DashboardPage() {
               >
                 <option value="all">All statuses</option>
                 <option value="posted">Posted ✓</option>
+                <option value="paid_not_posted">Unposted</option>
                 <option value="pending_payment">Pending Payment</option>
                 <option value="failed">Failed</option>
               </select>
@@ -362,6 +381,21 @@ export default function DashboardPage() {
                 ))}
               </select>
             </div>
+            <button
+              type="button"
+              onClick={handleTriggerCron}
+              disabled={runningCron}
+              className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-black text-gray-700 uppercase tracking-widest hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              {runningCron ? (
+                <div className="w-4 h-4 border-2 border-gray-400 border-t-gray-800 rounded-full animate-spin" />
+              ) : (
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+              )}
+              {runningCron ? "Triggering..." : "Trigger Cron"}
+            </button>
             <button
               type="button"
               onClick={handleExportCSV}
@@ -451,11 +485,11 @@ export default function DashboardPage() {
                           </span>
                         ) : isPending ? (
                           <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-black uppercase tracking-widest" style={{ backgroundColor: "#fef9c3", color: "#854d0e" }}>
-                            <span className="w-1.5 h-1.5 rounded-full bg-yellow-500 inline-block animate-pulse"></span>Pending
+                            <span className="w-1.5 h-1.5 rounded-full bg-yellow-500 inline-block animate-pulse"></span>Pending Payment
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-black uppercase tracking-widest" style={{ backgroundColor: "#fee2e2", color: "#991b1b" }}>
-                            <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block"></span>Failed
+                            <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block"></span>Unposted
                           </span>
                         )}
                       </td>

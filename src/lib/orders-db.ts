@@ -232,15 +232,26 @@ export async function listRecoverablePendingOrders(olderThanMinutes = 5): Promis
   try {
     const db = await getDb();
     const col = db.collection<TransactionDocument>(TRANSACTIONS_COLLECTION);
+    
+    // Older than 5 minutes, but NO OLDER than 24 hours.
     const cutoff = new Date(Date.now() - olderThanMinutes * 60 * 1000).toISOString();
+    const olderLimit = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    
+    // Cooldown: Ignore anything checked in the last 15 minutes
+    const checkCooldown = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+
     const list = await col
       .find({
         status: 'pending_payment',
         paystackReference: { $exists: true, $ne: null, $not: { $eq: '' } },
-        createdAt: { $lte: cutoff },
+        createdAt: { $lte: cutoff, $gte: olderLimit }, // 24-hr max age
+        $or: [
+          { lastCheckedAt: { $exists: false } },      // Never checked yet
+          { lastCheckedAt: { $lte: checkCooldown } }  // Or checked > 15 mins ago
+        ]
       } as any)
       .sort({ createdAt: -1 })
-      .limit(50)
+      .limit(30) // Cap to 30 to avoid timeout/spam
       .toArray();
     return list;
   } catch (err) {
@@ -259,19 +270,31 @@ export async function listOrphanedPendingOrders(olderThanMinutes = 10): Promise<
   try {
     const db = await getDb();
     const col = db.collection<TransactionDocument>(TRANSACTIONS_COLLECTION);
+    
     const cutoff = new Date(Date.now() - olderThanMinutes * 60 * 1000).toISOString();
+    const olderLimit = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const checkCooldown = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+
     const list = await col
       .find({
         status: 'pending_payment',
-        createdAt: { $lte: cutoff },
+        createdAt: { $lte: cutoff, $gte: olderLimit }, // 24-hr max age
         $or: [
           { paystackReference: { $exists: false } },
           { paystackReference: null },
           { paystackReference: '' },
         ],
+        $and: [
+          {
+            $or: [
+              { lastCheckedAt: { $exists: false } },
+              { lastCheckedAt: { $lte: checkCooldown } }
+            ]
+          }
+        ]
       } as any)
       .sort({ createdAt: -1 })
-      .limit(20)
+      .limit(20) // Cap to 20 orphans
       .toArray();
     return list;
   } catch (err) {
@@ -314,6 +337,23 @@ export async function deleteTransactionById(id: string): Promise<boolean> {
   } catch (err) {
     console.error('MongoDB deleteTransactionById error:', err);
     return false;
+  }
+}
+
+/**
+ * Updates the lastCheckedAt timestamp for recovery attempts
+ */
+export async function setOrderLastCheckedAt(id: string): Promise<void> {
+  try {
+    const { ObjectId } = await import('mongodb');
+    const db = await getDb();
+    const col = db.collection<TransactionDocument>(TRANSACTIONS_COLLECTION);
+    await col.updateOne(
+      { _id: new ObjectId(id) } as unknown as import('mongodb').Filter<TransactionDocument>,
+      { $set: { lastCheckedAt: new Date().toISOString() } } as any
+    );
+  } catch (err) {
+    console.error('MongoDB setOrderLastCheckedAt error:', err);
   }
 }
 
