@@ -72,7 +72,11 @@ const HeroCarousel = () => {
               <div className="slider-bg absolute inset-0 w-full h-full">
                 <Image
                   src={slide.image}
-                  alt={slide.title}
+                  alt={
+                    slide.id === 1
+                      ? "Affordable food in KNUST at Silver Lobster Restaurant — healthy tasty home-style meals"
+                      : slide.title.replace(/\n/g, " ")
+                  }
                   fill
                   className="object-cover"
                   priority={slide.id === 1}
@@ -101,12 +105,21 @@ const HeroCarousel = () => {
                     {slide.description}
                   </p>
 
-                  <Link
-                    href={slide.buttonLink}
-                    className="hero-cta-btn slider-reveal"
-                  >
-                    {slide.buttonText}
-                  </Link>
+                  <div className="hero-cta-group slider-reveal">
+                    <Link
+                      href={slide.buttonLink}
+                      className="hero-cta-btn"
+                    >
+                      {slide.buttonText}
+                    </Link>
+                    <Link
+                      href="/shop-with-sidebar"
+                      className="hero-cta-btn hero-cta-btn--secondary"
+                      title="Affordable food in KNUST — browse our menu"
+                    >
+                      Affordable Food
+                    </Link>
+                  </div>
                 </div>
               </div>
             </div>
@@ -175,6 +188,15 @@ const HeroCarousel = () => {
         @media (min-width: 640px) { .hero-desc { font-size: 1.05rem; margin-bottom: 36px; } }
         @media (min-width: 1024px) { .hero-desc { font-size: 1.15rem; } }
 
+        .hero-cta-group {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: center;
+          gap: 12px;
+        }
+        @media (min-width: 640px) { .hero-cta-group { gap: 16px; } }
+
         .hero-cta-btn {
           display: inline-block;
           font-family: 'Montserrat', sans-serif;
@@ -189,11 +211,24 @@ const HeroCarousel = () => {
           text-decoration: none;
           transition: all 0.3s ease;
           box-shadow: 0 4px 20px rgba(34,197,94,0.35);
+          border: 2px solid transparent;
         }
         .hero-cta-btn:hover {
           transform: translateY(-2px);
           box-shadow: 0 6px 28px rgba(34,197,94,0.5);
           background: linear-gradient(135deg, #86efac 0%, #4ade80 50%, #22c55e 100%);
+        }
+        .hero-cta-btn--secondary {
+          color: #1a1a1a;
+          background: #ffffff;
+          border-color: #ffffff;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+        }
+        .hero-cta-btn--secondary:hover {
+          color: #1a1a1a;
+          background: #f3f4f6;
+          border-color: #f3f4f6;
+          box-shadow: 0 6px 28px rgba(0,0,0,0.35);
         }
         @media (min-width: 640px) { .hero-cta-btn { font-size: 0.9rem; padding: 16px 52px; } }
 
@@ -217,7 +252,7 @@ const HeroCarousel = () => {
         .hero-main-slider .swiper-slide-active .hero-subtitle { animation-delay: 0.3s; }
         .hero-main-slider .swiper-slide-active .hero-main-title { animation-delay: 0.6s; }
         .hero-main-slider .swiper-slide-active .hero-desc { animation-delay: 0.9s; }
-        .hero-main-slider .swiper-slide-active .hero-cta-btn { animation-delay: 1.2s; }
+        .hero-main-slider .swiper-slide-active .hero-cta-group { animation-delay: 1.2s; }
         @keyframes heroReveal {
           0% { transform: translateY(28px); opacity: 0; }
           100% { transform: translateY(0); opacity: 1; }

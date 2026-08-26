@@ -5,8 +5,9 @@ import SessionProvider from "@/components/Providers/SessionProvider";
 import { Toaster } from "react-hot-toast";
 
 export const metadata: Metadata = {
-  title: "Silver Lobster | Ghana Food Delivered",
-  description: "Order authentic Ghanaian food online",
+  title: "Silver Lobster | Affordable Food in KNUST",
+  description:
+    "Order affordable food in KNUST from Silver Lobster — authentic Ghanaian meals delivered fresh to your door.",
   icons: { icon: "/images/Logo-Silver-Lobster-150x150.png" },
 };
 

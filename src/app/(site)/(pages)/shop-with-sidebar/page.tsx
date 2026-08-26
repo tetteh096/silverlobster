@@ -3,12 +3,15 @@ import ShopWithSidebar from "@/components/ShopWithSidebar";
 
 import { Metadata } from "next";
 export const metadata: Metadata = {
-  title: "Browse Menu - silverlobster Restaurant | Order Online",
-  description: "Browse our complete menu featuring grilled specialties, traditional dishes, beverages, and more. Order your favorite meals online with easy checkout and fast delivery.",
-  keywords: "menu, restaurant menu, food menu, order food online, silverlobster menu, dishes, meals",
+  title: "Menu | Affordable Food in KNUST - Silver Lobster",
+  description:
+    "Browse affordable food in KNUST at Silver Lobster. Full menu of grilled specialties, traditional dishes, beverages, and more — order online with fast delivery.",
+  keywords:
+    "affordable food in KNUST, KNUST menu, Silver Lobster menu, cheap food KNUST, order food online, restaurant menu",
   openGraph: {
-    title: "Browse Menu - silverlobster Restaurant",
-    description: "Browse our complete menu and order your favorite meals online.",
+    title: "Menu | Affordable Food in KNUST - Silver Lobster",
+    description:
+      "Affordable food in KNUST — browse Silver Lobster’s full menu and order online.",
     type: "website",
   },
   robots: {
