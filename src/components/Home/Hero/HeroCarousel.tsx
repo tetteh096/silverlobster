@@ -16,9 +16,9 @@ const heroSlides = [
     id: 1,
     title: "Welcome to KNUST's\nHome of Healthy\nand Tasty Food",
     subtitle: "Silver Lobster Restaurant",
-    description: "Authentic home-style cuisine — fresh ingredients, bold flavors, delivered to your door",
+    description: "Authentic home-style cuisine and affordable food — fresh ingredients, bold flavors, delivered to your door",
     image: "/images/top-view-vegetable-soup-with-meat-inside-plate-grey.jpg",
-    buttonText: "Order Now",
+    buttonText: "View Menu",
     buttonLink: "/shop-with-sidebar",
   },
   {
@@ -111,13 +111,6 @@ const HeroCarousel = () => {
                       className="hero-cta-btn"
                     >
                       {slide.buttonText}
-                    </Link>
-                    <Link
-                      href="/shop-with-sidebar"
-                      className="hero-cta-btn hero-cta-btn--secondary"
-                      title="Affordable food in KNUST — browse our menu"
-                    >
-                      Affordable Food
                     </Link>
                   </div>
                 </div>
