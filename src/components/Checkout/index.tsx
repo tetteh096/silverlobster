@@ -2,6 +2,10 @@
 import React, { useState, useEffect, useRef } from "react";
 import Breadcrumb from "../Common/Breadcrumb";
 import Billing from "./Billing";
+import CustomerLookupModal, {
+  getCheckoutLookupSessionDone,
+} from "./CustomerLookupModal";
+import type { CustomerProfile } from "@/types/customer";
 import { useAppSelector, useAppDispatch } from "@/redux/store";
 import { selectTotalPrice } from "@/redux/features/cart-slice";
 import { removeAllItemsFromCart } from "@/redux/features/cart-slice";
@@ -61,6 +65,9 @@ const Checkout = () => {
   const recoveryAttemptedRef = useRef(false);
   const [isRecovering, setIsRecovering] = useState(false);
   const [recoveryNotice, setRecoveryNotice] = useState('');
+  const [showCustomerLookup, setShowCustomerLookup] = useState(false);
+  const [customerPrefill, setCustomerPrefill] = useState<CustomerProfile | null>(null);
+  const [customerPrefillKey, setCustomerPrefillKey] = useState(0);
 
   // ── Payment-drop recovery ────────────────────────────────────────────────────
   // If the customer paid but the network dropped before onSuccess fired, a
@@ -153,6 +160,12 @@ const Checkout = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedBranch]);
   // ────────────────────────────────────────────────────────────────────────────
+
+  useEffect(() => {
+    if (cartItems.length === 0 || showSuccess) return;
+    if (getCheckoutLookupSessionDone()) return;
+    setShowCustomerLookup(true);
+  }, [cartItems.length, showSuccess]);
 
   // ── Session persistence: restore a pending order from a previous abandoned attempt ──
   // If the customer filled the form and launched Paystack but then cancelled or closed it,
@@ -676,7 +689,7 @@ const Checkout = () => {
 
   // Prevent body scroll when modals are open
   React.useEffect(() => {
-    if (showConfirmation || showSuccess || isSubmitting || isRecovering) {
+    if (showConfirmation || showSuccess || isSubmitting || isRecovering || showCustomerLookup) {
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "unset";
@@ -684,7 +697,7 @@ const Checkout = () => {
     return () => {
       document.body.style.overflow = "unset";
     };
-  }, [showConfirmation, showSuccess, isSubmitting, isRecovering]);
+  }, [showConfirmation, showSuccess, isSubmitting, isRecovering, showCustomerLookup]);
 
   // Don't show empty cart message if success modal should be displayed
   if (cartItems.length === 0 && !showSuccess) {
@@ -753,6 +766,15 @@ const Checkout = () => {
           </div>
         </div>
       </div>
+
+      <CustomerLookupModal
+        open={showCustomerLookup}
+        onClose={() => setShowCustomerLookup(false)}
+        onFound={(profile) => {
+          setCustomerPrefill(profile);
+          setCustomerPrefillKey((k) => k + 1);
+        }}
+      />
 
       {/* Confirmation Modal */}
       {showConfirmation && (
@@ -1072,7 +1094,12 @@ const Checkout = () => {
               {/* <!-- checkout right --> */}
               <div className="lg:max-w-[670px] w-full">
                 {/* <!-- billing details --> */}
-                <Billing onVoucherApplied={setVoucherDiscount} />
+                <Billing
+                  onVoucherApplied={setVoucherDiscount}
+                  customerPrefill={customerPrefill}
+                  customerPrefillKey={customerPrefillKey}
+                  onOpenCustomerLookup={() => setShowCustomerLookup(true)}
+                />
 
                 {/* <!-- payment info --> */}
                 <div className="bg-white shadow-xl rounded-[32px] p-6 sm:p-8 mt-8 border border-[#F3F4F6]">

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchInventoryBin } from '@/services/smartsale-api';
 import { updateTransactionToPaid, updateTransactionToPaidByPaystackRef, updateTransactionFirebaseStatus, updateTransactionPayload } from '@/lib/orders-db';
+import { upsertCustomerFromOrder } from '@/lib/customers-db';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SMARTSALE_BASE_URL || 'https://sserp-webservices-staging-default-rtdb.firebaseio.com';
 const ORGANIZATION_UUID = process.env.NEXT_PUBLIC_ORGANIZATION_UUID || '6c963bf1-86b8-45bf-b416-db5efaa465fe';
@@ -513,6 +514,12 @@ export async function POST(request: NextRequest) {
         // Non-fatal: log but don't fail the response
         console.error('submit-order: failed to update MongoDB after SmartSale post:', dbErr);
       }
+    }
+
+    try {
+      await upsertCustomerFromOrder(formData);
+    } catch (customerErr) {
+      console.error('submit-order: failed to save customer profile:', customerErr);
     }
 
     return NextResponse.json({

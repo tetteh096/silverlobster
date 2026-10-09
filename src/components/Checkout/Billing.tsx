@@ -2,6 +2,7 @@
 import React, { useState, useMemo, Suspense, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { useBranch } from "@/app/context/BranchContext";
+import type { CustomerProfile } from "@/types/customer";
 
 // Dynamically import MapLocationPicker to avoid SSR issues
 const MapLocationPicker = dynamic(
@@ -49,7 +50,17 @@ const calculateDeliveryFee = (distanceKm: number, basePrice: number, pricePerKm:
   return Number(Math.max(0, fee).toFixed(2));
 };
 
-const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) => void }) => {
+const Billing = ({
+  onVoucherApplied,
+  customerPrefill,
+  customerPrefillKey = 0,
+  onOpenCustomerLookup,
+}: {
+  onVoucherApplied?: (discount: number) => void;
+  customerPrefill?: CustomerProfile | null;
+  customerPrefillKey?: number;
+  onOpenCustomerLookup?: () => void;
+}) => {
   const { selectedBranch } = useBranch();
   const [orderType, setOrderType] = useState<'delivery' | 'pickup' | 'dine-in'>('delivery');
   const [preparationTime, setPreparationTime] = useState<string>('30'); // in minutes
@@ -174,16 +185,72 @@ const Billing = ({ onVoucherApplied }: { onVoucherApplied?: (discount: number) =
     }
   }, [branchCoordinates, deliveryBasePrice, deliveryPricePerKm]);
 
+  React.useEffect(() => {
+    if (!customerPrefill) return;
+
+    const setField = (id: string, value: string) => {
+      const el = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null;
+      if (el) el.value = value;
+    };
+
+    setField("customerName", customerPrefill.customerName);
+    setField("phone", customerPrefill.phone);
+    setField("email", customerPrefill.email);
+    if (customerPrefill.deliveryNotes) {
+      setField("deliveryNotes", customerPrefill.deliveryNotes);
+    }
+
+    if (
+      customerPrefill.orderType &&
+      customerPrefill.orderType !== "delivery"
+    ) {
+      setOrderType(customerPrefill.orderType);
+    }
+
+    const loc = customerPrefill.location?.trim();
+    if (loc) {
+      setAddressValue(loc);
+      if (
+        typeof customerPrefill.gpsLatitude === "number" &&
+        typeof customerPrefill.gpsLongitude === "number"
+      ) {
+        handleLocationSelect(
+          loc,
+          customerPrefill.gpsLatitude,
+          customerPrefill.gpsLongitude
+        );
+      } else {
+        setField("location", loc);
+      }
+    }
+  }, [customerPrefill, customerPrefillKey, handleLocationSelect]);
+
   const inputClass = "w-full rounded-[20px] border-2 border-[#F3F4F6] bg-white py-4 px-6 outline-none transition-all duration-300 focus:border-[#D4AF37] focus:shadow-sm font-bold text-[#16a34a] placeholder:text-gray-400 text-sm sm:text-base";
   const labelClass = "block mb-3 font-black text-[#16a34a] text-[11px] uppercase tracking-[0.2em]";
 
   return (
     <div className="mt-8">
-      <div className="flex items-center gap-4 mb-8">
-        <div className="w-1.5 h-10 bg-[#D4AF37] rounded-full"></div>
-        <h2 className="font-black text-[#16a34a] text-2xl sm:text-3xl tracking-tight">
-          Checkout Details
-        </h2>
+      <div className="flex flex-col gap-5 mb-8">
+        <div className="flex items-center gap-4">
+          <div className="w-1.5 h-10 bg-[#D4AF37] rounded-full"></div>
+          <h2 className="font-black text-[#16a34a] text-2xl sm:text-3xl tracking-tight">
+            Checkout Details
+          </h2>
+        </div>
+        {onOpenCustomerLookup && (
+          <button
+            type="button"
+            onClick={onOpenCustomerLookup}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-3 py-4 sm:py-5 px-6 sm:px-8 rounded-[24px] font-black text-[#16a34a] bg-[#FFFBEA] border-2 border-[#D4AF37]/50 hover:border-[#D4AF37] hover:shadow-[0_12px_30px_rgba(212,175,55,0.2)] transition-all text-sm sm:text-base"
+          >
+            <span className="w-10 h-10 rounded-full bg-[#D4AF37]/20 flex items-center justify-center shrink-0">
+              <svg className="w-5 h-5 text-[#B8941F]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              </svg>
+            </span>
+            Ordered with us before? Load saved details
+          </button>
+        )}
       </div>
 
       {/* Order Type Selection */}
