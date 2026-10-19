@@ -28,6 +28,20 @@ export async function fetchStoreRegistrations(): Promise<StoreRegistration | nul
   }
 }
 
+function getStoreDisplayName(
+  storeID: string,
+  contactInfo?: StoreRegistration[string]['contact_info']
+): string {
+  const hostName = contactInfo?.hostName?.trim();
+  if (hostName) return hostName;
+  const contactName = contactInfo?.name?.trim();
+  if (contactName) return contactName;
+  return storeID
+    .replace(/sserp_/i, '')
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (l) => l.toUpperCase());
+}
+
 /**
  * Transform store registrations to Store array
  */
@@ -41,7 +55,7 @@ export function transformStoreRegistrations(registrations: StoreRegistration): S
       
       return {
         id: storeID,
-        name: storeID.replace(/sserp_/i, '').replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+        name: getStoreDisplayName(storeID, storeData.contact_info),
         contactInfo: storeData.contact_info,
         inventory: {
           ...storeData.inventory,
