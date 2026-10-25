@@ -7,7 +7,8 @@ import { toast } from "react-hot-toast";
 import { useAppSelector, useAppDispatch } from "@/redux/store";
 import { useBranch } from "@/app/context/BranchContext";
 import { useSearchParams } from "next/navigation";
-import { transformMenuItemsToProducts, sortProductsByStock } from "@/utils/productTransform";
+import { transformMenuItemsToProducts } from "@/utils/productTransform";
+import { useLiveMenu } from "@/hooks/useLiveMenu";
 import { addItemToCart } from "@/redux/features/cart-slice";
 import { MenuItem } from "@/types/smartsale";
 import type { SelectedExtra } from "@/redux/features/cart-slice";
@@ -20,9 +21,6 @@ const ShopDetails = () => {
   const productIdFromUrl = searchParams.get('id');
 
   const [quantity, setQuantity] = useState(1);
-  const [loading, setLoading] = useState(false);
-  const [apiProduct, setApiProduct] = useState<any>(null);
-  const [menuItem, setMenuItem] = useState<MenuItem | null>(null);
   const [selectedExtras, setSelectedExtras] = useState<SelectedExtra[]>([]);
   const [validationError, setValidationError] = useState<string>('');
   const dispatch = useAppDispatch();
@@ -38,39 +36,25 @@ const ShopDetails = () => {
     { id: "tabThree", title: "Reviews" },
   ];
 
-  useEffect(() => {
-    async function fetchProduct() {
-      if (!productIdFromUrl) return;
-      if (!selectedBranch) return;
-      try {
-        setLoading(true);
-        const response = await fetch(`/api/menu?storeID=${selectedBranch.id}`);
-        const data = await response.json();
-        if (data.success && data.menu) {
-          const foundMenuItem = data.menu.find((item: MenuItem) => {
-            const itemIdStr = item.id.toString();
-            const itemIdNum = parseInt(item.id);
-            const urlIdNum = parseInt(productIdFromUrl || '');
-            return itemIdStr === productIdFromUrl || itemIdNum === urlIdNum || itemIdStr === urlIdNum.toString();
-          });
-          if (foundMenuItem) setMenuItem(foundMenuItem);
+  // Live menu keeps stock current while the page is open
+  const { data: menuData, loading: menuLoading, refresh: refreshMenu } = useLiveMenu(
+    productIdFromUrl ? selectedBranch?.id : null
+  );
+  const loading = menuLoading && !menuData;
 
-          const transformedProducts = transformMenuItemsToProducts(data.menu);
-          const foundProduct = transformedProducts.find((p: any) => {
-            const pIdStr = p.id.toString();
-            const urlIdNum = parseInt(productIdFromUrl || '');
-            return pIdStr === productIdFromUrl || p.id === urlIdNum || pIdStr === urlIdNum.toString();
-          });
-          if (foundProduct) setApiProduct(foundProduct);
-        }
-      } catch (error) {
-        console.error('Error fetching product:', error);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchProduct();
-  }, [productIdFromUrl, selectedBranch]);
+  const findMenuItem = (menu?: MenuItem[]) => {
+    if (!menu || !productIdFromUrl) return null;
+    const urlIdNum = parseInt(productIdFromUrl);
+    return menu.find((item) =>
+      item.id.toString() === productIdFromUrl || parseInt(item.id) === urlIdNum || item.id.toString() === urlIdNum.toString()
+    ) || null;
+  };
+
+  const menuItem = React.useMemo(() => findMenuItem(menuData?.menu), [menuData, productIdFromUrl]);
+  const apiProduct = React.useMemo(
+    () => (menuItem ? transformMenuItemsToProducts([menuItem])[0] : null),
+    [menuItem]
+  );
 
   const productFromStorage = useAppSelector((state) => state.productDetailsReducer.value);
   const [storedProduct, setStoredProduct] = useState<any>(null);
@@ -83,7 +67,13 @@ const ShopDetails = () => {
     } catch {}
   }, []);
 
-  const product = apiProduct || storedProduct || productFromStorage;
+  // The menu only lists items in stock and on today's schedule, so an item missing from a
+  // loaded menu has sold out — keep showing the cached details, but as unavailable
+  const soldOut = !!menuData?.success && !!productIdFromUrl && !apiProduct;
+  const cachedProduct = storedProduct || productFromStorage;
+  const product = apiProduct || (cachedProduct?.title
+    ? { ...cachedProduct, quantityAvailable: soldOut ? 0 : cachedProduct.quantityAvailable }
+    : cachedProduct);
 
   useEffect(() => {
     if (product && product.title) {
@@ -140,14 +130,22 @@ const ShopDetails = () => {
     return true;
   };
 
-  const handleAddToCart = (e: React.MouseEvent) => {
-    if (!product) return;
-    
+  const [checkingStock, setCheckingStock] = useState(false);
+
+  const handleAddToCart = async (e: React.MouseEvent) => {
+    if (!product || checkingStock) return;
+
     setFlyPos({ x: e.clientX, y: e.clientY });
-    
-    const quantityAvailable = product.quantityAvailable || 0;
+
+    // Re-check live stock right before adding, so a dish that sold out since the page loaded can't be added
+    setCheckingStock(true);
+    const fresh = await refreshMenu();
+    setCheckingStock(false);
+    const freshItem = fresh?.success ? findMenuItem(fresh.menu) : menuItem;
+
+    const quantityAvailable = freshItem ? freshItem.quantityAvailable || 0 : 0;
     if (quantityAvailable <= 0) {
-      toast.error('This item is currently out of stock.');
+      toast.error(`Sorry, ${product.title} just sold out.`);
       return;
     }
     if (quantity > quantityAvailable) {
@@ -522,8 +520,10 @@ const ShopDetails = () => {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-2.5 9M7 13l2.5 9m6-9v9m-6-9v9" />
                       </svg>
                       {product?.quantityAvailable !== undefined && product.quantityAvailable <= 0
-                        ? 'Out of Stock'
-                        : 'Add to Cart'}
+                        ? 'Sold Out'
+                        : checkingStock
+                          ? 'Checking stock...'
+                          : 'Add to Cart'}
                     </button>
 
                     <Link

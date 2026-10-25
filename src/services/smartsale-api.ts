@@ -1,4 +1,5 @@
 import { DeliveryConfig, SmartSaleProduct, MenuItem, Store, StoreRegistration } from '@/types/smartsale';
+import { getStoreToday, isScheduledForDate } from '@/utils/menuSchedule';
 
 /**
  * SmartSale API Service - Strict API Reference Compliance
@@ -272,6 +273,20 @@ export async function fetchAllInventory(storeID: string, binList: string[]): Pro
   }
 }
 
+// Old WordPress site, no longer in use. Some SmartSale products still reference pictures there;
+// treat them as missing so the UI shows the placeholder instead of a broken image.
+const RETIRED_IMAGE_HOSTS = ['silverlobstergh.com'];
+
+function isUsablePicture(url?: string): url is string {
+  if (!url || url.trim() === '') return false;
+  try {
+    const host = new URL(url).hostname;
+    return !RETIRED_IMAGE_HOSTS.some(h => host === h || host.endsWith(`.${h}`));
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Transform SmartSale product to MenuItem
  */
@@ -322,8 +337,8 @@ export function transformProduct(
     name: product.name || 'Unnamed Product',
     description: description,
     price: price,
-    image: product.picture && product.picture.trim() !== '' 
-      ? product.picture 
+    image: isUsablePicture(product.picture)
+      ? product.picture
       : '/images/placeholder.png',
     category: mappedCategory,
     originalCategory: product.category,
@@ -455,12 +470,28 @@ export async function fetchBranchMenu(storeID: string): Promise<MenuItem[]> {
   return result.menu;
 }
 
-export async function fetchBranchMenuWithConfig(storeID: string): Promise<{
+type BranchMenuResult = {
   menu: MenuItem[];
   orderingOpen: boolean;
   orderingStatusReason?: string;
   deliveryConfig: DeliveryConfig;
-}> {
+};
+
+// Open menu pages poll every 30s; share one Firebase read per store across visitors for a few
+// seconds so polling doesn't multiply Firebase traffic. Kept short so stock stays near real-time.
+const MENU_CACHE_TTL_MS = 5_000;
+const menuCache = new Map<string, { expires: number; result: Promise<BranchMenuResult> }>();
+
+export function fetchBranchMenuWithConfig(storeID: string): Promise<BranchMenuResult> {
+  const cached = menuCache.get(storeID);
+  if (cached && cached.expires > Date.now()) return cached.result;
+
+  const result = loadBranchMenuWithConfig(storeID);
+  menuCache.set(storeID, { expires: Date.now() + MENU_CACHE_TTL_MS, result });
+  return result;
+}
+
+async function loadBranchMenuWithConfig(storeID: string): Promise<BranchMenuResult> {
   try {
     // First, get store registrations to get bin list
     const registrations = await fetchStoreRegistrations();
@@ -503,8 +534,12 @@ export async function fetchBranchMenuWithConfig(storeID: string): Promise<{
       };
     }
 
+    // Only today's menu: drop products whose schedule doesn't include today
+    const today = getStoreToday();
+    const scheduledProducts = products.filter(product => isScheduledForDate(product.schedule, today));
+
     // Transform products to menu items
-    const menuItems = products
+    const menuItems = scheduledProducts
       .map(product => {
         const productId = product._productId;
         if (!productId) return null;
@@ -512,10 +547,12 @@ export async function fetchBranchMenuWithConfig(storeID: string): Promise<{
       })
       .filter((item): item is MenuItem => item !== null);
 
-    // Filter and streamline menu items (remove SERVICE, RAW MATERIAL, STOCK items, etc.)
-    const filteredMenuItems = filterMenuItems(menuItems);
+    // Filter and streamline menu items (remove SERVICE, RAW MATERIAL, STOCK items, etc.),
+    // then hide sold-out items (qty <= 0) instead of showing them with an "Out of Stock" label
+    const filteredMenuItems = filterMenuItems(menuItems)
+      .filter(item => (item.quantityAvailable ?? 0) > 0);
 
-    console.log(`📊 Filtered menu: ${filteredMenuItems.length} items (from ${menuItems.length} total)`);
+    console.log(`📊 Filtered menu: ${filteredMenuItems.length} items (from ${products.length} total, ${scheduledProducts.length} scheduled today)`);
 
     return {
       menu: filteredMenuItems,

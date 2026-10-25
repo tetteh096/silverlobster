@@ -8,65 +8,6 @@ import { AppDispatch } from "@/redux/store";
 import Link from "next/link";
 import Image from "next/image";
 
-// Star Rating Component
-const StarRating = ({ rating = 4.5 }: { rating?: number }) => {
-  const fullStars = Math.floor(rating);
-  const hasHalfStar = rating % 1 >= 0.5;
-  const emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);
-
-  return (
-    <div className="flex items-center gap-0.5">
-      {[...Array(fullStars)].map((_, i) => (
-        <svg
-          key={`full-${i}`}
-          className="w-4 h-4 fill-[#FFD700]"
-          viewBox="0 0 18 18"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M16.7906 6.72187L11.7 5.93438L9.39377 1.09688C9.22502 0.759375 8.77502 0.759375 8.60627 1.09688L6.30002 5.9625L1.23752 6.72187C0.871891 6.77812 0.731266 7.25625 1.01252 7.50938L4.69689 11.3063L3.82502 16.6219C3.76877 16.9875 4.13439 17.2969 4.47189 17.0719L9.05627 14.5687L13.6125 17.0719C13.9219 17.2406 14.3156 16.9594 14.2313 16.6219L13.3594 11.3063L17.0438 7.50938C17.2688 7.25625 17.1563 6.77812 16.7906 6.72187Z"
-            fill="currentColor"
-          />
-        </svg>
-      ))}
-      {hasHalfStar && (
-        <svg
-          className="w-4 h-4 fill-[#FFD700]"
-          viewBox="0 0 18 18"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <defs>
-            <linearGradient id="half">
-              <stop offset="50%" stopColor="#FFD700" />
-              <stop offset="50%" stopColor="transparent" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M16.7906 6.72187L11.7 5.93438L9.39377 1.09688C9.22502 0.759375 8.77502 0.759375 8.60627 1.09688L6.30002 5.9625L1.23752 6.72187C0.871891 6.77812 0.731266 7.25625 1.01252 7.50938L4.69689 11.3063L3.82502 16.6219C3.76877 16.9875 4.13439 17.2969 4.47189 17.0719L9.05627 14.5687L13.6125 17.0719C13.9219 17.2406 14.3156 16.9594 14.2313 16.6219L13.3594 11.3063L17.0438 7.50938C17.2688 7.25625 17.1563 6.77812 16.7906 6.72187Z"
-            fill="url(#half)"
-          />
-        </svg>
-      )}
-      {[...Array(emptyStars)].map((_, i) => (
-        <svg
-          key={`empty-${i}`}
-          className="w-4 h-4 fill-gray-300"
-          viewBox="0 0 18 18"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M16.7906 6.72187L11.7 5.93438L9.39377 1.09688C9.22502 0.759375 8.77502 0.759375 8.60627 1.09688L6.30002 5.9625L1.23752 6.72187C0.871891 6.77812 0.731266 7.25625 1.01252 7.50938L4.69689 11.3063L3.82502 16.6219C3.76877 16.9875 4.13439 17.2969 4.47189 17.0719L9.05627 14.5687L13.6125 17.0719C13.9219 17.2406 14.3156 16.9594 14.2313 16.6219L13.3594 11.3063L17.0438 7.50938C17.2688 7.25625 17.1563 6.77812 16.7906 6.72187Z"
-            fill="currentColor"
-          />
-        </svg>
-      ))}
-    </div>
-  );
-};
-
 const SingleGridItem = ({ item }: { item: Product }) => {
   const dispatch = useDispatch<AppDispatch>();
 
@@ -77,8 +18,9 @@ const SingleGridItem = ({ item }: { item: Product }) => {
     dispatch(updateproductDetails({ ...item }));
   };
 
-  const hasImage = item.imgs?.previews?.[0] && item.imgs.previews[0].trim() !== '';
-  const rating = (item as any).rating || 4.5;
+  // Fall back to the placeholder if the image host fails (e.g. expired SSL on the old WordPress site)
+  const [imageFailed, setImageFailed] = React.useState(false);
+  const hasImage = !imageFailed && item.imgs?.previews?.[0] && item.imgs.previews[0].trim() !== '';
 
   return (
     <div className="block h-full">
@@ -103,9 +45,7 @@ const SingleGridItem = ({ item }: { item: Product }) => {
                   fill
                   className="object-cover group-hover:scale-110 transition-transform duration-1000 ease-out"
                   sizes="(max-width: 768px) 50vw, 300px"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                  }}
+                  onError={() => setImageFailed(true)}
                 />
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center gap-2 opacity-30">
@@ -140,10 +80,6 @@ const SingleGridItem = ({ item }: { item: Product }) => {
             </h3>
           </div>
 
-          <div className="flex items-center justify-center sm:justify-start gap-2 mb-1">
-            <StarRating rating={rating} />
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Top Rated</span>
-          </div>
 
           <div className="flex items-center justify-between mt-auto pt-4 border-t border-dashed border-gray-200 w-full group">
             <div className={`flex flex-col ${isOutOfStock ? 'text-gray-400' : 'text-[#16a34a]'}`}>

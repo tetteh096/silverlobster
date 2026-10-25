@@ -377,16 +377,24 @@ const Checkout = () => {
           availableItems[item.id.toString()] = item.quantityAvailable || 0;
         });
 
-        // Check each cart item against available inventory
-        const unavailableItems: string[] = [];
+        // Check cart against available inventory. The same item can appear on several cart
+        // lines (different extras), so compare the total requested per item.
+        const requested = new Map<string, { title: string; quantity: number }>();
         cartItems.forEach(cartItem => {
           const itemId = cartItem.id.toString();
+          const entry = requested.get(itemId);
+          if (entry) entry.quantity += cartItem.quantity;
+          else requested.set(itemId, { title: cartItem.title, quantity: cartItem.quantity });
+        });
+
+        const unavailableItems: string[] = [];
+        requested.forEach(({ title, quantity }, itemId) => {
           const availableQty = availableItems[itemId];
 
-          if (availableQty === undefined || availableQty < cartItem.quantity) {
+          if (availableQty === undefined || availableQty < quantity) {
             const available = availableQty || 0;
             unavailableItems.push(
-              `${cartItem.title} (requested: ${cartItem.quantity}, available: ${available})`
+              `${title} (requested: ${quantity}, available: ${available})`
             );
           }
         });

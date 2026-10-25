@@ -13,8 +13,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useBranch } from "@/app/context/BranchContext";
 import { Product } from "@/types/product";
-import { MenuItem } from "@/types/smartsale";
 import { transformMenuItemsToProducts, sortProductsByStock } from "@/utils/productTransform";
+import { useLiveMenu } from "@/hooks/useLiveMenu";
 
 const POPULAR_VALUE = "__popular__";
 
@@ -124,20 +124,26 @@ const ShopWithSidebar = () => {
   const [productStyle, setProductStyle] = useState("grid");
   const [productSidebar, setProductSidebar] = useState(false);
   const [stickyMenu, setStickyMenu] = useState(false);
-  const [products, setProducts] = useState<Product[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [displayedProducts, setDisplayedProducts] = useState<Product[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>(() => searchParams.get("q") ?? "");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [orderingOpen, setOrderingOpen] = useState(true);
-  const [orderingStatusReason, setOrderingStatusReason] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
   const [recPage, setRecPage] = useState(0);
   const [bestSellerItemIdsOrdered, setBestSellerItemIdsOrdered] = useState<string[]>([]);
   const itemsPerPage = 24;
   const { selectedBranch } = useBranch();
+
+  // Live menu: re-polls so items that sell out disappear without a page refresh
+  const { data: menuData, loading, error, lastUpdated, refresh: refreshMenu } = useLiveMenu(selectedBranch?.id);
+  const orderingOpen = menuData?.orderingOpen !== false;
+  const products = React.useMemo<Product[]>(
+    () => (menuData?.menu ? sortProductsByStock(transformMenuItemsToProducts(menuData.menu)) : []),
+    [menuData],
+  );
+  const hasActiveFilters = selectedCategories.length > 0 || searchQuery.trim() !== "";
+  // Menu is scheduled per day in Ghana time (see utils/menuSchedule)
+  const todayLabel = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "Africa/Accra" }).format(lastUpdated ?? new Date());
 
   // Sync search field with URL query (e.g. when arriving from header search or shared link)
   useEffect(() => {
@@ -163,51 +169,6 @@ const ShopWithSidebar = () => {
       setPriceRange(prev => ({ from: prev.from, to: maxPrice }));
     }
   }, [maxPrice]);
-
-  // Fetch menu items from SmartSale API when branch is selected
-  useEffect(() => {
-    async function fetchMenu() {
-      if (!selectedBranch) {
-        setProducts([]);
-        setOrderingOpen(true);
-        setOrderingStatusReason('');
-        return;
-      }
-
-      try {
-        setLoading(true);
-        setError(null);
-        const response = await fetch(`/api/menu?storeID=${selectedBranch.id}`);
-        const data = await response.json();
-
-        setOrderingOpen(data?.orderingOpen !== false);
-        setOrderingStatusReason(data?.orderingStatusReason || '');
-
-        if (data.success && data.menu) {
-          console.log('✅ Menu loaded:', data.menu.length, 'items from', selectedBranch.name);
-          const transformedProducts = transformMenuItemsToProducts(data.menu);
-          // Sort products: in-stock first, then out-of-stock
-          const sortedProducts = sortProductsByStock(transformedProducts);
-          setProducts(sortedProducts);
-          setFilteredProducts(sortedProducts);
-        } else {
-          console.error('❌ Failed to load menu:', data);
-          setError('Failed to load menu');
-          setProducts([]);
-        }
-      } catch (err) {
-        console.error('Error loading menu:', err);
-        setError('Failed to load menu. Please try again.');
-        setProducts([]);
-        setOrderingOpen(true);
-        setOrderingStatusReason('');
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchMenu();
-  }, [selectedBranch]);
 
   useEffect(() => {
     if (!selectedBranch?.id) {
@@ -376,12 +337,31 @@ const ShopWithSidebar = () => {
     }
 
     setFilteredProducts(filtered);
-    // Reset to page 1 when filters change
-    setCurrentPage(1);
   }, [selectedCategories, searchQuery, priceRange, products, maxPrice, popularProductIdSet]);
+
+  // Reset to page 1 when the user changes filters (not on background menu refreshes)
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedCategories, searchQuery, priceRange]);
+
+  // A section can vanish when its last item sells out; drop it from the selection so the
+  // user isn't stuck on an empty filter they can no longer see to un-tick
+  useEffect(() => {
+    if (products.length === 0) return;
+    const available = new Set(categories.map(c => c.value));
+    setSelectedCategories(prev => {
+      const next = prev.filter(c => available.has(c));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [categories, products.length]);
 
   // Pagination: Update displayed products based on current page
   useEffect(() => {
+    const lastPage = Math.max(1, Math.ceil(filteredProducts.length / itemsPerPage));
+    if (currentPage > lastPage) {
+      setCurrentPage(lastPage);
+      return;
+    }
     const startIndex = (currentPage - 1) * itemsPerPage;
     const endIndex = startIndex + itemsPerPage;
     setDisplayedProducts(filteredProducts.slice(startIndex, endIndex));
@@ -641,6 +621,18 @@ const ShopWithSidebar = () => {
               <div className="rounded-[32px] bg-white shadow-sm border-2 border-white px-6 py-4 mb-8">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-0">
                   <div className="flex flex-wrap items-center gap-4 w-full sm:w-auto">
+                    {selectedBranch && lastUpdated && (
+                      <span
+                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-green-50 border border-green-100 text-[10px] sm:text-[11px] font-black text-[#16a34a] uppercase tracking-[0.15em] whitespace-nowrap"
+                        title={`Stock updated ${lastUpdated.toLocaleTimeString()}`}
+                      >
+                        <span className="relative flex w-2 h-2">
+                          <span className="absolute inline-flex w-full h-full rounded-full bg-[#16a34a] opacity-60 animate-ping"></span>
+                          <span className="relative inline-flex w-2 h-2 rounded-full bg-[#16a34a]"></span>
+                        </span>
+                        {todayLabel}&apos;s Menu · Live
+                      </span>
+                    )}
                     <p className="text-[11px] sm:text-xs font-black text-gray-400 uppercase tracking-[0.2em] whitespace-nowrap">
                       Displaying <span className="text-[#16a34a] font-black">{resultStart} — {resultEnd}</span> of <span className="text-[#16a34a] font-black">{filteredProducts.length}</span> Results
                     </p>
@@ -708,7 +700,7 @@ const ShopWithSidebar = () => {
                    <h3 className="text-xl font-black text-red-900 mb-2">Oops! Something went wrong</h3>
                    <p className="text-red-700 font-bold mb-6">{error}</p>
                    <button
-                     onClick={() => window.location.reload()}
+                     onClick={() => refreshMenu()}
                      className="px-8 py-3 bg-red-600 text-white rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-red-700 transition-all shadow-lg"
                    >
                      Retry Loading
@@ -728,8 +720,8 @@ const ShopWithSidebar = () => {
                 )
               ) : (
                 <>
-                  {/* Featured/Popular Section */}
-                  {currentPage === 1 && (
+                  {/* Featured/Popular Section (hidden while filtering — it would just repeat the results) */}
+                  {currentPage === 1 && !hasActiveFilters && (
                     <div className="mb-12">
                       <div className="flex flex-col items-center text-center mb-8 gap-3">
                         <span className="text-xs sm:text-sm font-black text-[#D4AF37] uppercase tracking-[0.3em]">Hand-Picked For You</span>
@@ -755,7 +747,7 @@ const ShopWithSidebar = () => {
                             <div className="mb-10">
                               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-6 mb-4">
                                 {visible.map((item, key) => (
-                                  <div key={`featured-${safeRecPage}-${key}`} className={key === 3 ? 'block sm:hidden' : ''}>
+                                  <div key={`featured-${item.id}`} className={key === 3 ? 'block sm:hidden' : ''}>
                                     <SingleGridItem item={item} />
                                   </div>
                                 ))}
@@ -802,17 +794,36 @@ const ShopWithSidebar = () => {
                     </div>
                   )}
 
+                  {filteredProducts.length === 0 && (
+                    <div className="text-center py-20 bg-white rounded-[40px] border border-gray-100 px-10 mb-8">
+                      <h3 className="text-2xl font-black text-[#16a34a] mb-3">Nothing matches right now</h3>
+                      <p className="text-gray-500 font-bold max-w-md mx-auto mb-6">
+                        These dishes may have sold out or aren&apos;t on today&apos;s menu. Try another section or search.
+                      </p>
+                      <button
+                        onClick={() => {
+                          setSelectedCategories([]);
+                          setSearchQuery('');
+                          setPriceRange({ from: 0, to: maxPrice });
+                        }}
+                        className="px-8 py-3 bg-[#16a34a] text-white rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-[#D4AF37] transition-all shadow-lg"
+                      >
+                        Clear Filters
+                      </button>
+                    </div>
+                  )}
+
                   {/* Product Grid Area */}
                   <div className="flex flex-wrap -mx-2 sm:-mx-4 lg:-mx-3 mb-6 sm:mb-8 lg:mb-10">
                     {productStyle === "grid" ? (
-                      displayedProducts.map((item, key) => (
-                        <div className="flex-[0_0_50%] md:flex-[0_0_33.33%] lg:flex-[0_0_25%] px-2 sm:px-4 lg:px-3 mb-4 sm:mb-8 lg:mb-6" key={key}>
+                      displayedProducts.map((item) => (
+                        <div className="flex-[0_0_50%] md:flex-[0_0_33.33%] lg:flex-[0_0_25%] px-2 sm:px-4 lg:px-3 mb-4 sm:mb-8 lg:mb-6" key={item.id}>
                           <SingleGridItem item={item} />
                         </div>
                       ))
                     ) : (
-                      displayedProducts.map((item, key) => (
-                        <div className="flex-[0_0_100%] px-2 sm:px-4 lg:px-3 mb-4 last:mb-0" key={key}>
+                      displayedProducts.map((item) => (
+                        <div className="flex-[0_0_100%] px-2 sm:px-4 lg:px-3 mb-4 last:mb-0" key={item.id}>
                           <SingleListItem item={item} />
                         </div>
                       ))
