@@ -3,27 +3,18 @@
 import React, { useEffect, useState } from "react";
 import type { CustomerProfile } from "@/types/customer";
 
-const SESSION_KEY = "checkoutCustomerLookupDone";
-
 type Step = "search" | "confirm";
-
-export function getCheckoutLookupSessionDone(): boolean {
-  if (typeof window === "undefined") return false;
-  return sessionStorage.getItem(SESSION_KEY) === "1";
-}
-
-export function setCheckoutLookupSessionDone() {
-  try {
-    sessionStorage.setItem(SESSION_KEY, "1");
-  } catch {
-    /* ignore */
-  }
-}
 
 interface CustomerLookupModalProps {
   open: boolean;
   onClose: () => void;
   onFound: (profile: CustomerProfile) => void;
+  /** When user continues manually, pass what they typed (and optional matched profile for phone/email only). */
+  onManualContinue?: (
+    query: string,
+    matchedProfile?: CustomerProfile | null,
+    options?: { notFound?: boolean }
+  ) => void;
 }
 
 const orderTypeLabel: Record<string, string> = {
@@ -42,7 +33,12 @@ function ConfirmRow({ label, value }: { label: string; value?: string | null }) 
   );
 }
 
-const CustomerLookupModal = ({ open, onClose, onFound }: CustomerLookupModalProps) => {
+const CustomerLookupModal = ({
+  open,
+  onClose,
+  onFound,
+  onManualContinue,
+}: CustomerLookupModalProps) => {
   const [step, setStep] = useState<Step>("search");
   const [pendingProfile, setPendingProfile] = useState<CustomerProfile | null>(null);
   const [query, setQuery] = useState("");
@@ -105,7 +101,6 @@ const CustomerLookupModal = ({ open, onClose, onFound }: CustomerLookupModalProp
 
   const handleConfirmApply = () => {
     if (!pendingProfile) return;
-    setCheckoutLookupSessionDone();
     onFound(pendingProfile);
     onClose();
   };
@@ -118,7 +113,12 @@ const CustomerLookupModal = ({ open, onClose, onFound }: CustomerLookupModalProp
   };
 
   const handleSkip = () => {
-    setCheckoutLookupSessionDone();
+    const trimmed = query.trim();
+    if (onManualContinue) {
+      onManualContinue(trimmed, step === "confirm" ? pendingProfile : null, {
+        notFound: notFoundHint,
+      });
+    }
     onClose();
   };
 
@@ -173,12 +173,12 @@ const CustomerLookupModal = ({ open, onClose, onFound }: CustomerLookupModalProp
             id="customer-lookup-title"
             className="text-3xl sm:text-4xl md:text-[2.75rem] font-black text-white tracking-tight leading-tight"
           >
-            {isConfirm ? "Is this you?" : "Welcome back"}
+            {isConfirm ? "Confirm your details" : "Start with phone or email"}
           </h2>
           <p className="text-white/85 text-base sm:text-lg font-medium mt-4 max-w-lg mx-auto leading-relaxed">
             {isConfirm
-              ? "Please check the details below. If they look right, confirm and we will fill your checkout form."
-              : "Enter the phone number or email you used before. We will look up your saved details."}
+              ? "If this looks correct, confirm and we will fill the checkout form. You can still edit anything after."
+              : "Enter your phone or email. If we have saved details, you can confirm and use them. Otherwise, fill the form below."}
           </p>
         </div>
 
@@ -207,7 +207,7 @@ const CustomerLookupModal = ({ open, onClose, onFound }: CustomerLookupModalProp
                 className="w-full py-6 sm:py-7 rounded-[24px] font-black text-white uppercase tracking-[0.12em] text-base sm:text-lg hover:shadow-[0_16px_40px_rgba(212,175,55,0.35)] transform hover:-translate-y-0.5 transition-all duration-300"
                 style={{ backgroundColor: "#D4AF37" }}
               >
-                Yes — use these details
+                Confirm and apply to form
               </button>
 
               <button
@@ -215,7 +215,7 @@ const CustomerLookupModal = ({ open, onClose, onFound }: CustomerLookupModalProp
                 onClick={handleNotMe}
                 className="w-full mt-4 py-5 sm:py-6 rounded-[24px] font-black text-[#16a34a] bg-[#F3F4F6] hover:bg-gray-200 transition-all text-sm sm:text-base"
               >
-                Not me — search again
+                Wrong details — try another phone or email
               </button>
             </>
           ) : (
@@ -245,46 +245,82 @@ const CustomerLookupModal = ({ open, onClose, onFound }: CustomerLookupModalProp
                 className="w-full rounded-[24px] border-2 border-[#E5E7EB] bg-[#F9FAFB] py-5 sm:py-6 px-6 sm:px-8 outline-none transition-all duration-300 focus:border-[#D4AF37] focus:bg-white focus:shadow-[0_8px_30px_rgba(212,175,55,0.15)] font-bold text-[#16a34a] text-lg sm:text-xl placeholder:text-gray-400 disabled:opacity-50"
               />
               <p className="mt-4 text-sm sm:text-base text-gray-500 font-medium">
-                Tip: use the same number or email from your last order with us.
+                Same number or email you used on a past order helps us find your saved details.
               </p>
 
               {message && (
                 <div
                   className={`mt-6 rounded-2xl px-5 py-4 sm:px-6 sm:py-5 border-2 ${
                     notFoundHint
-                      ? "bg-amber-50 border-amber-200 text-amber-900"
+                      ? "bg-[#FFFBEA] border-[#D4AF37] text-[#16a34a] shadow-[0_8px_30px_rgba(212,175,55,0.15)]"
                       : "bg-red-50 border-red-200 text-red-800"
                   }`}
                 >
-                  <p className="text-sm sm:text-base font-semibold leading-relaxed">{message}</p>
+                  {notFoundHint && (
+                    <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#B8941F] mb-2">
+                      Next step
+                    </p>
+                  )}
+                  <p className="text-sm sm:text-base font-semibold leading-relaxed">
+                    {notFoundHint
+                      ? "We do not have saved details for that yet. Continue below to complete the checkout form."
+                      : message}
+                  </p>
                 </div>
               )}
 
-              <button
-                type="button"
-                onClick={handleLookup}
-                disabled={loading}
-                className="w-full mt-8 sm:mt-10 py-6 sm:py-7 rounded-[24px] font-black text-white uppercase tracking-[0.12em] text-base sm:text-lg disabled:opacity-50 hover:shadow-[0_16px_40px_rgba(212,175,55,0.35)] transform hover:-translate-y-0.5 transition-all duration-300"
-                style={{ backgroundColor: "#D4AF37" }}
-              >
-                {loading ? (
-                  <span className="inline-flex items-center justify-center gap-3">
-                    <span className="w-6 h-6 border-4 border-white border-t-transparent rounded-full animate-spin" />
-                    Looking up…
-                  </span>
-                ) : (
-                  "Find my details"
-                )}
-              </button>
+              {notFoundHint ? (
+                <div className="mt-8 sm:mt-10 space-y-4">
+                  <button
+                    type="button"
+                    onClick={handleSkip}
+                    disabled={loading}
+                    className="w-full py-6 sm:py-7 rounded-[24px] font-black text-white uppercase tracking-[0.12em] text-base sm:text-lg hover:shadow-[0_16px_40px_rgba(212,175,55,0.45)] transform hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-center gap-3"
+                    style={{ backgroundColor: "#D4AF37" }}
+                  >
+                    Continue — fill checkout form
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLookup}
+                    disabled={loading}
+                    className="w-full py-4 rounded-[24px] font-bold text-[#16a34a] bg-white border-2 border-[#E5E7EB] hover:border-[#16a34a] transition-all text-sm"
+                  >
+                    Try a different phone or email
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleLookup}
+                    disabled={loading}
+                    className="w-full mt-8 sm:mt-10 py-6 sm:py-7 rounded-[24px] font-black text-white uppercase tracking-[0.12em] text-base sm:text-lg disabled:opacity-50 hover:shadow-[0_16px_40px_rgba(212,175,55,0.35)] transform hover:-translate-y-0.5 transition-all duration-300"
+                    style={{ backgroundColor: "#D4AF37" }}
+                  >
+                    {loading ? (
+                      <span className="inline-flex items-center justify-center gap-3">
+                        <span className="w-6 h-6 border-4 border-white border-t-transparent rounded-full animate-spin" />
+                        Looking up…
+                      </span>
+                    ) : (
+                      "Look up saved details"
+                    )}
+                  </button>
 
-              <button
-                type="button"
-                onClick={handleSkip}
-                disabled={loading}
-                className="w-full mt-4 py-5 sm:py-6 rounded-[24px] font-black text-[#16a34a] bg-[#F3F4F6] hover:bg-gray-200 transition-all text-sm sm:text-base"
-              >
-                {notFoundHint ? "Continue and fill the form myself" : "I am new here — continue without lookup"}
-              </button>
+                  <button
+                    type="button"
+                    onClick={handleSkip}
+                    disabled={loading}
+                    className="w-full mt-4 py-5 sm:py-6 rounded-[24px] font-black text-[#16a34a] bg-[#F3F4F6] hover:bg-gray-200 transition-all text-sm sm:text-base"
+                  >
+                    Continue and enter details manually
+                  </button>
+                </>
+              )}
             </>
           )}
         </div>

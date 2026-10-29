@@ -5,6 +5,8 @@ import Image from "next/image";
 import { useCartModalContext } from "@/app/context/CartSidebarModalContext";
 import { toast } from "react-hot-toast";
 import { useAppSelector, useAppDispatch } from "@/redux/store";
+import { useSelector } from "react-redux";
+import { selectTotalPrice } from "@/redux/features/cart-slice";
 import { useBranch } from "@/app/context/BranchContext";
 import { useSearchParams } from "next/navigation";
 import { transformMenuItemsToProducts } from "@/utils/productTransform";
@@ -25,6 +27,8 @@ const ShopDetails = () => {
   const [validationError, setValidationError] = useState<string>('');
   const dispatch = useAppDispatch();
   const { openCartModal } = useCartModalContext();
+  const cartItems = useAppSelector((state) => state.cartReducer.items);
+  const cartTotal = useSelector(selectTotalPrice);
 
   const [activeTab, setActiveTab] = useState("tabOne");
   const [isAdding, setIsAdding] = useState(false);
@@ -491,44 +495,75 @@ const ShopDetails = () => {
 
                   {/* CTAs */}
                   <div className="flex flex-col gap-3 pt-2">
-                    <button
-                      type="button"
-                      onClick={(e) => handleAddToCart(e)}
-                      disabled={
-                        (product?.quantityAvailable !== undefined && product.quantityAvailable <= 0) ||
-                        (menuItem?.attributes && menuItem.attributes.length > 0 && !validateRequiredOptions())
-                      }
-                      className="w-full py-5 px-8 rounded-2xl font-black text-xl tracking-wide transition-all duration-300 flex items-center justify-center gap-3 shadow-lg"
-                      style={
-                        (product?.quantityAvailable !== undefined && product.quantityAvailable <= 0) ||
-                        (menuItem?.attributes && menuItem.attributes.length > 0 && !validateRequiredOptions())
-                          ? { background: "#E5E7EB", color: "#9CA3AF", cursor: "not-allowed" }
-                          : { background: "#16a34a", color: "#ffffff" }
-                      }
-                      onMouseEnter={(e) => {
-                        const disabled = (product?.quantityAvailable !== undefined && product.quantityAvailable <= 0) ||
-                          (menuItem?.attributes && menuItem.attributes.length > 0 && !validateRequiredOptions());
-                        if (!disabled) (e.currentTarget as HTMLButtonElement).style.background = "#D4AF37";
-                      }}
-                      onMouseLeave={(e) => {
-                        const disabled = (product?.quantityAvailable !== undefined && product.quantityAvailable <= 0) ||
-                          (menuItem?.attributes && menuItem.attributes.length > 0 && !validateRequiredOptions());
-                        if (!disabled) (e.currentTarget as HTMLButtonElement).style.background = "#16a34a";
-                      }}
-                    >
-                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-2.5 9M7 13l2.5 9m6-9v9m-6-9v9" />
-                      </svg>
-                      {product?.quantityAvailable !== undefined && product.quantityAvailable <= 0
-                        ? 'Sold Out'
-                        : checkingStock
-                          ? 'Checking stock...'
-                          : 'Add to Cart'}
-                    </button>
+                    <div className="flex flex-col min-[480px]:flex-row gap-3">
+                      <button
+                        type="button"
+                        onClick={(e) => handleAddToCart(e)}
+                        disabled={
+                          (product?.quantityAvailable !== undefined && product.quantityAvailable <= 0) ||
+                          (menuItem?.attributes && menuItem.attributes.length > 0 && !validateRequiredOptions())
+                        }
+                        className="flex-1 min-w-0 py-4 sm:py-5 px-4 sm:px-6 rounded-2xl font-black text-base sm:text-xl tracking-wide transition-all duration-300 flex items-center justify-center gap-2 sm:gap-3 shadow-lg"
+                        style={
+                          (product?.quantityAvailable !== undefined && product.quantityAvailable <= 0) ||
+                          (menuItem?.attributes && menuItem.attributes.length > 0 && !validateRequiredOptions())
+                            ? { background: "#E5E7EB", color: "#9CA3AF", cursor: "not-allowed" }
+                            : { background: "#16a34a", color: "#ffffff" }
+                        }
+                        onMouseEnter={(e) => {
+                          const disabled = (product?.quantityAvailable !== undefined && product.quantityAvailable <= 0) ||
+                            (menuItem?.attributes && menuItem.attributes.length > 0 && !validateRequiredOptions());
+                          if (!disabled) (e.currentTarget as HTMLButtonElement).style.background = "#D4AF37";
+                        }}
+                        onMouseLeave={(e) => {
+                          const disabled = (product?.quantityAvailable !== undefined && product.quantityAvailable <= 0) ||
+                            (menuItem?.attributes && menuItem.attributes.length > 0 && !validateRequiredOptions());
+                          if (!disabled) (e.currentTarget as HTMLButtonElement).style.background = "#16a34a";
+                        }}
+                      >
+                        <svg className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-2.5 9M7 13l2.5 9m6-9v9m-6-9v9" />
+                        </svg>
+                        <span className="truncate">
+                          {product?.quantityAvailable !== undefined && product.quantityAvailable <= 0
+                            ? 'Sold Out'
+                            : checkingStock
+                              ? 'Checking stock...'
+                              : 'Add to Cart'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => openCartModal()}
+                        className="flex min-[480px]:flex-col min-[480px]:justify-center items-center justify-center gap-2 min-[480px]:gap-0.5 w-full min-[480px]:w-[10rem] lg:w-[11rem] shrink-0 py-4 sm:py-5 px-4 sm:px-5 rounded-2xl bg-[#16a34a] text-white shadow-[0_10px_24px_rgba(22,163,74,0.22)] hover:bg-[#15803d] transition-all"
+                        aria-label="Open basket"
+                      >
+                        <div className="relative flex items-center gap-2 min-[480px]:flex-col min-[480px]:gap-0">
+                          <div className="relative">
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4H6z" />
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h18M16 10a4 4 0 01-8 0" />
+                            </svg>
+                            {cartItems.length > 0 && (
+                              <span className="absolute -top-2 -right-2 min-w-[1.25rem] h-5 px-1 bg-[#D4AF37] text-white text-[10px] font-black rounded-full flex items-center justify-center">
+                                {cartItems.length}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex flex-col items-start min-[480px]:items-center text-left min-[480px]:text-center">
+                            <span className="text-[10px] font-black uppercase tracking-widest opacity-75 leading-none">Basket</span>
+                            <span className="text-sm sm:text-base font-bold leading-tight mt-0.5">
+                              GHC {cartTotal.toFixed(2)}
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+                    </div>
 
                     <Link
                       href="/shop-with-sidebar"
-                      className="w-full py-4 px-8 rounded-2xl font-bold text-lg text-dark bg-white transition-all text-center block"
+                      className="w-full py-3.5 sm:py-4 px-6 sm:px-8 rounded-2xl font-bold text-base sm:text-lg text-dark bg-white transition-all text-center block hover:bg-gray-50"
                       style={{ border: "2px solid #E5E7EB" }}
                     >
                       ← Browse More Dishes

@@ -1,10 +1,8 @@
 "use client";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import Breadcrumb from "../Common/Breadcrumb";
 import Billing from "./Billing";
-import CustomerLookupModal, {
-  getCheckoutLookupSessionDone,
-} from "./CustomerLookupModal";
+import CustomerLookupModal from "./CustomerLookupModal";
 import type { CustomerProfile } from "@/types/customer";
 import { useAppSelector, useAppDispatch } from "@/redux/store";
 import { selectTotalPrice } from "@/redux/features/cart-slice";
@@ -68,6 +66,42 @@ const Checkout = () => {
   const [showCustomerLookup, setShowCustomerLookup] = useState(false);
   const [customerPrefill, setCustomerPrefill] = useState<CustomerProfile | null>(null);
   const [customerPrefillKey, setCustomerPrefillKey] = useState(0);
+  const [highlightBilling, setHighlightBilling] = useState(false);
+  const cartFingerprint = useMemo(
+    () =>
+      cartItems
+        .map((i) => `${i.id}:${i.quantity}`)
+        .sort()
+        .join("|"),
+    [cartItems]
+  );
+  /** Lookup shown once per cart contents; new cart = new customer on self-service devices. */
+  const lookupHandledForCartRef = useRef<string | null>(null);
+
+  const markLookupHandledForCurrentCart = useCallback(() => {
+    lookupHandledForCartRef.current = cartFingerprint;
+  }, [cartFingerprint]);
+
+  const focusCheckoutDetailsForm = useCallback((emphasize = false) => {
+    if (emphasize) setHighlightBilling(true);
+    window.setTimeout(() => {
+      document.getElementById("checkout-billing-section")?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }, 150);
+    if (emphasize) {
+      window.setTimeout(() => setHighlightBilling(false), 5000);
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem("checkoutCustomerLookupDone");
+    } catch {
+      /* legacy key — per-cart lookup now */
+    }
+  }, []);
 
   // ── Payment-drop recovery ────────────────────────────────────────────────────
   // If the customer paid but the network dropped before onSuccess fired, a
@@ -162,10 +196,17 @@ const Checkout = () => {
   // ────────────────────────────────────────────────────────────────────────────
 
   useEffect(() => {
-    if (cartItems.length === 0 || showSuccess) return;
-    if (getCheckoutLookupSessionDone()) return;
+    if (cartItems.length === 0 || showSuccess) {
+      if (cartItems.length === 0) {
+        lookupHandledForCartRef.current = null;
+        setCustomerPrefill(null);
+        setShowCustomerLookup(false);
+      }
+      return;
+    }
+    if (lookupHandledForCartRef.current === cartFingerprint) return;
     setShowCustomerLookup(true);
-  }, [cartItems.length, showSuccess]);
+  }, [cartItems.length, cartFingerprint, showSuccess]);
 
   // ── Session persistence: restore a pending order from a previous abandoned attempt ──
   // If the customer filled the form and launched Paystack but then cancelled or closed it,
@@ -777,10 +818,36 @@ const Checkout = () => {
 
       <CustomerLookupModal
         open={showCustomerLookup}
-        onClose={() => setShowCustomerLookup(false)}
+        onClose={() => {
+          markLookupHandledForCurrentCart();
+          setShowCustomerLookup(false);
+        }}
         onFound={(profile) => {
+          markLookupHandledForCurrentCart();
           setCustomerPrefill(profile);
           setCustomerPrefillKey((k) => k + 1);
+        }}
+        onManualContinue={(query, matchedProfile, options) => {
+          markLookupHandledForCurrentCart();
+          const trimmed = query.trim();
+          const partial: CustomerProfile = {
+            customerName: "",
+            phone: "",
+            email: "",
+            source: "customers",
+          };
+          if (matchedProfile) {
+            if (matchedProfile.phone?.trim()) partial.phone = matchedProfile.phone.trim();
+            if (matchedProfile.email?.trim()) partial.email = matchedProfile.email.trim();
+          } else if (trimmed) {
+            if (trimmed.includes("@")) partial.email = trimmed;
+            else partial.phone = trimmed;
+          }
+          if (partial.phone || partial.email) {
+            setCustomerPrefill(partial);
+            setCustomerPrefillKey((k) => k + 1);
+          }
+          focusCheckoutDetailsForm(Boolean(options?.notFound));
         }}
       />
 
@@ -1103,10 +1170,12 @@ const Checkout = () => {
               <div className="lg:max-w-[670px] w-full">
                 {/* <!-- billing details --> */}
                 <Billing
+                  key={cartFingerprint || "empty"}
                   onVoucherApplied={setVoucherDiscount}
                   customerPrefill={customerPrefill}
                   customerPrefillKey={customerPrefillKey}
                   onOpenCustomerLookup={() => setShowCustomerLookup(true)}
+                  highlightSection={highlightBilling}
                 />
 
                 {/* <!-- payment info --> */}

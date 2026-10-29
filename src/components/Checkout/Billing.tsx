@@ -55,11 +55,13 @@ const Billing = ({
   customerPrefill,
   customerPrefillKey = 0,
   onOpenCustomerLookup,
+  highlightSection = false,
 }: {
   onVoucherApplied?: (discount: number) => void;
   customerPrefill?: CustomerProfile | null;
   customerPrefillKey?: number;
   onOpenCustomerLookup?: () => void;
+  highlightSection?: boolean;
 }) => {
   const { selectedBranch } = useBranch();
   const [orderType, setOrderType] = useState<'delivery' | 'pickup' | 'dine-in'>('delivery');
@@ -193,9 +195,15 @@ const Billing = ({
       if (el) el.value = value;
     };
 
-    setField("customerName", customerPrefill.customerName);
-    setField("phone", customerPrefill.phone);
-    setField("email", customerPrefill.email);
+    if (customerPrefill.customerName?.trim()) {
+      setField("customerName", customerPrefill.customerName.trim());
+    }
+    if (customerPrefill.phone?.trim()) {
+      setField("phone", customerPrefill.phone.trim());
+    }
+    if (customerPrefill.email?.trim()) {
+      setField("email", customerPrefill.email.trim());
+    }
     if (customerPrefill.deliveryNotes) {
       setField("deliveryNotes", customerPrefill.deliveryNotes);
     }
@@ -229,7 +237,14 @@ const Billing = ({
   const labelClass = "block mb-3 font-black text-[#16a34a] text-[11px] uppercase tracking-[0.2em]";
 
   return (
-    <div className="mt-8">
+    <div
+      id="checkout-billing-section"
+      className={`mt-8 scroll-mt-28 rounded-[32px] transition-all duration-500 ${
+        highlightSection
+          ? "ring-4 ring-[#D4AF37] ring-offset-4 ring-offset-gray-100 shadow-[0_0_40px_rgba(212,175,55,0.35)]"
+          : ""
+      }`}
+    >
       <div className="flex flex-col gap-5 mb-8">
         <div className="flex items-center gap-4">
           <div className="w-1.5 h-10 bg-[#D4AF37] rounded-full"></div>
@@ -237,6 +252,11 @@ const Billing = ({
             Checkout Details
           </h2>
         </div>
+        {highlightSection && (
+          <p className="text-sm sm:text-base font-bold text-[#B8941F] bg-[#FFFBEA] border-2 border-[#D4AF37]/40 rounded-2xl px-5 py-4">
+            Fill in your name and any missing details below, then confirm and pay.
+          </p>
+        )}
         {onOpenCustomerLookup && (
           <button
             type="button"
@@ -248,7 +268,7 @@ const Billing = ({
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
               </svg>
             </span>
-            Ordered with us before? Load saved details
+            Look up saved details (phone or email)
           </button>
         )}
       </div>
