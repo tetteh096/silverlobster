@@ -33,3 +33,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# docs and test files (kept local only)
+*.md
+test-*.js
+**/test-*.js
+*.test.*
+*.spec.*
