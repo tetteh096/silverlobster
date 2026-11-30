@@ -1,11 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { listAllTransactions, listHangingTransactions, deleteTransactionById } from '@/lib/orders-db';
+import {
+  listHangingTransactions,
+  listTransactionsPage,
+  deleteTransactionById,
+  type TxStatusFilter,
+} from '@/lib/orders-db';
 
 export const dynamic = 'force-dynamic';
 
+const STATUSES: TxStatusFilter[] = ['all', 'posted', 'paid_not_posted', 'pending_payment', 'failed'];
+
 /**
  * GET /api/transactions
- * Query: ?hanging=true for paid-but-not-posted only; ?from=YYYY-MM-DD&to=YYYY-MM-DD; ?limit=N (default 1000).
+ * Paginated + filtered in MongoDB:
+ *   ?page=1&pageSize=10&status=all|posted|paid_not_posted|pending_payment|failed
+ *   &q=<search>&from=YYYY-MM-DD&to=YYYY-MM-DD
+ * Returns { transactions, total, page, pageSize, counts }.
+ * ?hanging=true returns only paid-but-not-posted transactions (max 500).
  */
 export async function GET(request: NextRequest) {
   try {
@@ -15,15 +26,23 @@ export async function GET(request: NextRequest) {
         { status: 503 }
       );
     }
-    const { searchParams } = new URL(request.url);
-    const hangingOnly = searchParams.get('hanging') === 'true';
-    const limit = Number(searchParams.get('limit')) || undefined;
-    const from = searchParams.get('from') || undefined;
-    const to = searchParams.get('to') || undefined;
-    const transactions = hangingOnly
-      ? await listHangingTransactions({ limit: limit ?? 500 })
-      : await listAllTransactions({ limit, from, to });
-    return NextResponse.json({ success: true, transactions });
+    const sp = new URL(request.url).searchParams;
+    if (sp.get('hanging') === 'true') {
+      const transactions = await listHangingTransactions({ limit: 500 });
+      return NextResponse.json({ success: true, transactions });
+    }
+    const statusParam = sp.get('status') as TxStatusFilter | null;
+    const page = Number(sp.get('page')) || 1;
+    const pageSize = Number(sp.get('pageSize')) || 10;
+    const result = await listTransactionsPage({
+      page,
+      pageSize,
+      status: statusParam && STATUSES.includes(statusParam) ? statusParam : 'all',
+      q: sp.get('q') || undefined,
+      from: sp.get('from') || undefined,
+      to: sp.get('to') || undefined,
+    });
+    return NextResponse.json({ success: true, page, pageSize, ...result });
   } catch (err) {
     console.error('GET /api/transactions error:', err);
     return NextResponse.json(

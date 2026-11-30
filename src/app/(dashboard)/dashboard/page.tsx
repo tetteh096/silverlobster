@@ -24,22 +24,45 @@ export default function DashboardPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [runningCron, setRunningCron] = useState(false);
+  // Server-side pagination: the API returns one page plus totals.
+  const [total, setTotal] = useState(0);
+  const [counts, setCounts] = useState({ total: 0, posted: 0, unposted: 0, pending: 0 });
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchRef.trim()), 350);
+    return () => clearTimeout(t);
+  }, [searchRef]);
+
+  /** Query string for the current filters (page/pageSize overridable, e.g. for CSV export). */
+  const buildQuery = (overrides: Record<string, string> = {}) => {
+    const params = new URLSearchParams({
+      page: String(page),
+      pageSize: String(pageSize),
+      status: statusFilter,
+      ...overrides,
+    });
+    if (debouncedSearch) params.set("q", debouncedSearch);
+    if (dateFrom) params.set("from", dateFrom);
+    if (dateTo) params.set("to", dateTo);
+    return params.toString();
+  };
 
   const fetchTransactions = async () => {
     setLoading(true);
     setError(null);
     try {
-      // Only load the newest orders (or the chosen date range) instead of the whole collection.
-      const params = new URLSearchParams({ limit: "1000" });
-      if (dateFrom) params.set("from", dateFrom);
-      if (dateTo) params.set("to", dateTo);
-      const res = await fetch(`/api/transactions?${params}`);
+      // Only the current page is loaded; filtering and counting happen in MongoDB.
+      const res = await fetch(`/api/transactions?${buildQuery()}`);
       const data = await res.json();
       if (!data.success) throw new Error(data.error || "Failed to fetch");
       setTransactions(data.transactions || []);
+      setTotal(data.total || 0);
+      if (data.counts) setCounts(data.counts);
     } catch (e: any) {
       setError(e.message || "Failed to load transactions");
       setTransactions([]);
+      setTotal(0);
     } finally {
       setLoading(false);
     }
@@ -48,7 +71,12 @@ export default function DashboardPage() {
   useEffect(() => {
     fetchTransactions();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dateFrom, dateTo]);
+  }, [page, pageSize, statusFilter, debouncedSearch, dateFrom, dateTo]);
+
+  // New search text → back to page 1.
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch]);
 
   const handleTriggerCron = async () => {
     setRunningCron(true);
@@ -203,48 +231,13 @@ export default function DashboardPage() {
       .replace(/\b\w/g, (l) => l.toUpperCase());
   };
 
-  // Filter: by reference, branch, customer name, and date range
-  const filtered = transactions.filter((tx) => {
-    const searchable =
-      (
-        getTxId(tx) +
-        " " +
-        tx.paymentReference +
-        " " +
-        formatBranchName(tx.storeID || "") +
-        " " +
-        (tx.formData?.customerName || "") +
-        " " +
-        (tx.formData?.email || "") +
-        " " +
-        (tx.formData?.phone || "")
-      ).toLowerCase();
-    if (searchRef.trim() && !searchable.includes(searchRef.trim().toLowerCase())) return false;
-    if (dateFrom || dateTo) {
-      const t = new Date(tx.createdAt).getTime();
-      if (dateFrom) {
-        const from = new Date(dateFrom);
-        from.setHours(0, 0, 0, 0);
-        if (t < from.getTime()) return false;
-      }
-      if (dateTo) {
-        const to = new Date(dateTo);
-        to.setHours(23, 59, 59, 999);
-        if (t > to.getTime()) return false;
-      }
-    }
-    if (statusFilter === 'posted' && !tx.firebase_posted) return false;
-    if (statusFilter === 'paid_not_posted' && (tx.firebase_posted || tx.status === 'pending_payment')) return false;
-    if (statusFilter === 'pending_payment' && tx.status !== 'pending_payment') return false;
-    if (statusFilter === 'failed' && (tx.firebase_posted || tx.status === 'pending_payment')) return false; // same as paid_not_posted essentially, but 'failed' might mean real failures
-    return true;
-  });
-
-  const totalFiltered = filtered.length;
+  // Filtering and pagination are done by the API; `transactions` is the current page.
+  const hasFilters = Boolean(searchRef.trim() || dateFrom || dateTo || statusFilter !== 'all');
+  const totalFiltered = total;
   const totalPages = Math.max(1, Math.ceil(totalFiltered / pageSize));
   const currentPage = Math.min(Math.max(1, page), totalPages);
   const start = (currentPage - 1) * pageSize;
-  const paginated = filtered.slice(start, start + pageSize);
+  const paginated = transactions;
 
   const goToPage = (p: number) => setPage(Math.max(1, Math.min(p, totalPages)));
 
@@ -257,7 +250,18 @@ export default function DashboardPage() {
     return s;
   };
 
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
+    // Export every row matching the current filters (up to 5000), not just this page.
+    let filtered: TransactionDocument[] = [];
+    try {
+      const res = await fetch(`/api/transactions?${buildQuery({ page: "1", pageSize: "5000" })}`);
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || "Export failed");
+      filtered = data.transactions || [];
+    } catch (e: any) {
+      alert(e.message || "Failed to export");
+      return;
+    }
     const headers = [
       "#",
       "Branch",
@@ -315,10 +319,10 @@ export default function DashboardPage() {
       {/* STATS STRIP */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
         {[
-          { label: "Total", value: transactions.length, color: "#16a34a", bg: "#EFF1F8" },
-          { label: "Posted", value: transactions.filter(t => t.firebase_posted).length, color: "#166534", bg: "#dcfce7" },
-          { label: "Unposted", value: transactions.filter(t => !t.firebase_posted && t.status !== "pending_payment").length, color: "#991b1b", bg: "#fee2e2" },
-          { label: "Pending", value: transactions.filter(t => t.status === "pending_payment").length, color: "#854d0e", bg: "#fef9c3" },
+          { label: "Total", value: counts.total, color: "#16a34a", bg: "#EFF1F8" },
+          { label: "Posted", value: counts.posted, color: "#166534", bg: "#dcfce7" },
+          { label: "Unposted", value: counts.unposted, color: "#991b1b", bg: "#fee2e2" },
+          { label: "Pending", value: counts.pending, color: "#854d0e", bg: "#fef9c3" },
         ].map(s => (
           <div key={s.label} className="rounded-2xl p-5 shadow-sm border border-white" style={{ backgroundColor: s.bg }}>
             <span className="text-[10px] font-black uppercase tracking-widest block mb-1" style={{ color: s.color, opacity: 0.7 }}>{s.label}</span>
@@ -406,7 +410,7 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={handleExportCSV}
-              disabled={filtered.length === 0}
+              disabled={totalFiltered === 0}
               className="flex items-center gap-2 rounded-xl border-2 border-[#16a34a] bg-[#16a34a] px-5 py-3 text-sm font-black text-white uppercase tracking-widest hover:bg-[#15803d] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -432,7 +436,7 @@ export default function DashboardPage() {
             <p className="text-[#16a34a] font-black uppercase tracking-widest text-sm">Loading transactions…</p>
           </div>
         </div>
-      ) : transactions.length === 0 ? (
+      ) : transactions.length === 0 && !hasFilters ? (
         <div className="rounded-2xl border-2 border-dashed border-gray-200 bg-white p-16 text-center">
           <svg className="w-14 h-14 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
           <p className="text-gray-400 font-black uppercase tracking-widest text-sm">No transactions found.</p>
@@ -440,7 +444,7 @@ export default function DashboardPage() {
             <button type="button" onClick={() => setStatusFilter('all')} className="mt-4 text-[#D4AF37] font-black uppercase tracking-widest text-xs hover:underline">Show all transactions</button>
           )}
         </div>
-      ) : filtered.length === 0 ? (
+      ) : transactions.length === 0 ? (
         <div className="rounded-2xl border-2 border-dashed border-gray-200 bg-white p-16 text-center">
           <svg className="w-14 h-14 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}/></svg>
           <p className="text-gray-400 font-black uppercase tracking-widest text-sm mb-4">No transactions match your filters.</p>
@@ -470,7 +474,7 @@ export default function DashboardPage() {
                   const isPending = tx.status === "pending_payment";
                   return (
                     <tr
-                      key={tx.paymentReference}
+                      key={txId}
                       className="border-b border-gray-50 hover:bg-[#F5F7FF] transition-colors group"
                     >
                       <td className="py-4 px-5 text-gray-400 font-black text-xs tabular-nums">{rowNum}</td>
@@ -583,7 +587,7 @@ export default function DashboardPage() {
               Showing <span className="text-[#16a34a] font-black">{totalFiltered === 0 ? 0 : start + 1}</span>
               {" – "}<span className="text-[#16a34a] font-black">{Math.min(start + pageSize, totalFiltered)}</span>
               {" of "}<span className="text-[#16a34a] font-black">{totalFiltered}</span>
-              {totalFiltered !== transactions.length && <span className="text-gray-400"> (filtered from {transactions.length})</span>}
+              {hasFilters && totalFiltered !== counts.total && <span className="text-gray-400"> (filtered from {counts.total})</span>}
             </p>
             <div className="flex items-center gap-2">
               {[

@@ -342,6 +342,103 @@ export async function listAllTransactions(
   }
 }
 
+export type TxStatusFilter = 'all' | 'posted' | 'paid_not_posted' | 'pending_payment' | 'failed';
+
+/**
+ * One page of transactions for the admin dashboard, filtered and counted in MongoDB
+ * so the browser only ever receives the rows it shows.
+ */
+export async function listTransactionsPage(opts: {
+  page?: number;
+  pageSize?: number;
+  status?: TxStatusFilter;
+  q?: string;
+  from?: string;
+  to?: string;
+}): Promise<{
+  transactions: TransactionDocument[];
+  total: number;
+  counts: { total: number; posted: number; unposted: number; pending: number };
+}> {
+  await ensureTransactionIndexes();
+  const { ObjectId } = await import('mongodb');
+  const db = await getDb();
+  const col = db.collection<TransactionDocument>(TRANSACTIONS_COLLECTION);
+  const pageSize = Math.min(Math.max(Number(opts.pageSize) || 10, 1), 5000);
+  const page = Math.max(Number(opts.page) || 1, 1);
+
+  // Base filter (date + search) – used for the stat counters.
+  const base: Record<string, unknown>[] = [];
+  const createdAt: Record<string, string> = {};
+  if (opts.from) createdAt.$gte = new Date(`${opts.from}T00:00:00.000Z`).toISOString();
+  if (opts.to) createdAt.$lte = new Date(`${opts.to}T23:59:59.999Z`).toISOString();
+  if (Object.keys(createdAt).length) base.push({ createdAt });
+  const q = opts.q?.trim();
+  if (q) {
+    const esc = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const rx = { $regex: esc, $options: 'i' };
+    const or: Record<string, unknown>[] = [
+      { paymentReference: rx },
+      { paystackReference: rx },
+      { storeID: { $regex: esc.replace(/\s+/g, '[ _]'), $options: 'i' } },
+      { 'formData.customerName': rx },
+      { 'formData.email': rx },
+      { 'formData.phone': rx },
+    ];
+    if (ObjectId.isValid(q) && q.length === 24) or.push({ _id: new ObjectId(q) });
+    base.push({ $or: or });
+  }
+  const baseFilter = base.length ? { $and: base } : {};
+
+  const statusClause: Record<TxStatusFilter, Record<string, unknown> | null> = {
+    all: null,
+    posted: { firebase_posted: true },
+    paid_not_posted: { firebase_posted: { $ne: true }, status: { $ne: 'pending_payment' } },
+    failed: { firebase_posted: { $ne: true }, status: { $ne: 'pending_payment' } },
+    pending_payment: { status: 'pending_payment' },
+  };
+  const sc = statusClause[opts.status ?? 'all'] ?? null;
+  const listFilter = sc ? { $and: [...base, sc] } : baseFilter;
+
+  const [transactions, total, countAgg] = await Promise.all([
+    col
+      .find(listFilter as any, { projection: { smartSalePayload: 0 } })
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * pageSize)
+      .limit(pageSize)
+      .toArray(),
+    col.countDocuments(listFilter as any),
+    col
+      .aggregate([
+        { $match: baseFilter },
+        {
+          $group: {
+            _id: null,
+            total: { $sum: 1 },
+            posted: { $sum: { $cond: [{ $eq: ['$firebase_posted', true] }, 1, 0] } },
+            pending: { $sum: { $cond: [{ $eq: ['$status', 'pending_payment'] }, 1, 0] } },
+            unposted: {
+              $sum: {
+                $cond: [
+                  { $and: [{ $ne: ['$firebase_posted', true] }, { $ne: ['$status', 'pending_payment'] }] },
+                  1,
+                  0,
+                ],
+              },
+            },
+          },
+        },
+      ])
+      .toArray(),
+  ]);
+  const c = countAgg[0] ?? { total: 0, posted: 0, unposted: 0, pending: 0 };
+  return {
+    transactions,
+    total,
+    counts: { total: c.total, posted: c.posted, unposted: c.unposted, pending: c.pending },
+  };
+}
+
 /**
  * Update firebase status by Mongo _id. Use this instead of
  * updateTransactionFirebaseStatus whenever the _id is known: paymentReference
