@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchInventoryBin } from '@/services/smartsale-api';
-import { updateTransactionToPaid, updateTransactionToPaidByPaystackRef, updateTransactionFirebaseStatus, updateTransactionPayload } from '@/lib/orders-db';
+import { updateTransactionToPaid, updateTransactionToPaidByPaystackRef, updateTransactionFirebaseStatus, updateFirebaseStatusById, updateTransactionPayload, updateTransactionPayloadById } from '@/lib/orders-db';
 import { upsertCustomerFromOrder } from '@/lib/customers-db';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SMARTSALE_BASE_URL || 'https://sserp-webservices-staging-default-rtdb.firebaseio.com';
@@ -395,9 +395,12 @@ export async function POST(request: NextRequest) {
     };
 
     // Store payload for retry purposes BEFORE attempting API call
-    if (paymentReference) {
+    if (pendingOrderId || paymentReference) {
       try {
-        await updateTransactionPayload(paymentReference, payload);
+        // By _id when we have it: at this point the pending order's paymentReference
+        // is still "PENDING", so updating by reference would match nothing.
+        if (pendingOrderId) await updateTransactionPayloadById(pendingOrderId, payload);
+        else await updateTransactionPayload(paymentReference, payload);
         console.log(`Stored payload for transaction ${paymentReference} before SmartSale API call`);
       } catch (payloadError) {
         console.error('Failed to store payload:', payloadError);
@@ -440,9 +443,12 @@ export async function POST(request: NextRequest) {
       });
       
       // Store the error status so transaction can be retried later
-      if (paymentReference) {
+      if (pendingOrderId || paymentReference) {
         try {
-          await updateTransactionFirebaseStatus(
+          const errMsg = `SmartSale API error: ${response.status} - ${errorText.slice(0, 200)}`;
+          // Prefer _id: paymentReference is not unique across orders.
+          if (pendingOrderId) await updateFirebaseStatusById(pendingOrderId, false, errMsg);
+          else await updateTransactionFirebaseStatus(
             paymentReference, 
             false, 
             `SmartSale API error: ${response.status} - ${errorText.slice(0, 200)}`
@@ -507,7 +513,9 @@ export async function POST(request: NextRequest) {
           // This handles edge cases where the ref was cleared before onSuccess fired.
           await updateTransactionToPaidByPaystackRef(paymentReference);
         }
-        if (paymentReference) {
+        if (pendingOrderId) {
+          await updateFirebaseStatusById(pendingOrderId, true);
+        } else if (paymentReference) {
           await updateTransactionFirebaseStatus(paymentReference, true);
         }
       } catch (dbErr) {

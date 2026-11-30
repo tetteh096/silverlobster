@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import {
   getTransactionByPaymentReference,
-  updateTransactionFirebaseStatus,
+  updateFirebaseStatusById,
   updateTransactionToPaid,
 } from '@/lib/orders-db';
 
@@ -105,8 +105,8 @@ export async function POST(request: NextRequest) {
 
     if (!response.ok) {
       const errorText = await response.text();
-      await updateTransactionFirebaseStatus(
-        reference,
+      await updateFirebaseStatusById(
+        doc._id!.toString(),
         false,
         `Webhook post failed: ${response.status} - ${errorText.slice(0, 200)}`
       );
@@ -116,7 +116,7 @@ export async function POST(request: NextRequest) {
     const maxAttempts = 3;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
-        const ok = await updateTransactionFirebaseStatus(reference, true);
+        const ok = await updateFirebaseStatusById(doc._id!.toString(), true);
         if (ok) break;
       } catch (_) {}
       if (attempt < maxAttempts) {

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getTransactionByPaymentReference, updateTransactionFirebaseStatus, updateTransactionPayload } from '@/lib/orders-db';
+import { getTransactionById, getTransactionByPaymentReference, updateFirebaseStatusById, updateTransactionPayloadById } from '@/lib/orders-db';
 import { fetchInventoryBin } from '@/services/smartsale-api';
 import type { TransactionDocument } from '@/types/order';
 
@@ -142,15 +142,18 @@ export async function POST(request: NextRequest) {
       );
     }
     const body = await request.json();
-    const { paymentReference } = body;
-    if (!paymentReference || typeof paymentReference !== 'string') {
+    const { paymentReference, transactionId } = body;
+    if (!transactionId && (!paymentReference || typeof paymentReference !== 'string')) {
       return NextResponse.json(
-        { success: false, error: 'paymentReference required' },
+        { success: false, error: 'transactionId or paymentReference required' },
         { status: 400 }
       );
     }
 
-    const doc = await getTransactionByPaymentReference(paymentReference);
+    // Prefer _id: paymentReference is not unique across orders.
+    const doc = transactionId
+      ? await getTransactionById(String(transactionId))
+      : await getTransactionByPaymentReference(paymentReference);
     if (!doc) {
       return NextResponse.json(
         { success: false, error: 'Transaction not found' },
@@ -163,15 +166,16 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+    const docId = doc._id!.toString();
     let payload = doc.smartSalePayload;
     if (!payload || typeof payload !== 'object') {
       // Payload missing - rebuild it from transaction data
-      console.log(`Rebuilding missing payload for transaction ${paymentReference}`);
+      console.log(`Rebuilding missing payload for transaction ${docId}`);
       try {
         payload = await buildPayloadFromDoc(doc);
         // Store the rebuilt payload for future use
-        await updateTransactionPayload(paymentReference, payload);
-        console.log(`Successfully rebuilt and stored payload for ${paymentReference}`);
+        await updateTransactionPayloadById(docId, payload);
+        console.log(`Successfully rebuilt and stored payload for ${docId}`);
       } catch (rebuildError) {
         console.error('Failed to rebuild payload:', rebuildError);
         return NextResponse.json(
@@ -192,8 +196,8 @@ export async function POST(request: NextRequest) {
 
     if (!response.ok) {
       const errorText = await response.text();
-      await updateTransactionFirebaseStatus(
-        paymentReference,
+      await updateFirebaseStatusById(
+        docId,
         false,
         `Manual post failed: ${response.status} - ${errorText.slice(0, 200)}`
       );
@@ -203,7 +207,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await updateTransactionFirebaseStatus(paymentReference, true);
+    await updateFirebaseStatusById(docId, true);
     return NextResponse.json({ success: true, message: 'Order posted to Firebase' });
   } catch (err: any) {
     console.error('POST post-to-firebase error:', err);

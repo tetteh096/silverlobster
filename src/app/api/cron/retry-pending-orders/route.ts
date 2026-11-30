@@ -1,10 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   listHangingTransactions,
-  updateTransactionFirebaseStatus,
-  updateFirebasePostedById,
-  updateTransactionPayload,
+  updateFirebaseStatusById,
+  updateTransactionPayloadById,
 } from "@/lib/orders-db";
+
+// Give the cron enough time to rebuild payloads and post several orders.
+export const maxDuration = 60;
+export const dynamic = "force-dynamic";
+
+/** Only auto-retry recent orders; older stuck ones must be checked and posted from the dashboard. */
+const MAX_AGE_HOURS = 24;
+const BATCH_SIZE = 15;
 import { fetchInventoryBin } from "@/services/smartsale-api";
 import type { TransactionDocument } from "@/types/order";
 
@@ -144,6 +151,8 @@ async function buildPayloadFromDoc(doc: TransactionDocument): Promise<Record<str
 async function postOneToFirebase(
   doc: TransactionDocument
 ): Promise<{ ok: boolean; error?: string }> {
+  // Always update by _id: paymentReference is not unique across orders.
+  const docId = doc._id!.toString();
   let payload = doc.smartSalePayload;
   if (!payload || typeof payload !== "object") {
     // Payload missing - rebuild it from transaction data
@@ -151,10 +160,8 @@ async function postOneToFirebase(
     try {
       payload = await buildPayloadFromDoc(doc);
       // Store the rebuilt payload for future use
-      if (doc.paymentReference) {
-        await updateTransactionPayload(doc.paymentReference, payload);
-        console.log(`[CRON] Successfully rebuilt and stored payload for ${doc.paymentReference}`);
-      }
+      await updateTransactionPayloadById(docId, payload);
+      console.log(`[CRON] Successfully rebuilt and stored payload for ${docId}`);
     } catch (rebuildError) {
       console.error('[CRON] Failed to rebuild payload:', rebuildError);
       return { ok: false, error: "No stored payload and failed to rebuild from transaction data" };
@@ -170,24 +177,19 @@ async function postOneToFirebase(
     });
     if (!res.ok) {
       const text = await res.text();
-      await updateTransactionFirebaseStatus(
-        doc.paymentReference,
+      await updateFirebaseStatusById(
+        docId,
         false,
         `Cron post failed: ${res.status} - ${text.slice(0, 200)}`
       );
       return { ok: false, error: `${res.status}: ${text.slice(0, 100)}` };
     }
-    // Update by _id first (guaranteed match), then by paymentReference as well.
-    // The _id update prevents infinite re-posting when paymentReference is
-    // empty or mismatched (which caused the same order to post dozens of times).
-    const docId = doc._id?.toString();
-    if (docId) await updateFirebasePostedById(docId, true);
-    if (doc.paymentReference) await updateTransactionFirebaseStatus(doc.paymentReference, true);
+    await updateFirebaseStatusById(docId, true);
     return { ok: true };
   } catch (err: any) {
     const msg = err?.message || String(err);
-    await updateTransactionFirebaseStatus(
-      doc.paymentReference,
+    await updateFirebaseStatusById(
+      docId,
       false,
       `Cron post error: ${msg.slice(0, 200)}`
     );
@@ -219,7 +221,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const hanging = await listHangingTransactions();
+    const hanging = await listHangingTransactions({ limit: BATCH_SIZE, maxAgeHours: MAX_AGE_HOURS });
     if (hanging.length === 0) {
       return NextResponse.json({
         success: true,

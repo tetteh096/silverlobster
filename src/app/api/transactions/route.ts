@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/transactions
- * Query: ?hanging=true to return only paid-but-not-posted (hanging) transactions.
+ * Query: ?hanging=true for paid-but-not-posted only; ?from=YYYY-MM-DD&to=YYYY-MM-DD; ?limit=N (default 1000).
  */
 export async function GET(request: NextRequest) {
   try {
@@ -17,9 +17,12 @@ export async function GET(request: NextRequest) {
     }
     const { searchParams } = new URL(request.url);
     const hangingOnly = searchParams.get('hanging') === 'true';
+    const limit = Number(searchParams.get('limit')) || undefined;
+    const from = searchParams.get('from') || undefined;
+    const to = searchParams.get('to') || undefined;
     const transactions = hangingOnly
-      ? await listHangingTransactions()
-      : await listAllTransactions();
+      ? await listHangingTransactions({ limit: limit ?? 500 })
+      : await listAllTransactions({ limit, from, to });
     return NextResponse.json({ success: true, transactions });
   } catch (err) {
     console.error('GET /api/transactions error:', err);

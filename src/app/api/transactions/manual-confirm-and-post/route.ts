@@ -3,8 +3,8 @@ import { fetchInventoryBin } from '@/services/smartsale-api';
 import type { TransactionDocument } from '@/types/order';
 import {
   getTransactionById,
-  updateTransactionFirebaseStatus,
-  updateTransactionPayload,
+  updateFirebaseStatusById,
+  updateTransactionPayloadById,
   updateTransactionToPaidWithAudit,
 } from '@/lib/orders-db';
 
@@ -190,7 +190,7 @@ export async function POST(request: NextRequest) {
     const docWithRef = { ...doc, paymentReference: refTrimmed, status: 'paid' as const };
     const payload = await buildPayloadFromDoc(docWithRef);
 
-    await updateTransactionPayload(refTrimmed, payload);
+    await updateTransactionPayloadById(transactionId, payload);
 
     const storeID = doc.storeID || '';
     const smartSaleUrl = `${BASE_URL}/${ORGANIZATION_UUID}/onlinestores/${storeID}/server_requests.json`;
@@ -202,8 +202,8 @@ export async function POST(request: NextRequest) {
 
     if (!response.ok) {
       const errorText = await response.text();
-      await updateTransactionFirebaseStatus(
-        refTrimmed,
+      await updateFirebaseStatusById(
+        transactionId,
         false,
         `Manual confirm post failed: ${response.status} - ${errorText.slice(0, 200)}`
       );
@@ -213,7 +213,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await updateTransactionFirebaseStatus(refTrimmed, true);
+    await updateFirebaseStatusById(transactionId, true);
     return NextResponse.json({ success: true, message: 'Payment confirmed and order posted to SmartSale' });
   } catch (err: unknown) {
     console.error('Manual confirm and post error:', err);

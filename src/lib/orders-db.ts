@@ -207,16 +207,23 @@ export async function getTransactionByPaymentReference(paymentReference: string)
 
 /**
  * List hanging transactions (paid but not posted to Firebase).
+ * `maxAgeHours` limits how far back we look (the cron only auto-retries recent
+ * orders so it never mass-reposts old ones that may already be in SmartSale).
  */
-export async function listHangingTransactions(): Promise<TransactionDocument[]> {
+export async function listHangingTransactions(
+  opts: { limit?: number; maxAgeHours?: number } = {}
+): Promise<TransactionDocument[]> {
   try {
+    await ensureTransactionIndexes();
     const db = await getDb();
     const col = db.collection<TransactionDocument>(TRANSACTIONS_COLLECTION);
-    const list = await col
-      .find({ status: 'paid', firebase_posted: false })
-      .sort({ createdAt: -1 })
-      .toArray();
-    return list;
+    const filter: Record<string, unknown> = { status: 'paid', firebase_posted: { $ne: true } };
+    if (opts.maxAgeHours) {
+      filter.createdAt = { $gte: new Date(Date.now() - opts.maxAgeHours * 3600 * 1000).toISOString() };
+    }
+    let cursor = col.find(filter as any).sort({ createdAt: -1 });
+    if (opts.limit) cursor = cursor.limit(opts.limit);
+    return await cursor.toArray();
   } catch (err) {
     console.error('MongoDB listHangingTransactions error:', err);
     return [];
@@ -304,21 +311,108 @@ export async function listOrphanedPendingOrders(olderThanMinutes = 10): Promise<
 }
 
 /**
- * List all transactions (newest first).
+ * List transactions (newest first) for the admin dashboard.
+ * Never returns the whole collection: capped by `limit` and optional date range,
+ * and the heavy smartSalePayload field is left out.
  */
-export async function listAllTransactions(): Promise<TransactionDocument[]> {
+export async function listAllTransactions(
+  opts: { limit?: number; from?: string; to?: string } = {}
+): Promise<TransactionDocument[]> {
   try {
+    await ensureTransactionIndexes();
     const db = await getDb();
     const col = db.collection<TransactionDocument>(TRANSACTIONS_COLLECTION);
+    const createdAt: Record<string, string> = {};
+    if (opts.from) createdAt.$gte = new Date(opts.from).toISOString();
+    if (opts.to) {
+      const end = new Date(opts.to);
+      end.setUTCHours(23, 59, 59, 999);
+      createdAt.$lte = end.toISOString();
+    }
+    const filter = Object.keys(createdAt).length ? { createdAt } : {};
     const list = await col
-      .find({})
+      .find(filter as any, { projection: { smartSalePayload: 0 } })
       .sort({ createdAt: -1 })
+      .limit(Math.min(Math.max(opts.limit ?? 1000, 1), 5000))
       .toArray();
     return list;
   } catch (err) {
     console.error('MongoDB listAllTransactions error:', err);
     return [];
   }
+}
+
+/**
+ * Update firebase status by Mongo _id. Use this instead of
+ * updateTransactionFirebaseStatus whenever the _id is known: paymentReference
+ * is NOT unique (manual confirms reuse refs like "sl_17944"), so updating by
+ * reference can mark the wrong order as posted.
+ */
+export async function updateFirebaseStatusById(
+  id: string,
+  firebase_posted: boolean,
+  firebase_error?: string
+): Promise<boolean> {
+  try {
+    const { ObjectId } = await import('mongodb');
+    const db = await getDb();
+    const col = db.collection<TransactionDocument>(TRANSACTIONS_COLLECTION);
+    const now = new Date().toISOString();
+    const set: Record<string, unknown> = { firebase_posted, updatedAt: now };
+    const update: Record<string, unknown> = { $set: set };
+    if (firebase_posted) {
+      set.firebase_posted_at = now;
+      update.$unset = { firebase_error: '' };
+    } else if (firebase_error) {
+      set.firebase_error = firebase_error;
+    }
+    const result = await col.updateOne(
+      { _id: new ObjectId(id) } as unknown as import('mongodb').Filter<TransactionDocument>,
+      update
+    );
+    return result.matchedCount > 0;
+  } catch (err) {
+    console.error('MongoDB updateFirebaseStatusById error:', err);
+    return false;
+  }
+}
+
+/** Store SmartSale payload on a transaction by Mongo _id. */
+export async function updateTransactionPayloadById(id: string, smartSalePayload: unknown): Promise<boolean> {
+  try {
+    const { ObjectId } = await import('mongodb');
+    const db = await getDb();
+    const col = db.collection<TransactionDocument>(TRANSACTIONS_COLLECTION);
+    const result = await col.updateOne(
+      { _id: new ObjectId(id) } as unknown as import('mongodb').Filter<TransactionDocument>,
+      { $set: { smartSalePayload, updatedAt: new Date().toISOString() } }
+    );
+    return result.matchedCount > 0;
+  } catch (err) {
+    console.error('MongoDB updateTransactionPayloadById error:', err);
+    return false;
+  }
+}
+
+let indexesReady: Promise<void> | null = null;
+/** Create the indexes the dashboard and crons rely on (once per server instance). */
+export function ensureTransactionIndexes(): Promise<void> {
+  if (!indexesReady) {
+    indexesReady = (async () => {
+      const db = await getDb();
+      const col = db.collection(TRANSACTIONS_COLLECTION);
+      await col.createIndexes([
+        { key: { createdAt: -1 } },
+        { key: { status: 1, firebase_posted: 1, createdAt: -1 } },
+        { key: { paymentReference: 1 } },
+        { key: { paystackReference: 1 } },
+      ]);
+    })().catch((err) => {
+      console.error('MongoDB ensureTransactionIndexes error:', err);
+      indexesReady = null;
+    });
+  }
+  return indexesReady;
 }
 
 /**

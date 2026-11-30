@@ -3,10 +3,14 @@ import {
   listRecoverablePendingOrders,
   listOrphanedPendingOrders,
   updateTransactionToPaid,
-  updateTransactionFirebaseStatus,
+  updateFirebaseStatusById,
   setTransactionPaystackReference,
   setOrderLastCheckedAt,
 } from '@/lib/orders-db';
+
+// Verifying with Paystack + submitting to SmartSale takes a while per order.
+export const maxDuration = 60;
+export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/cron/recover-payments
@@ -129,10 +133,10 @@ export async function GET(request: NextRequest) {
       const submitData = await submitRes.json().catch(() => ({}));
 
       if (submitData.success) {
-        await updateTransactionFirebaseStatus(ref, true);
+        await updateFirebaseStatusById(orderId, true);
         results.push({ orderId, ref, status: 'recovered' });
       } else {
-        await updateTransactionFirebaseStatus(ref, false, submitData.error ?? 'submit failed');
+        await updateFirebaseStatusById(orderId, false, submitData.error ?? 'submit failed');
         results.push({ orderId, ref, status: 'submit_failed' });
       }
     } catch (err: any) {
@@ -228,10 +232,10 @@ export async function GET(request: NextRequest) {
 
       const submitData = await submitRes.json().catch(() => ({}));
       if (submitData.success) {
-        await updateTransactionFirebaseStatus(ref, true);
+        await updateFirebaseStatusById(orderId, true);
         orphanResults.push({ orderId, status: 'recovered_orphan' });
       } else {
-        await updateTransactionFirebaseStatus(ref, false, submitData.error ?? 'submit failed');
+        await updateFirebaseStatusById(orderId, false, submitData.error ?? 'submit failed');
         orphanResults.push({ orderId, status: 'submit_failed_orphan' });
       }
     } catch (err: any) {

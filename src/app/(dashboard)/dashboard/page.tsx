@@ -29,7 +29,11 @@ export default function DashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/transactions`);
+      // Only load the newest orders (or the chosen date range) instead of the whole collection.
+      const params = new URLSearchParams({ limit: "1000" });
+      if (dateFrom) params.set("from", dateFrom);
+      if (dateTo) params.set("to", dateTo);
+      const res = await fetch(`/api/transactions?${params}`);
       const data = await res.json();
       if (!data.success) throw new Error(data.error || "Failed to fetch");
       setTransactions(data.transactions || []);
@@ -43,7 +47,8 @@ export default function DashboardPage() {
 
   useEffect(() => {
     fetchTransactions();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dateFrom, dateTo]);
 
   const handleTriggerCron = async () => {
     setRunningCron(true);
@@ -61,13 +66,15 @@ export default function DashboardPage() {
     }
   };
 
-  const handlePostToFirebase = async (paymentReference: string) => {
-    setPosting(paymentReference);
+  const handlePostToFirebase = async (tx: TransactionDocument) => {
+    const transactionId = getTxId(tx);
+    setPosting(transactionId);
     try {
       const res = await fetch("/api/transactions/post-to-firebase", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ paymentReference }),
+        // Send the _id: paymentReference is not unique, so looking up by it can hit the wrong order.
+        body: JSON.stringify({ transactionId, paymentReference: tx.paymentReference }),
       });
       const data = await res.json();
       if (!data.success) throw new Error(data.error || "Post failed");
@@ -521,12 +528,12 @@ export default function DashboardPage() {
                                 {tx.status === "paid" && !tx.firebase_posted && (
                                   <button
                                     type="button"
-                                    onClick={() => { handlePostToFirebase(tx.paymentReference); setOpenMenuId(null); }}
-                                    disabled={posting === tx.paymentReference}
+                                    onClick={() => { handlePostToFirebase(tx); setOpenMenuId(null); }}
+                                    disabled={posting === getTxId(tx)}
                                     className="w-full text-left px-4 py-3 text-sm font-bold hover:bg-gray-50 rounded-xl disabled:opacity-50"
                                     style={{ color: "#854d0e" }}
                                   >
-                                    {posting === tx.paymentReference ? "Posting…" : "Post to Firebase"}
+                                    {posting === getTxId(tx) ? "Posting…" : "Post to Firebase"}
                                   </button>
                                 )}
                                 {isPending && (
@@ -702,12 +709,12 @@ export default function DashboardPage() {
                 {selected.status === "paid" && !selected.firebase_posted && (
                   <button
                     type="button"
-                    onClick={() => handlePostToFirebase(selected.paymentReference)}
-                    disabled={posting === selected.paymentReference}
+                    onClick={() => handlePostToFirebase(selected)}
+                    disabled={posting === getTxId(selected)}
                     className="flex-1 py-4 rounded-2xl font-black text-white text-base uppercase tracking-widest disabled:opacity-50 transition-all hover:-translate-y-0.5"
                     style={{ backgroundColor: "#854d0e" }}
                   >
-                    {posting === selected.paymentReference ? "Posting…" : "Post to Firebase"}
+                    {posting === getTxId(selected) ? "Posting…" : "Post to Firebase"}
                   </button>
                 )}
                 {selected.status === "pending_payment" && (
