@@ -390,11 +390,14 @@ export async function listTransactionsPage(opts: {
   }
   const baseFilter = base.length ? { $and: base } : {};
 
+  // "Unposted" means the customer paid but SmartSale never got the order. Cancelled and
+  // still-unpaid orders are excluded so they never show up as money owed to a customer.
+  const UNPOSTED = { firebase_posted: { $ne: true }, status: { $nin: ['pending_payment', 'cancelled'] } };
   const statusClause: Record<TxStatusFilter, Record<string, unknown> | null> = {
     all: null,
     posted: { firebase_posted: true },
-    paid_not_posted: { firebase_posted: { $ne: true }, status: { $ne: 'pending_payment' } },
-    failed: { firebase_posted: { $ne: true }, status: { $ne: 'pending_payment' } },
+    paid_not_posted: UNPOSTED,
+    failed: UNPOSTED,
     pending_payment: { status: 'pending_payment' },
   };
   const sc = statusClause[opts.status ?? 'all'] ?? null;
@@ -420,7 +423,12 @@ export async function listTransactionsPage(opts: {
             unposted: {
               $sum: {
                 $cond: [
-                  { $and: [{ $ne: ['$firebase_posted', true] }, { $ne: ['$status', 'pending_payment'] }] },
+                  {
+                    $and: [
+                      { $ne: ['$firebase_posted', true] },
+                      { $not: [{ $in: ['$status', ['pending_payment', 'cancelled']] }] },
+                    ],
+                  },
                   1,
                   0,
                 ],

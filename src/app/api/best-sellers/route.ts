@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb, TRANSACTIONS_COLLECTION } from '@/lib/mongodb';
+import { cdnCache, NO_STORE } from '@/lib/cdn-cache';
 
 export const dynamic = 'force-dynamic';
+
+// Rankings move slowly, and this aggregation scans every paid order, so it gets more
+// expensive as the business grows. Recompute at most every 10 minutes per URL.
+const BEST_SELLERS_CDN_SECONDS = 600;
 
 /**
  * GET /api/best-sellers?storeID=xxx&limit=10
@@ -57,9 +62,12 @@ export async function GET(request: NextRequest) {
 
     const results = await col.aggregate(pipeline).toArray();
 
-    return NextResponse.json({ success: true, bestSellers: results });
+    return NextResponse.json(
+      { success: true, bestSellers: results },
+      { headers: cdnCache(BEST_SELLERS_CDN_SECONDS, 3600) }
+    );
   } catch (err) {
     console.error('best-sellers API error:', err);
-    return NextResponse.json({ success: false, error: 'Failed to fetch best sellers' }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Failed to fetch best sellers' }, { status: 500, headers: NO_STORE });
   }
 }

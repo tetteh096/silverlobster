@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchBranchMenuWithConfig } from '@/services/smartsale-api';
+import { cdnCache, NO_STORE } from '@/lib/cdn-cache';
 
 export const dynamic = 'force-dynamic';
-export const revalidate = 300;
+const PROMOS_CDN_SECONDS = 30;
+const PROMOS_STALE_SECONDS = 30;
 
 /**
  * GET /api/promos?storeID=xxx
@@ -19,7 +21,10 @@ export async function GET(request: NextRequest) {
     const result = await fetchBranchMenuWithConfig(storeID);
     const menuItems = result?.menu ?? [];
     if (menuItems.length === 0) {
-      return NextResponse.json({ success: true, hasPromos: false, items: [] });
+      return NextResponse.json(
+        { success: true, hasPromos: false, items: [] },
+        { headers: result?.failed ? NO_STORE : cdnCache(PROMOS_CDN_SECONDS, PROMOS_STALE_SECONDS) }
+      );
     }
 
     const PROMO_KEYWORDS = ['promo', 'special', 'deal', 'offer', 'discount', 'combo', 'sunday'];
@@ -68,9 +73,9 @@ export async function GET(request: NextRequest) {
         originalCategory: item.originalCategory || item.category,
         };
       }),
-    });
+    }, { headers: result.failed ? NO_STORE : cdnCache(PROMOS_CDN_SECONDS, PROMOS_STALE_SECONDS) });
   } catch (err) {
     console.error('promos API error:', err);
-    return NextResponse.json({ success: false, hasPromos: false, items: [] });
+    return NextResponse.json({ success: false, hasPromos: false, items: [] }, { headers: NO_STORE });
   }
 }

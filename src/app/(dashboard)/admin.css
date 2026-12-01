@@ -1,0 +1,24 @@
+/* Admin dashboard styles – built with tailwind.admin.config.ts (full default palette). */
+@config "../../../tailwind.admin.config.ts";
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * The customer site sets html { font-size: 10px }, which shrinks every rem-based
+ * Tailwind size to 62.5%. Restore normal sizing only while an admin page is shown.
+ */
+html:has(.admin-root) {
+  font-size: 16px;
+}
+
+.admin-root {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #111827;
+  -webkit-font-smoothing: antialiased;
+}
+
+.admin-root p {
+  margin: 0;
+}

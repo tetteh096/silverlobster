@@ -109,7 +109,24 @@ const getDeliveryConfigFromProducts = (
 /**
  * Fetch all available store registrations
  */
-export async function fetchStoreRegistrations(): Promise<StoreRegistration | null> {
+// Every menu request needs the registrations; share one download per instance for a few seconds.
+const REGISTRATIONS_CACHE_TTL_MS = 10_000;
+let registrationsCache: { expires: number; result: Promise<StoreRegistration | null> } | null = null;
+
+export function fetchStoreRegistrations(
+  opts: { fresh?: boolean } = {}
+): Promise<StoreRegistration | null> {
+  if (!opts.fresh && registrationsCache && registrationsCache.expires > Date.now()) {
+    return registrationsCache.result;
+  }
+  const result = loadStoreRegistrations();
+  registrationsCache = { expires: Date.now() + REGISTRATIONS_CACHE_TTL_MS, result };
+  // Don't keep a failed read around
+  result.then((r) => { if (!r && registrationsCache?.result === result) registrationsCache = null; });
+  return result;
+}
+
+async function loadStoreRegistrations(): Promise<StoreRegistration | null> {
   try {
     const url = `${BASE_URL}/${ORGANIZATION_UUID}/onlinestores/registrations.json`;
     const response = await fetch(url);
@@ -196,49 +213,7 @@ export function transformStoreRegistrations(registrations: StoreRegistration): S
  */
 export async function fetchInventoryBin(storeID: string, binID: string): Promise<Record<string, SmartSaleProduct> | null> {
   try {
-    const url = `${BASE_URL}/${ORGANIZATION_UUID}/onlinestores/${storeID}/inventory/${binID}.json`;
-    console.log(`🔗 Fetching bin: ${binID} from URL: ${url}`);
-    const response = await fetch(url);
-
-    if (!response.ok) {
-      console.error(`❌ HTTP error fetching bin ${binID}: status ${response.status}`);
-      return null;
-    }
-
-    const data = await response.json();
-
-    if (!data || typeof data !== 'object') {
-      console.log(`⚠️ Bin ${binID} returned invalid data:`, typeof data);
-      return null;
-    }
-
-    // Handle different response structures:
-    // 1. Data wrapped in binID key: { bin0: { "1": {...}, "2": {...} } }
-    // 2. Data directly: { "1": {...}, "2": {...} }
-    const binData = data[binID] || data;
-    
-    if (!binData || typeof binData !== 'object') {
-      console.log(`⚠️ Bin ${binID} has no valid data structure`);
-      return null;
-    }
-
-    const productCount = Object.keys(binData).length;
-    console.log(`✅ Bin ${binID} fetched: ${productCount} products`);
-
-    // Clean up product IDs - remove escaped quotes if present
-    // Firebase sometimes returns keys with escaped quotes like "\"102\""
-    const cleanedData: Record<string, SmartSaleProduct> = {};
-    Object.entries(binData).forEach(([productId, product]) => {
-      // Remove escaped quotes and outer quotes from product ID
-      let cleanId = productId;
-      if (cleanId.startsWith('"') && cleanId.endsWith('"')) {
-        cleanId = cleanId.slice(1, -1);
-      }
-      cleanId = cleanId.replace(/\\"/g, '"');
-      cleanedData[cleanId] = product as SmartSaleProduct;
-    });
-
-    return cleanedData;
+    return await loadInventoryBin(storeID, binID);
   } catch (error) {
     console.error(`❌ Failed to fetch inventory bin ${binID}:`, error);
     return null;
@@ -246,13 +221,69 @@ export async function fetchInventoryBin(storeID: string, binID: string): Promise
 }
 
 /**
+ * Like fetchInventoryBin, but throws on HTTP/network errors so callers can tell a failed read
+ * apart from a bin that is simply empty (Firebase returns `null` for those).
+ */
+async function loadInventoryBin(storeID: string, binID: string): Promise<Record<string, SmartSaleProduct> | null> {
+  const url = `${BASE_URL}/${ORGANIZATION_UUID}/onlinestores/${storeID}/inventory/${binID}.json`;
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    throw new Error(`HTTP error fetching bin ${binID}: status ${response.status}`);
+  }
+
+  const data = await response.json();
+
+  if (!data || typeof data !== 'object') {
+    return null;
+  }
+
+  // Handle different response structures:
+  // 1. Data wrapped in binID key: { bin0: { "1": {...}, "2": {...} } }
+  // 2. Data directly: { "1": {...}, "2": {...} }
+  const binData = data[binID] || data;
+  
+  if (!binData || typeof binData !== 'object') {
+    return null;
+  }
+
+  // Clean up product IDs - remove escaped quotes if present
+  // Firebase sometimes returns keys with escaped quotes like "\"102\""
+  const cleanedData: Record<string, SmartSaleProduct> = {};
+  Object.entries(binData).forEach(([productId, product]) => {
+    // Remove escaped quotes and outer quotes from product ID
+    let cleanId = productId;
+    if (cleanId.startsWith('"') && cleanId.endsWith('"')) {
+      cleanId = cleanId.slice(1, -1);
+    }
+    cleanId = cleanId.replace(/\\"/g, '"');
+    cleanedData[cleanId] = product as SmartSaleProduct;
+  });
+
+  return cleanedData;
+}
+
+/**
  * Fetch all inventory for a store (all bins)
  */
 export async function fetchAllInventory(storeID: string, binList: string[]): Promise<(SmartSaleProduct & { _productId: string })[]> {
   try {
-    // Fetch all bins in parallel
-    const binPromises = binList.map(binID =>
-      fetchInventoryBin(storeID, binID)
+    return (await fetchAllInventoryWithStatus(storeID, binList)).products;
+  } catch (error) {
+    console.error('Failed to fetch all inventory:', error);
+    return [];
+  }
+}
+
+/** Fetch all bins in parallel; `failedBins` counts bins whose read errored (not empty bins). */
+async function fetchAllInventoryWithStatus(
+  storeID: string,
+  binList: string[]
+): Promise<{ products: (SmartSaleProduct & { _productId: string })[]; failedBins: number }> {
+  let failedBins = 0;
+  const binResults = await Promise.all(
+    binList.map(binID =>
+      loadInventoryBin(storeID, binID)
         .then(binData => {
           if (!binData) return [];
           return Object.entries(binData).map(([productId, product]) => ({
@@ -260,17 +291,14 @@ export async function fetchAllInventory(storeID: string, binList: string[]): Pro
             _productId: productId, // Store the product ID
           })) as (SmartSaleProduct & { _productId: string })[];
         })
-        .catch(() => [])
-    );
-
-    const binResults = await Promise.all(binPromises);
-    const allProducts = binResults.flat();
-
-    return allProducts;
-  } catch (error) {
-    console.error('Failed to fetch all inventory:', error);
-    return [];
-  }
+        .catch(error => {
+          failedBins++;
+          console.error(`❌ Failed to fetch inventory bin ${binID}:`, error);
+          return [];
+        })
+    )
+  );
+  return { products: binResults.flat(), failedBins };
 }
 
 // Old WordPress site, no longer in use. Some SmartSale products still reference pictures there;
@@ -435,28 +463,8 @@ export function filterMenuItems(menuItems: MenuItem[]): MenuItem[] {
     return true;
   });
   
-  console.log(`🔍 Filtering Stats for ${menuItems.length} items:`);
-  console.log(`  ✅ Passed: ${filterStats.passed}`);
-  console.log(`  ❌ Filtered out:`);
-  console.log(`     - Category = DELIVERY: ${filterStats.deliveryCategory}`);
-  console.log(`     - Price = 0 (no attributes): ${filterStats.priceZero}`);
-  console.log(`     - Type = SERVICE: ${filterStats.serviceType}`);
-  console.log(`     - Description = "SERVICE ITEM": ${filterStats.serviceDescription}`);
-  console.log(`     - Type = RAW MATERIAL: ${filterStats.rawMaterialType}`);
-  console.log(`     - Description = "RAW MATERIAL ITEM": ${filterStats.rawMaterialDescription}`);
-  console.log(`     - Delivery locations: ${filterStats.delivery}`);
-  console.log(`     - Unnamed products: ${filterStats.unnamed}`);
-  console.log(`  📊 Result: ${filtered.length} items remaining`);
-  
-  // Log some sample items for debugging
   if (filtered.length === 0 && menuItems.length > 0) {
-    console.log('⚠️ All items filtered out! Sample of filtered items:', menuItems.slice(0, 10).map(item => ({
-      id: item.id,
-      name: item.name,
-      price: item.price,
-      type: item.type,
-      description: item.description
-    })));
+    console.warn('⚠️ All menu items filtered out', filterStats);
   }
   
   return filtered;
@@ -475,6 +483,8 @@ type BranchMenuResult = {
   orderingOpen: boolean;
   orderingStatusReason?: string;
   deliveryConfig: DeliveryConfig;
+  /** True when Firebase could not be read; callers should not cache this result. */
+  failed?: boolean;
 };
 
 // Open menu pages poll every 30s; share one Firebase read per store across visitors for a few
@@ -482,19 +492,26 @@ type BranchMenuResult = {
 const MENU_CACHE_TTL_MS = 5_000;
 const menuCache = new Map<string, { expires: number; result: Promise<BranchMenuResult> }>();
 
-export function fetchBranchMenuWithConfig(storeID: string): Promise<BranchMenuResult> {
+export function fetchBranchMenuWithConfig(
+  storeID: string,
+  opts: { fresh?: boolean } = {}
+): Promise<BranchMenuResult> {
   const cached = menuCache.get(storeID);
-  if (cached && cached.expires > Date.now()) return cached.result;
+  if (!opts.fresh && cached && cached.expires > Date.now()) return cached.result;
 
-  const result = loadBranchMenuWithConfig(storeID);
+  const result = loadBranchMenuWithConfig(storeID, opts.fresh);
   menuCache.set(storeID, { expires: Date.now() + MENU_CACHE_TTL_MS, result });
+  // Don't keep serving a failed read; the next request should retry Firebase
+  result.then((r) => {
+    if (r.failed && menuCache.get(storeID)?.result === result) menuCache.delete(storeID);
+  });
   return result;
 }
 
-async function loadBranchMenuWithConfig(storeID: string): Promise<BranchMenuResult> {
+async function loadBranchMenuWithConfig(storeID: string, fresh = false): Promise<BranchMenuResult> {
   try {
     // First, get store registrations to get bin list
-    const registrations = await fetchStoreRegistrations();
+    const registrations = await fetchStoreRegistrations({ fresh });
     
     if (!registrations || !registrations[storeID]) {
       throw new Error(`Store ${storeID} not found`);
@@ -518,19 +535,19 @@ async function loadBranchMenuWithConfig(storeID: string): Promise<BranchMenuResu
       };
     }
 
-    console.log(`Fetching menu for ${storeID}: ${binList.length} bins`, binList);
-
     // Fetch all inventory
-    const products = await fetchAllInventory(storeID, binList);
+    const { products, failedBins } = await fetchAllInventoryWithStatus(storeID, binList);
+    // A partial menu is still worth showing, but mark it so it isn't cached anywhere
+    const failed = failedBins > 0 || undefined;
     const deliveryConfig = getDeliveryConfigFromProducts(products);
 
     if (!orderingOpen) {
-      console.log(`⛔ Ordering disabled for ${storeID}: ${orderingStatusReason || 'No opened POS cashier'}`);
-      return {
+        return {
         menu: [],
         orderingOpen,
         orderingStatusReason,
         deliveryConfig,
+        failed,
       };
     }
 
@@ -552,13 +569,12 @@ async function loadBranchMenuWithConfig(storeID: string): Promise<BranchMenuResu
     const filteredMenuItems = filterMenuItems(menuItems)
       .filter(item => (item.quantityAvailable ?? 0) > 0);
 
-    console.log(`📊 Filtered menu: ${filteredMenuItems.length} items (from ${products.length} total, ${scheduledProducts.length} scheduled today)`);
-
     return {
       menu: filteredMenuItems,
       orderingOpen,
       orderingStatusReason,
       deliveryConfig,
+      failed,
     };
   } catch (error) {
     console.error('Failed to fetch branch menu:', error);
@@ -566,6 +582,7 @@ async function loadBranchMenuWithConfig(storeID: string): Promise<BranchMenuResu
       menu: [],
       orderingOpen: false,
       orderingStatusReason: error instanceof Error ? error.message : 'Failed to fetch menu',
+      failed: true,
       deliveryConfig: {
         enabled: false,
         locationPickerEnabled: false,

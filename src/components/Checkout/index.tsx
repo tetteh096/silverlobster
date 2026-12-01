@@ -366,7 +366,8 @@ const Checkout = () => {
 
     // Check inventory availability before proceeding
     try {
-      const menuResponse = await fetch(`/api/menu?storeID=${selectedBranch.id}`);
+      // fresh=1 skips the CDN cache so stock and opening hours are checked live before payment
+      const menuResponse = await fetch(`/api/menu?storeID=${selectedBranch.id}&fresh=1`, { cache: 'no-store' });
       const menuData = await menuResponse.json();
 
       if (!menuData?.orderingOpen) {
