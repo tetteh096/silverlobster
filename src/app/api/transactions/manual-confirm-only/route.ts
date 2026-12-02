@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireSession } from '@/lib/require-session';
 import {
   getTransactionById,
   updateTransactionToPaidWithAudit,
@@ -20,6 +21,8 @@ const ALLOWED_REASONS = [
  * Body: { transactionId: string, paymentReference: string, reason: string }
  */
 export async function POST(request: NextRequest) {
+  const unauthorized = await requireSession();
+  if (unauthorized) return unauthorized;
   try {
     if (!process.env.MONGODB_URI) {
       return NextResponse.json({ success: false, error: 'MongoDB not configured' }, { status: 503 });

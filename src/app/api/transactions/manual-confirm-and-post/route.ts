@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireSession } from '@/lib/require-session';
 import { fetchInventoryBin } from '@/services/smartsale-api';
 import type { TransactionDocument } from '@/types/order';
 import {
@@ -147,6 +148,8 @@ async function buildPayloadFromDoc(doc: TransactionDocument): Promise<Record<str
  * Body: { transactionId: string, paymentReference: string, reason: string, referenceSuffix?: string }
  */
 export async function POST(request: NextRequest) {
+  const unauthorized = await requireSession();
+  if (unauthorized) return unauthorized;
   try {
     if (!process.env.MONGODB_URI) {
       return NextResponse.json({ success: false, error: 'MongoDB not configured' }, { status: 503 });

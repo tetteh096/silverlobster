@@ -268,6 +268,7 @@ export async function POST(request: NextRequest) {
       let deliveryFee = 0;
       let deliveryItemId = 'default_delivery';
       let deliveryItemSku = 'DELIVERY_DEFAULT';
+      let deliveryItemBin = 'bin1';
 
       if (deliveryConfig.deliveryItemId === 'default_delivery') {
         // Using default delivery config (free delivery)
@@ -314,11 +315,12 @@ export async function POST(request: NextRequest) {
         
         deliveryItemId = deliveryConfig.deliveryItemId!;
         deliveryItemSku = deliveryConfig.deliveryItemSku || 'DELIVERY';
+        deliveryItemBin = deliveryConfig.deliveryItemBin || 'bin1';
       }
 
       // Add delivery item to basket
       basketItems.push({
-        bin: 'bin1', // Default bin for delivery
+        bin: deliveryItemBin, // Bin the DELIVERY service actually lives in
         dept: 'DELIVERY',
         id: deliveryItemId,
         name: 'DELIVERY',

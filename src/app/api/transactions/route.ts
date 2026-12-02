@@ -1,24 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireSession } from '@/lib/require-session';
 import {
   listHangingTransactions,
   listTransactionsPage,
   deleteTransactionById,
   type TxStatusFilter,
+  type TxOrderTypeFilter,
 } from '@/lib/orders-db';
 
 export const dynamic = 'force-dynamic';
 
 const STATUSES: TxStatusFilter[] = ['all', 'posted', 'paid_not_posted', 'pending_payment', 'failed'];
+const ORDER_TYPES: TxOrderTypeFilter[] = ['all', 'delivery', 'pickup', 'dine-in'];
 
 /**
  * GET /api/transactions
  * Paginated + filtered in MongoDB:
  *   ?page=1&pageSize=10&status=all|posted|paid_not_posted|pending_payment|failed
- *   &q=<search>&from=YYYY-MM-DD&to=YYYY-MM-DD
+ *   &type=all|delivery|pickup|dine-in&q=<search>&from=YYYY-MM-DD&to=YYYY-MM-DD
  * Returns { transactions, total, page, pageSize, counts }.
  * ?hanging=true returns only paid-but-not-posted transactions (max 500).
  */
 export async function GET(request: NextRequest) {
+  const unauthorized = await requireSession();
+  if (unauthorized) return unauthorized;
   try {
     if (!process.env.MONGODB_URI) {
       return NextResponse.json(
@@ -32,12 +37,14 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: true, transactions });
     }
     const statusParam = sp.get('status') as TxStatusFilter | null;
+    const typeParam = sp.get('type') as TxOrderTypeFilter | null;
     const page = Number(sp.get('page')) || 1;
     const pageSize = Number(sp.get('pageSize')) || 10;
     const result = await listTransactionsPage({
       page,
       pageSize,
       status: statusParam && STATUSES.includes(statusParam) ? statusParam : 'all',
+      orderType: typeParam && ORDER_TYPES.includes(typeParam) ? typeParam : 'all',
       q: sp.get('q') || undefined,
       from: sp.get('from') || undefined,
       to: sp.get('to') || undefined,
@@ -56,6 +63,8 @@ export async function GET(request: NextRequest) {
  * DELETE /api/transactions?id=<transaction _id>
  */
 export async function DELETE(request: NextRequest) {
+  const unauthorized = await requireSession();
+  if (unauthorized) return unauthorized;
   try {
     if (!process.env.MONGODB_URI) {
       return NextResponse.json(

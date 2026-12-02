@@ -19,6 +19,8 @@ export interface DeliveryConfig {
   locationPickerEnabled: boolean;
   deliveryItemId?: string;
   deliveryItemSku?: string;
+  /** Inventory bin the DELIVERY service lives in; SmartSale needs it on the basket line. */
+  deliveryItemBin?: string;
   basePrice?: number;
   pricePerKm?: number;
 }

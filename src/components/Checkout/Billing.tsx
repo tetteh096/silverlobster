@@ -3,6 +3,7 @@ import React, { useState, useMemo, Suspense, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { useBranch } from "@/app/context/BranchContext";
 import type { CustomerProfile } from "@/types/customer";
+import { parseGpsLocation } from "@/utils/gps";
 
 // Dynamically import MapLocationPicker to avoid SSR issues
 const MapLocationPicker = dynamic(
@@ -17,14 +18,6 @@ const MapLocationPicker = dynamic(
   }
 );
 
-const parseGpsLocation = (gpsLocation?: string): { lat: number; lng: number } | null => {
-  if (!gpsLocation) return null;
-  const [latRaw, lngRaw] = gpsLocation.split(",").map((v) => v.trim());
-  const lat = Number(latRaw);
-  const lng = Number(lngRaw);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-  return { lat, lng };
-};
 
 const toRadians = (value: number) => (value * Math.PI) / 180;
 

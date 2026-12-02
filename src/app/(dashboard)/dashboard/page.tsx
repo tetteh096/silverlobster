@@ -8,6 +8,7 @@ const PAGE_SIZE_OPTIONS = [10, 20, 50];
 export default function DashboardPage() {
   const [transactions, setTransactions] = useState<TransactionDocument[]>([]);
   const [statusFilter, setStatusFilter] = useState<'all' | 'posted' | 'paid_not_posted' | 'pending_payment' | 'failed'>('all');
+  const [orderTypeFilter, setOrderTypeFilter] = useState<'all' | 'delivery' | 'pickup' | 'dine-in'>('all');
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<TransactionDocument | null>(null);
   const [posting, setPosting] = useState<string | null>(null);
@@ -42,6 +43,7 @@ export default function DashboardPage() {
       status: statusFilter,
       ...overrides,
     });
+    if (orderTypeFilter !== "all") params.set("type", orderTypeFilter);
     if (debouncedSearch) params.set("q", debouncedSearch);
     if (dateFrom) params.set("from", dateFrom);
     if (dateTo) params.set("to", dateTo);
@@ -71,7 +73,7 @@ export default function DashboardPage() {
   useEffect(() => {
     fetchTransactions();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, pageSize, statusFilter, debouncedSearch, dateFrom, dateTo]);
+  }, [page, pageSize, statusFilter, orderTypeFilter, debouncedSearch, dateFrom, dateTo]);
 
   // New search text → back to page 1.
   useEffect(() => {
@@ -243,9 +245,9 @@ export default function DashboardPage() {
   };
 
   // Filtering and pagination are done by the API; `transactions` is the current page.
-  const hasFilters = Boolean(searchRef.trim() || dateFrom || dateTo || statusFilter !== 'all');
-  // The stat cards are counted with search + dates only (not the status tab)
-  const hasCountFilters = Boolean(searchRef.trim() || dateFrom || dateTo);
+  const hasFilters = Boolean(searchRef.trim() || dateFrom || dateTo || statusFilter !== 'all' || orderTypeFilter !== 'all');
+  // The stat cards are counted with search + dates + order type (not the status tab)
+  const hasCountFilters = Boolean(searchRef.trim() || dateFrom || dateTo || orderTypeFilter !== 'all');
   const totalFiltered = total;
   const totalPages = Math.max(1, Math.ceil(totalFiltered / pageSize));
   const currentPage = Math.min(Math.max(1, page), totalPages);
@@ -370,6 +372,7 @@ export default function DashboardPage() {
     setDateFrom("");
     setDateTo("");
     setStatusFilter("all");
+    setOrderTypeFilter("all");
     setPage(1);
   };
 
@@ -454,7 +457,7 @@ export default function DashboardPage() {
       {/* STATS */}
       <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-gray-200 bg-gray-100 lg:grid-cols-4">
         {[
-          { label: "Total orders", value: counts.total, note: hasCountFilters ? "matching search/dates" : "all time", tone: "neutral" },
+          { label: "Total orders", value: counts.total, note: hasCountFilters ? "matching filters" : "all time", tone: "neutral" },
           { label: "Posted to SmartSale", value: counts.posted, note: `${pct(counts.posted)}% of orders`, tone: "good" },
           {
             label: "Needs attention",
@@ -519,6 +522,17 @@ export default function DashboardPage() {
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={orderTypeFilter}
+              onChange={(e) => { setOrderTypeFilter(e.target.value as typeof orderTypeFilter); setPage(1); }}
+              className={`${inputCls} ${orderTypeFilter !== "all" ? "border-[#16a34a] text-[#16a34a]" : ""}`}
+              aria-label="Order type"
+            >
+              <option value="all">All order types</option>
+              <option value="delivery">Delivery</option>
+              <option value="pickup">Pickup</option>
+              <option value="dine-in">Dine-in</option>
+            </select>
             <div className="relative">
               <svg className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" strokeWidth={2} /><path d="M20 20l-3.5-3.5" strokeLinecap="round" strokeWidth={2} /></svg>
               <input

@@ -30,7 +30,7 @@ const toNumber = (value?: string | number): number => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
-const getBinListFromStoreData = (storeData: StoreRegistration[string]): string[] => {
+export const getBinListFromStoreData = (storeData: StoreRegistration[string]): string[] => {
   const binCount = parseInt(storeData.inventory?.binCount || '0');
   let binList = storeData.inventory?.binList ||
     Array.from({ length: binCount }, (_, i) => `bin${i}`);
@@ -45,7 +45,7 @@ const getBinListFromStoreData = (storeData: StoreRegistration[string]): string[]
   return binList;
 };
 
-const isOrderingOpenForStore = (storeData: StoreRegistration[string]): { orderingOpen: boolean; orderingStatusReason?: string } => {
+export const isOrderingOpenForStore = (storeData: StoreRegistration[string]): { orderingOpen: boolean; orderingStatusReason?: string } => {
   const cashierEntries = Object.entries(storeData || {}).filter(([key]) => /^pos_cashier\d+$/i.test(key));
   
   // DEFAULT BEHAVIOR: In the absence of pos_cashierX, allow online ordering by default
@@ -68,8 +68,8 @@ const isOrderingOpenForStore = (storeData: StoreRegistration[string]): { orderin
   };
 };
 
-const getDeliveryConfigFromProducts = (
-  products: (SmartSaleProduct & { _productId: string })[]
+export const getDeliveryConfigFromProducts = (
+  products: (SmartSaleProduct & { _productId: string; _bin?: string })[]
 ): DeliveryConfig => {
   // Find DELIVERY service with qty > 0 (API Reference Rule 2)
   const deliveryProduct = products.find((item) => {
@@ -101,6 +101,7 @@ const getDeliveryConfigFromProducts = (
     locationPickerEnabled: Boolean(costPerKmOption),
     deliveryItemId: deliveryProduct._productId,
     deliveryItemSku: deliveryProduct.sku,
+    deliveryItemBin: deliveryProduct._bin,
     basePrice: toNumber(deliveryProduct.price),
     pricePerKm: costPerKmOption ? toNumber(costPerKmOption.priceChange) : undefined,
   };
@@ -276,10 +277,10 @@ export async function fetchAllInventory(storeID: string, binList: string[]): Pro
 }
 
 /** Fetch all bins in parallel; `failedBins` counts bins whose read errored (not empty bins). */
-async function fetchAllInventoryWithStatus(
+export async function fetchAllInventoryWithStatus(
   storeID: string,
   binList: string[]
-): Promise<{ products: (SmartSaleProduct & { _productId: string })[]; failedBins: number }> {
+): Promise<{ products: (SmartSaleProduct & { _productId: string; _bin: string })[]; failedBins: number }> {
   let failedBins = 0;
   const binResults = await Promise.all(
     binList.map(binID =>
@@ -289,7 +290,8 @@ async function fetchAllInventoryWithStatus(
           return Object.entries(binData).map(([productId, product]) => ({
             ...product,
             _productId: productId, // Store the product ID
-          })) as (SmartSaleProduct & { _productId: string })[];
+            _bin: binID,
+          })) as (SmartSaleProduct & { _productId: string; _bin: string })[];
         })
         .catch(error => {
           failedBins++;

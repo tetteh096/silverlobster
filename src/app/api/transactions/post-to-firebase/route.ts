@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireSession } from '@/lib/require-session';
 import { getTransactionById, getTransactionByPaymentReference, updateFirebaseStatusById, updateTransactionPayloadById } from '@/lib/orders-db';
 import { fetchInventoryBin } from '@/services/smartsale-api';
 import type { TransactionDocument } from '@/types/order';
@@ -134,6 +135,8 @@ async function buildPayloadFromDoc(doc: TransactionDocument): Promise<Record<str
  * Re-posts a stored order payload to Firebase (for hanging transactions).
  */
 export async function POST(request: NextRequest) {
+  const unauthorized = await requireSession();
+  if (unauthorized) return unauthorized;
   try {
     if (!process.env.MONGODB_URI) {
       return NextResponse.json(

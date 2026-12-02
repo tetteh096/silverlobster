@@ -343,6 +343,7 @@ export async function listAllTransactions(
 }
 
 export type TxStatusFilter = 'all' | 'posted' | 'paid_not_posted' | 'pending_payment' | 'failed';
+export type TxOrderTypeFilter = 'all' | 'delivery' | 'pickup' | 'dine-in';
 
 /**
  * One page of transactions for the admin dashboard, filtered and counted in MongoDB
@@ -352,6 +353,7 @@ export async function listTransactionsPage(opts: {
   page?: number;
   pageSize?: number;
   status?: TxStatusFilter;
+  orderType?: TxOrderTypeFilter;
   q?: string;
   from?: string;
   to?: string;
@@ -367,12 +369,13 @@ export async function listTransactionsPage(opts: {
   const pageSize = Math.min(Math.max(Number(opts.pageSize) || 10, 1), 5000);
   const page = Math.max(Number(opts.page) || 1, 1);
 
-  // Base filter (date + search) – used for the stat counters.
+  // Base filter (date + order type + search) – used for the stat counters.
   const base: Record<string, unknown>[] = [];
   const createdAt: Record<string, string> = {};
   if (opts.from) createdAt.$gte = new Date(`${opts.from}T00:00:00.000Z`).toISOString();
   if (opts.to) createdAt.$lte = new Date(`${opts.to}T23:59:59.999Z`).toISOString();
   if (Object.keys(createdAt).length) base.push({ createdAt });
+  if (opts.orderType && opts.orderType !== 'all') base.push({ 'formData.orderType': opts.orderType });
   const q = opts.q?.trim();
   if (q) {
     const esc = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
